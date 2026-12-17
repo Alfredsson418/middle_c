@@ -13,14 +13,16 @@ final class QuizController {
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
+    @ObservationIgnored private let sound: SoundController
     @ObservationIgnored private let selector = WeightedSelector()
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
     @ObservationIgnored private var rng = SystemRandomNumberGenerator()
     @ObservationIgnored private var isActive = false
 
-    init(settings: SettingsStore, stats: StatsController, input: InputHub) {
+    init(settings: SettingsStore, stats: StatsController, sound: SoundController, input: InputHub) {
         self.settings = settings
         self.stats = stats
+        self.sound = sound
         input.onNoteOn = { [weak self] event in self?.handle(event) }
     }
 
@@ -56,6 +58,7 @@ final class QuizController {
         guard isActive,
               let attempt = session.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) else { return }
         stats.record(attempt)
+        sound.playTargetIfNeeded(after: attempt)
         announce(attempt)
         let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
         advanceTask?.cancel()

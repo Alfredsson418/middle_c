@@ -16,7 +16,7 @@ ifneq (,$(findstring CommandLineTools,$(DEVELOPER_DIR)))
                 -Xlinker -rpath -Xlinker $(CLT_LIBS)
 endif
 
-.PHONY: build run test clean bundle snapshot
+.PHONY: build run test clean bundle snapshot sound-check
 
 build:
 	swift build -c $(CONFIG)
@@ -35,6 +35,10 @@ test:
 # Renders the custom-drawn views (staff, keyboard) in light and dark mode to build/snapshots/*.png.
 snapshot: build
 	$$(swift build -c $(CONFIG) --show-bin-path)/$(APP_NAME) --snapshot build/snapshots
+
+# Loads the built-in piano, every installed Audio Unit instrument and the MIDI virtual port; plays nothing.
+sound-check: bundle
+	$(APP)/Contents/MacOS/$(APP_NAME) --sound-check
 
 clean:
 	swift package clean

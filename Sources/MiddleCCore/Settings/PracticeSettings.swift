@@ -36,6 +36,20 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var delayAfterWrong: Double = 2.0
     public var musicalTypingEnabled = true
 
+    // Sound
+    public var soundOutput: SoundOutputKind = .builtInPiano
+    public var audioUnit: AudioUnitID?
+    public var midiOutputTarget: MIDIOutputTarget = .virtualPort
+    /// 1…16, as shown to users.
+    public var midiChannel = 1
+    public var targetPlayback: TargetPlayback = .afterMistakes
+    /// Echo Musical Typing and on-screen keys (they make no sound of their own).
+    public var echoComputerInput = true
+    /// Off by default: a digital piano already sounds.
+    public var echoMIDIInput = false
+    /// 0…1, for the built-in piano and Audio Unit instruments.
+    public var volume = 0.8
+
     public init() {}
 
     public func rangeSetting(for clef: Clef) -> RangeSetting {
@@ -64,6 +78,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled
+        case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
     }
 
     public init(from decoder: any Decoder) throws {
@@ -79,5 +94,13 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         delayAfterCorrect = try c.decodeIfPresent(Double.self, forKey: .delayAfterCorrect) ?? d.delayAfterCorrect
         delayAfterWrong = try c.decodeIfPresent(Double.self, forKey: .delayAfterWrong) ?? d.delayAfterWrong
         musicalTypingEnabled = try c.decodeIfPresent(Bool.self, forKey: .musicalTypingEnabled) ?? d.musicalTypingEnabled
+        soundOutput = try c.decodeIfPresent(SoundOutputKind.self, forKey: .soundOutput) ?? d.soundOutput
+        audioUnit = try c.decodeIfPresent(AudioUnitID.self, forKey: .audioUnit)
+        midiOutputTarget = try c.decodeIfPresent(MIDIOutputTarget.self, forKey: .midiOutputTarget) ?? d.midiOutputTarget
+        midiChannel = (try c.decodeIfPresent(Int.self, forKey: .midiChannel) ?? d.midiChannel).clamped(to: 1...16)
+        targetPlayback = try c.decodeIfPresent(TargetPlayback.self, forKey: .targetPlayback) ?? d.targetPlayback
+        echoComputerInput = try c.decodeIfPresent(Bool.self, forKey: .echoComputerInput) ?? d.echoComputerInput
+        echoMIDIInput = try c.decodeIfPresent(Bool.self, forKey: .echoMIDIInput) ?? d.echoMIDIInput
+        volume = (try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume).clamped(to: 0...1)
     }
 }

@@ -9,6 +9,9 @@ struct SettingsView: View {
             Tab("Practice", systemImage: "music.note") {
                 PracticeSettingsForm()
             }
+            Tab("Sound", systemImage: "speaker.wave.2") {
+                SoundSettingsForm()
+            }
             Tab("General", systemImage: "gearshape") {
                 GeneralSettingsForm()
             }

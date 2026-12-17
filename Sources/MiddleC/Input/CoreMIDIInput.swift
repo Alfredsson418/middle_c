@@ -22,6 +22,8 @@ final class CoreMIDIInput: NoteInputSource {
     @ObservationIgnored private var client = MIDIClientRef()
     @ObservationIgnored private var port = MIDIPortRef()
     @ObservationIgnored private var connected: Set<MIDIEndpointRef> = []
+    /// Sources never listened to: our own virtual output port (it would feed every note we play back in).
+    @ObservationIgnored private var excluded: Set<MIDIEndpointRef> = []
 
     init() {
         (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
@@ -29,6 +31,11 @@ final class CoreMIDIInput: NoteInputSource {
 
     func name(for endpoint: MIDIEndpointRef) -> String? {
         devices.first { $0.id == endpoint }?.name
+    }
+
+    func exclude(_ endpoint: MIDIEndpointRef) {
+        excluded.insert(endpoint)
+        refreshSources()
     }
 
     func start() throws {
@@ -62,7 +69,7 @@ final class CoreMIDIInput: NoteInputSource {
         var current: [Device] = []
         for index in 0..<MIDIGetNumberOfSources() {
             let source = MIDIGetSource(index)
-            guard source != 0, !Self.isOffline(source) else { continue }
+            guard source != 0, !excluded.contains(source), !Self.isOffline(source) else { continue }
             if !connected.contains(source) {
                 // refCon carries the endpoint so the receive block can tag events with their device.
                 let refCon = UnsafeMutableRawPointer(bitPattern: UInt(source))

@@ -12,6 +12,13 @@ enum Main {
             Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]))
             return
         }
+        if args.contains("--sound-check") {
+            Task { @MainActor in
+                await SoundCheck.run()
+                exit(0)
+            }
+            RunLoop.main.run()
+        }
         MiddleCApp.main()
     }
 }
@@ -22,6 +29,7 @@ struct MiddleCApp: App {
     @State private var input: InputHub
     @State private var quiz: QuizController
     @State private var stats: StatsController
+    @State private var sound: SoundController
 
     init() {
         let settings = SettingsStore()
@@ -32,7 +40,10 @@ struct MiddleCApp: App {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.middlec.app"
         let stats = StatsController(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID)
         _stats = State(initialValue: stats)
-        _quiz = State(initialValue: QuizController(settings: settings, stats: stats, input: input))
+        let sound = SoundController(settings: settings, input: input)
+        _sound = State(initialValue: sound)
+        _quiz = State(initialValue: QuizController(settings: settings, stats: stats, sound: sound, input: input))
+        appDelegate.onTerminate = { sound.saveState() }
     }
 
     var body: some Scene {
@@ -42,7 +53,9 @@ struct MiddleCApp: App {
                 .environment(input)
                 .environment(quiz)
                 .environment(stats)
+                .environment(sound)
                 .task { input.start() }
+                .task(id: settings.value) { await sound.apply(settings.value) }
                 .onChange(of: settings.value.musicalTypingEnabled, initial: true) { _, enabled in
                     input.musicalTyping.isEnabled = enabled
                 }
@@ -53,6 +66,7 @@ struct MiddleCApp: App {
             SettingsView()
                 .environment(settings)
                 .environment(stats)
+                .environment(sound)
         }
     }
 }
@@ -64,6 +78,13 @@ enum LaunchOptions {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Saves plugin state on quit.
+    var onTerminate: (@MainActor () -> Void)?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { onTerminate?() }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When launched from a terminal the app isn't brought to the front automatically.
         NSApp.setActivationPolicy(.regular)

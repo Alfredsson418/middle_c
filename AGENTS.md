@@ -24,7 +24,8 @@ make run                # bundle + launch; logs go to this terminal
 make run ARGS=--debug   # also enables the fake input source
 make test               # swift test (adds the CLT Testing.framework paths, see below)
 make bundle             # build/MiddleC.app
-make snapshot           # renders staff + keyboard (light/dark) to build/snapshots/*.png
+make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png
+make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port; plays nothing
 make clean
 ```
 
@@ -65,6 +66,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
   the sheet; add cases there for new notation). Clefs and accidentals are glyph outlines from Apple Symbols
   (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.
+- **Sound** (`Sources/MiddleC/Sound/`): one `NoteSink` interface; `AudioEngineSink` (AVAudioEngine with the GM
+  piano from gs_instruments.dls, or an Audio Unit instrument loaded in-process so plugin editors work; plugin
+  state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0
+  `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
+  `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
 - Randomness is injected (`some RandomNumberGenerator`) so tests can use a seeded RNG.
 
 ## Process

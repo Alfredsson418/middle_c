@@ -19,3 +19,6 @@ make clean
 ```
 
 Musical Typing: `A S D F G H J K L ;` are white keys from C, `W E T Y U O P` black keys, `Z`/`X` change octave.
+
+Sound (Settings → Sound): Apple's built-in piano, any installed Audio Unit instrument, or MIDI output to Logic
+(Middle C appears there as a MIDI input) or to a digital piano.

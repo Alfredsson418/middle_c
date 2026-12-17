@@ -26,6 +26,10 @@ final class InputHub {
     private(set) var startError: String?
 
     @ObservationIgnored var onNoteOn: ((NoteEvent) -> Void)?
+    /// Every event that gets through, note-offs included (for echoing input as sound).
+    @ObservationIgnored var onEvent: ((NoteEvent) -> Void)?
+    /// Drops an event before anything sees it: our own MIDI output looping back in.
+    @ObservationIgnored var shouldDrop: ((NoteEvent) -> Bool)?
     @ObservationIgnored private var consumer: Task<Void, Never>?
     @ObservationIgnored private var nextLogID = 0
     private let logLimit = 200
@@ -61,6 +65,7 @@ final class InputHub {
     }
 
     private func receive(_ event: NoteEvent) {
+        if shouldDrop?(event) == true { return }
         switch event.kind {
         case .on: heldNotes.insert(event.midiNote)
         case .off: heldNotes.remove(event.midiNote)
@@ -68,6 +73,7 @@ final class InputHub {
         log.insert(LogEntry(id: nextLogID, event: event, receivedAt: .now), at: 0)
         nextLogID += 1
         if log.count > logLimit { log.removeLast(log.count - logLimit) }
+        onEvent?(event)
         if event.isNoteOn { onNoteOn?(event) }
     }
 }
