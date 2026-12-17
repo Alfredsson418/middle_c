@@ -6,8 +6,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 
 ## Principles
 
-- **Order follows the learner.** Read single notes fluently in both clefs, then shapes (chords, scales), then
-  continuous reading. Each step uses skills the previous one trained.
+- **Order follows the learner.** Read single notes fluently in both clefs, then shapes (intervals, chords,
+  scales), then keys and continuous reading. Each step uses skills the previous one trained.
 - **Every mode is a sidebar section with the same parts:** a practice screen, a statistics screen, a Settings
   tab, and adaptive selection over its own items. Modes don't share state or stats.
 - **Build shared groundwork once, right before the first mode that needs it,** not upfront.
@@ -41,13 +41,22 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.1 | **Note sets** in Note Identification: landmark notes (C2, F3, middle C, G4, C5…), lines only, spaces only, a custom pick from the heatmap | Anchors to read from | S |
 | 1.2 | **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
 | 1.3 | **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
-| 2 | **Groundwork G1 + G2** (below) | n/a | M + M |
+| 1.4 | **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
+| 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
+| 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
-| 4 | **Sight-Reading Phrases**: 4–8 note melodies in one clef, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
+| 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
+| 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
 
-Step 1 needs no groundwork: it's settings and a session variant on the existing engine (1.3 reuses
-`QuizSession` with an "any octave" answer and a text prompt in place of the staff).
+Step 1 needs no groundwork: it's settings and session variants on the existing engine. 1.3 reuses
+`QuizSession` with an "any octave" answer and a text prompt in place of the staff; 1.4 does the same with the
+target played through `SoundController` (a Replay button, no notation). Ear training beyond single notes is
+under Future work; until then, musictheory.net's ear trainers cover intervals and chords.
+
+**Interval Reading** comes right after G2 because it costs little once several notes can be drawn, and it
+trains the shapes that Chord Identification and sight-reading rely on. Stats are keyed by interval and
+direction (`intervals:M3-up`).
 
 **Scale Identification.** Answer one octave up from the tonic (default) or every tone in any order. Right notes
 show their *spelled* name (E♭ F G A♭ B♭ C D); a wrong note flashes red and you carry on. Start with major
@@ -59,8 +68,9 @@ steps per degree), tested over every root × type.
 an inversion is asked for. Stats are keyed `chords:Am7`; the heatmap becomes roots × chord types.
 
 **Sight-Reading Phrases** is the mode closest to real playing, and the one the earlier steps lead to. First
-version: one clef, quarter notes only, no key signatures, no rhythm judged. Phrases are generated from steps
-and small leaps within the selected range, biased towards weak notes from Note Identification's stats.
+version: one clef, quarter notes only, no rhythm judged, in C major plus the keys you've enabled in Key
+Signatures. Phrases are generated from steps and small leaps within the selected range and key, biased towards
+weak notes from Note Identification's stats.
 
 ### G1: Generic exercise engine
 
@@ -82,18 +92,22 @@ and small leaps within the selected range, biased towards weak notes from Note I
 - Notes laid out left to right with a position cursor. Still no rhythm: every note is a quarter note.
 - Snapshot cases for each, light and dark (`make snapshot`).
 
+### G3: Key signatures
+
+- Draw sharps and flats in the standard order and positions for both clefs (glyphs as for accidentals today).
+- A `KeySignature` in Core derived from 3.1's scale model, tested over every major and minor key. Answers are
+  still compared by MIDI number; only what's drawn changes.
+
 ## Future work
 
 Possible additions once the plan above has been used for a while. None are specified or committed to.
 
-- **Interval Reading:** two notes on the staff, play both (cheap once G2 exists).
 - **Chord Spelling:** play the tones of a chord symbol one at a time.
 - **Scale Practice:** pick a scale and play it over a held tonic drone, every note checked, with evenness
   measured; plus a free mode to improvise in the scale. Needs a drone in `SoundController`.
 - **Which Scale?:** a scale is shown or played; answer with its tonic.
-- **Key Signatures:** identify keys, and read notes in a key. Needs key signatures in notation.
 - **Grand-staff sight-reading:** hands together.
-- **Ear training:** play back a heard note, interval, chord or short melody.
+- **More ear training:** extend Play It Back to intervals, chords and short melodies, with a tonic reference.
 - **Time:** a metronome with latency calibration, rhythm reading, and sight-reading and scales at a tempo.
 - **Daily practice:** a short mixed session across modes, weighted by weakness.
 - **Statistics overview** with trends over time, and **export** as CSV or JSON.
