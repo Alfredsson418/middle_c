@@ -7,9 +7,11 @@ import SwiftUI
 enum Snapshots {
     static func render(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet))]
+        for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
-            let name = scheme == .light ? "sheet-light.png" : "sheet-dark.png"
-            let view = sheet
+            let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
+            let view = content
                 .padding(20)
                 .frame(width: 900)
                 .background(Color(nsColor: .windowBackgroundColor))
@@ -24,6 +26,31 @@ enum Snapshots {
             }
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
+        }
+        }
+    }
+
+    /// Heatmaps over a deterministic spread of fake stats: every tier, plus unseen notes.
+    private static var statsSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 6)
+        var book = StatsBook()
+        let range = { (clef: Clef) in RangePreset.oneLedgerLine.range(for: clef)! }
+        let grids = Clef.allCases.map {
+            HeatmapGrid(clef: $0, range: range($0), includeAccidentals: true, includeRareSpellings: false)
+        }
+        for item in grids.flatMap(\.items) where Int.random(in: 0..<5, using: &rng) > 0 {
+            var stats = NoteStats()
+            stats.attempts = Int.random(in: 3...20, using: &rng)
+            stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+            stats.averageResponseTime = Double.random(in: 0.8...6, using: &rng)
+            stats.lastSeen = Date(timeIntervalSinceNow: -Double.random(in: 60...600_000, using: &rng))
+            book.entries[item.id] = stats
+        }
+        return VStack(alignment: .leading, spacing: 24) {
+            ForEach(grids, id: \.clef) { grid in
+                HeatmapSection(grid: grid, book: book, naming: .scientific, scrollable: false)
+            }
+            MasteryLegend()
         }
     }
 

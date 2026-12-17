@@ -36,8 +36,7 @@ struct ContentView: View {
             case .practice:
                 PracticeView()
             case .statistics:
-                ContentUnavailableView("Statistics", systemImage: "chart.bar.xaxis",
-                                       description: Text("Progress tracking arrives in a later milestone."))
+                StatisticsView()
             case .inputMonitor:
                 InputMonitorView()
             }
