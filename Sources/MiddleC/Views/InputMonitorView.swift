@@ -16,9 +16,7 @@ struct InputMonitorView: View {
                 .padding(12)
         }
         .navigationTitle("Input Monitor")
-        .navigationSubtitle(input.heldNotes.isEmpty
-                            ? "Nothing held"
-                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0, naming: settings.value.octaveNaming) }.joined(separator: " "))
+        .navigationSubtitle(heldSummary)
         .toolbar {
             ToolbarItem {
                 Button("Clear Log", systemImage: "trash") { input.clearLog() }
@@ -32,6 +30,16 @@ struct InputMonitorView: View {
             InputStatusInspector()
                 .inspectorColumnWidth(min: 260, ideal: 300)
         }
+    }
+
+    private var heldSummary: String {
+        guard !input.heldNotes.isEmpty else { return "Nothing held" }
+        let naming = settings.value.octaveNaming
+        let names = input.heldNotes.sorted().map { SpelledPitch.display(midi: $0, naming: naming) }.joined(separator: " ")
+        guard input.heldNotes.count > 1, let summary = ChordAnalyzer.analyze(input.heldNotes).summary(naming) else {
+            return "Held: \(names)"
+        }
+        return "Held: \(names) — \(summary)"
     }
 
     private var logTable: some View {

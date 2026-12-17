@@ -1,14 +1,15 @@
 import MiddleCCore
 import SwiftUI
 
-/// A regular piano: play freely with MIDI, Musical Typing or the mouse, and see each note on the grand staff
-/// as you play it. Nothing is scored.
+/// A regular piano: play freely with MIDI, Musical Typing or the mouse. Shows the last note on the grand staff
+/// and names what you play: note, interval or chord. Nothing is scored.
 struct PianoView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
 
     @AppStorage("piano.range") private var range: PianoRange = .keys61
     @AppStorage("piano.noteNames") private var noteNames: NoteNameLabels = .whiteKeys
+    @State private var memory = HeldNotesMemory()
 
     var body: some View {
         let naming = settings.value.octaveNaming
@@ -17,7 +18,8 @@ struct PianoView: View {
             HStack(spacing: 24) {
                 LastNoteStaff(event: input.lastNoteOn)
                     .frame(maxWidth: 380, maxHeight: .infinity)
-                HeldNotes(held: input.heldNotes, last: input.lastNoteOn, naming: naming)
+                HarmonyReadout(analysis: ChordAnalyzer.analyze(memory.display.notes),
+                               isHeld: memory.display.isHeld, naming: naming)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(24)
@@ -36,6 +38,7 @@ struct PianoView: View {
             .padding(12)
         }
         .navigationTitle("Piano")
+        .onChange(of: input.heldNotes, initial: true) { _, held in memory.update(held) }
         .toolbar {
             if settings.value.soundOutput == .off {
                 ToolbarItem {
@@ -110,34 +113,5 @@ private struct LastNoteStaff: View {
                 }
             }
         }
-    }
-}
-
-/// Big readout of what's held; the last note stays, dimmed, after release.
-private struct HeldNotes: View {
-    let held: Set<UInt8>
-    let last: NoteEvent?
-    let naming: OctaveNaming
-
-    var body: some View {
-        VStack(spacing: 8) {
-            if !held.isEmpty {
-                Text(held.sorted().map { SpelledPitch.display(midi: $0, naming: naming) }.joined(separator: "  "))
-                    .foregroundStyle(.primary)
-            } else if let last {
-                Text(SpelledPitch.display(midi: last.midiNote, naming: naming))
-                    .foregroundStyle(.tertiary)
-            } else {
-                Text("Play something")
-                    .foregroundStyle(.tertiary)
-            }
-        }
-        .font(.system(size: 44, weight: .semibold, design: .rounded))
-        .minimumScaleFactor(0.4)
-        .lineLimit(2)
-        .multilineTextAlignment(.center)
-        .contentTransition(.opacity)
-        .animation(.easeOut(duration: 0.1), value: held)
-        .accessibilityAddTraits(.updatesFrequently)
     }
 }

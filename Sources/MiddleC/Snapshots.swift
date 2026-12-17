@@ -7,7 +7,8 @@ import SwiftUI
 enum Snapshots {
     static func render(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet))]
+        let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
+                                           ("harmony", AnyView(harmonySheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -27,6 +28,29 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Chord readouts for typical cases, held and released.
+    private static var harmonySheet: some View {
+        let cases: [(String, Set<UInt8>, Bool)] = [
+            ("Chord, inversion", [64, 67, 72], true),
+            ("Seventh, no fifth", [55, 59, 65], true),
+            ("Ambiguous", [60, 64, 67, 69], true),
+            ("Interval", [60, 79], true),
+            ("Single note", [61], true),
+            ("Released (dimmed)", [61, 64, 68], false),
+        ]
+        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+            ForEach(cases, id: \.0) { title, notes, held in
+                VStack(spacing: 6) {
+                    Text(title).font(.caption).foregroundStyle(.secondary)
+                    HarmonyReadout(analysis: ChordAnalyzer.analyze(notes), isHeld: held, naming: .scientific)
+                        .frame(height: 190)
+                        .frame(maxWidth: .infinity)
+                        .background(.quaternary.opacity(0.3))
+                }
+            }
         }
     }
 
