@@ -130,27 +130,8 @@ struct QuizSessionTests {
     }
 }
 
-@Suite("Note selection")
-struct NoteSelectionTests {
-    @Test("Never repeats the previous item")
-    func noRepeat() {
-        var rng = SeededRandomNumberGenerator(seed: 42)
-        let candidates = ["C4", "D4", "E4"].map { item($0) }
-        var previous: PracticeItem?
-        for _ in 0..<500 {
-            let next = NoteSelection.uniform(from: candidates, excluding: previous, using: &rng)
-            #expect(next != nil && next != previous)
-            previous = next
-        }
-    }
-
-    @Test("A single candidate may repeat; no candidates gives nil")
-    func edgeCases() {
-        var rng = SeededRandomNumberGenerator(seed: 1)
-        #expect(NoteSelection.uniform(from: [item("C4")], excluding: item("C4"), using: &rng) == item("C4"))
-        #expect(NoteSelection.uniform(from: [], excluding: nil, using: &rng) == nil)
-    }
-
+@Suite("Seeded RNG")
+struct SeededRNGTests {
     @Test("Seeded RNG is deterministic")
     func deterministic() {
         var a = SeededRandomNumberGenerator(seed: 7)

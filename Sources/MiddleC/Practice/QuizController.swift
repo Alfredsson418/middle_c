@@ -11,16 +11,16 @@ import SwiftUI
 final class QuizController {
     private(set) var session = QuizSession()
 
-    /// Called for every answered attempt. Milestone 5 records stats here.
-    @ObservationIgnored var onAttempt: ((QuizSession.Attempt) -> Void)?
-
     @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let stats: StatsController
+    @ObservationIgnored private let selector = WeightedSelector()
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
     @ObservationIgnored private var rng = SystemRandomNumberGenerator()
     @ObservationIgnored private var isActive = false
 
-    init(settings: SettingsStore, input: InputHub) {
+    init(settings: SettingsStore, stats: StatsController, input: InputHub) {
         self.settings = settings
+        self.stats = stats
         input.onNoteOn = { [weak self] event in self?.handle(event) }
     }
 
@@ -55,7 +55,7 @@ final class QuizController {
     private func handle(_ event: NoteEvent) {
         guard isActive,
               let attempt = session.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) else { return }
-        onAttempt?(attempt)
+        stats.record(attempt)
         announce(attempt)
         let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
         advanceTask?.cancel()
@@ -69,7 +69,8 @@ final class QuizController {
     private func next() {
         advanceTask?.cancel()
         let candidates = settings.value.candidates()
-        guard let item = NoteSelection.uniform(from: candidates, excluding: session.currentItem, using: &rng) else { return }
+        guard let item = selector.select(from: candidates, stats: stats.book,
+                                         excluding: session.currentItem, using: &rng) else { return }
         session.present(item)
     }
 

@@ -1,0 +1,58 @@
+import Foundation
+import MiddleCCore
+import Observation
+
+/// Owns the lifetime stats: loads them at launch, records each attempt, saves after every answer.
+///
+/// The file is small (tens of KB at most) and an answer comes at most every second or so, so a synchronous
+/// atomic write on the main actor is cheaper than any batching would be worth.
+@MainActor
+@Observable
+final class StatsController {
+    private(set) var book = StatsBook()
+    /// Shown in Settings if loading or saving failed.
+    private(set) var problem: String?
+
+    @ObservationIgnored private let store: JSONStatsStore?
+    /// Set when an existing file couldn't be read: saving would overwrite it with an almost-empty book.
+    @ObservationIgnored private var savingDisabled = false
+
+    init(bundleID: String = Bundle.main.bundleIdentifier ?? "com.middlec.app") {
+        guard let url = try? JSONStatsStore.defaultURL(bundleID: bundleID) else {
+            store = nil
+            problem = "Stats can't be saved: Application Support is unavailable."
+            return
+        }
+        let store = JSONStatsStore(url: url)
+        self.store = store
+        do {
+            book = try store.load()
+        } catch JSONStatsStore.LoadError.corrupt(let backup) {
+            problem = "The stats file couldn't be read and was moved to \(backup.lastPathComponent). Starting fresh."
+        } catch {
+            savingDisabled = true
+            problem = "Couldn't load stats (\(error.localizedDescription)). Not saving this session, to keep the existing file intact."
+        }
+    }
+
+    var fileURL: URL? { store?.url }
+
+    func record(_ attempt: QuizSession.Attempt) {
+        book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now)
+        save()
+    }
+
+    func resetAll() {
+        book = StatsBook()
+        save()
+    }
+
+    private func save() {
+        guard let store, !savingDisabled else { return }
+        do {
+            try store.save(book)
+        } catch {
+            problem = "Couldn't save stats: \(error.localizedDescription)"
+        }
+    }
+}

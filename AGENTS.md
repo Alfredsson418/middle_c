@@ -57,7 +57,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   enharmonics count as correct.
 - **Musical Typing** maps by physical `keyCode` (layout-independent, as in Logic), not by characters. It must
   not react while a text field has focus, and it ignores key repeats.
-- **Persistence**: Codable JSON in `~/Library/Application Support/<bundle id>/`, written atomically. Not SwiftData.
+- **Persistence**: stats are Codable JSON in `~/Library/Application Support/<bundle id>/stats.json`, written
+  atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
+  Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
+  when adding settings fields.
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
   the sheet; add cases there for new notation). Clefs and accidentals are glyph outlines from Apple Symbols
   (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.

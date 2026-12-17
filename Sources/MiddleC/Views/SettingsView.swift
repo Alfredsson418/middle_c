@@ -1,3 +1,4 @@
+import AppKit
 import MiddleCCore
 import SwiftUI
 
@@ -105,6 +106,8 @@ private struct RangeSection: View {
 
 private struct GeneralSettingsForm: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(StatsController.self) private var stats
+    @State private var confirmingReset = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -135,8 +138,33 @@ private struct GeneralSettingsForm: View {
             } footer: {
                 Text("Play with the Mac keyboard: A S D F G H J K L ; for white keys, W E T Y U O P for black keys, Z and X to change octave.")
             }
+
+            Section {
+                LabeledContent("Notes practised", value: "\(stats.book.entries.count)")
+                if let problem = stats.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                HStack {
+                    if let url = stats.fileURL {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    }
+                    Spacer()
+                    Button("Reset All Statistics…", role: .destructive) { confirmingReset = true }
+                        .disabled(stats.book.entries.isEmpty)
+                }
+            } header: {
+                Text("Statistics")
+            } footer: {
+                Text("Practice adapts to these: notes you miss or answer slowly come up more often.")
+            }
         }
         .formStyle(.grouped)
+        .confirmationDialog("Reset all statistics?", isPresented: $confirmingReset) {
+            Button("Reset All Statistics", role: .destructive) { stats.resetAll() }
+        } message: {
+            Text("Accuracy and response times for every note will be erased. This can't be undone.")
+        }
     }
 }
 

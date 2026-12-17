@@ -1,16 +1,3 @@
-public enum NoteSelection {
-    /// Uniform random choice that never repeats the previous item, unless it is the only candidate.
-    /// Milestone 5 adds weighted selection alongside this.
-    public static func uniform(
-        from candidates: [PracticeItem],
-        excluding previous: PracticeItem?,
-        using rng: inout some RandomNumberGenerator
-    ) -> PracticeItem? {
-        let pool = candidates.filter { $0 != previous }
-        return (pool.isEmpty ? candidates : pool).randomElement(using: &rng)
-    }
-}
-
 /// SplitMix64: a tiny, fast, well-distributed PRNG. Seedable, so tests of random selection are deterministic.
 /// (`SystemRandomNumberGenerator` can't be seeded.)
 public struct SeededRandomNumberGenerator: RandomNumberGenerator, Sendable {

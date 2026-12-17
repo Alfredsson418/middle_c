@@ -21,13 +21,18 @@ struct MiddleCApp: App {
     @State private var settings: SettingsStore
     @State private var input: InputHub
     @State private var quiz: QuizController
+    @State private var stats: StatsController
 
     init() {
         let settings = SettingsStore()
         let input = InputHub(debug: LaunchOptions.isDebug)
         _settings = State(initialValue: settings)
         _input = State(initialValue: input)
-        _quiz = State(initialValue: QuizController(settings: settings, input: input))
+        // Debug runs (fake answers) keep their own stats file, so they don't skew real practice data.
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.middlec.app"
+        let stats = StatsController(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID)
+        _stats = State(initialValue: stats)
+        _quiz = State(initialValue: QuizController(settings: settings, stats: stats, input: input))
     }
 
     var body: some Scene {
@@ -36,6 +41,7 @@ struct MiddleCApp: App {
                 .environment(settings)
                 .environment(input)
                 .environment(quiz)
+                .environment(stats)
                 .task { input.start() }
                 .onChange(of: settings.value.musicalTypingEnabled, initial: true) { _, enabled in
                     input.musicalTyping.isEnabled = enabled
@@ -46,6 +52,7 @@ struct MiddleCApp: App {
         Settings {
             SettingsView()
                 .environment(settings)
+                .environment(stats)
         }
     }
 }
