@@ -1,0 +1,82 @@
+import AppKit
+import MiddleCCore
+import Observation
+
+/// Mac keyboard as a piano, using Logic's Musical Typing layout (see `MusicalTypingKeyboard`).
+///
+/// Uses a *local* NSEvent monitor: it only sees events going to this app's windows, needs no
+/// accessibility permission, and can consume handled keys so they don't beep.
+@MainActor
+@Observable
+final class MusicalTypingInput: NoteInputSource {
+    private(set) var keyboard = MusicalTypingKeyboard()
+    var isEnabled = true
+
+    @ObservationIgnored let events: AsyncStream<NoteEvent>
+    @ObservationIgnored private let continuation: AsyncStream<NoteEvent>.Continuation
+    @ObservationIgnored private var monitor: Any?
+    @ObservationIgnored private var resignObserver: NSObjectProtocol?
+
+    init() {
+        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+    }
+
+    func start() {
+        guard monitor == nil else { return }
+        // Local monitors are always called on the main thread, but the SDK doesn't mark the handler
+        // @MainActor, so assert it. Only a Bool crosses back: NSEvent isn't Sendable.
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+            let consumed = MainActor.assumeIsolated { self?.handle(event) ?? false }
+            return consumed ? nil : event
+        }
+        // Key-ups are lost when the app is deactivated mid-press, so release everything held.
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseAll() }
+        }
+    }
+
+    func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        monitor = nil
+        resignObserver = nil
+        releaseAll()
+    }
+
+    /// Returns true if the event was handled and should be consumed.
+    private func handle(_ event: NSEvent) -> Bool {
+        guard isEnabled, MusicalTypingKeyboard.handles(keyCode: event.keyCode) else { return false }
+        // Let shortcuts (⌘Q, ⌃⌘F, …) through untouched.
+        guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+        // Never type notes while editing text. SwiftUI's TextField is backed by an NSText field editor.
+        if let responder = event.window?.firstResponder as? NSText, responder.isEditable { return false }
+
+        switch event.type {
+        case .keyDown:
+            if event.isARepeat { return true }  // swallow repeats so they neither play nor beep
+            if let output = keyboard.keyDown(event.keyCode) { emit(output) }
+        case .keyUp:
+            if let output = keyboard.keyUp(event.keyCode) { emit(output) }
+        default:
+            return false
+        }
+        return true
+    }
+
+    private func releaseAll() {
+        for output in keyboard.releaseAll() { emit(output) }
+    }
+
+    private func emit(_ output: MusicalTypingKeyboard.Output) {
+        switch output {
+        case .noteOn(let note):
+            continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: 100, source: .musicalTyping))
+        case .noteOff(let note):
+            continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .musicalTyping))
+        case .octaveChanged:
+            break  // `keyboard` is observable; the UI updates itself
+        }
+    }
+}

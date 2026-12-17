@@ -1,0 +1,37 @@
+APP_NAME  := MiddleC
+BUNDLE_ID ?= com.middlec.app
+CONFIG    ?= debug
+APP       := build/$(APP_NAME).app
+ARGS      ?=
+
+# With Command Line Tools only (no Xcode), Swift Testing is installed but SwiftPM doesn't search its
+# directory: add the framework and runtime search paths for tests. Has no effect when Xcode is selected.
+DEVELOPER_DIR := $(shell xcode-select -p)
+ifneq (,$(findstring CommandLineTools,$(DEVELOPER_DIR)))
+  CLT_FRAMEWORKS := $(DEVELOPER_DIR)/Library/Developer/Frameworks
+  CLT_LIBS       := $(DEVELOPER_DIR)/Library/Developer/usr/lib
+  TEST_FLAGS := -Xswiftc -F -Xswiftc $(CLT_FRAMEWORKS) \
+                -Xlinker -F -Xlinker $(CLT_FRAMEWORKS) \
+                -Xlinker -rpath -Xlinker $(CLT_FRAMEWORKS) \
+                -Xlinker -rpath -Xlinker $(CLT_LIBS)
+endif
+
+.PHONY: build run test clean bundle
+
+build:
+	swift build -c $(CONFIG)
+
+bundle: build
+	scripts/bundle.sh $(CONFIG) $(BUNDLE_ID)
+
+# Runs the binary inside the bundle directly (not `open`) so its output appears in this terminal.
+# `make run ARGS=--debug` enables the fake input source.
+run: bundle
+	$(APP)/Contents/MacOS/$(APP_NAME) $(ARGS)
+
+test:
+	swift test $(TEST_FLAGS)
+
+clean:
+	swift package clean
+	rm -rf build
