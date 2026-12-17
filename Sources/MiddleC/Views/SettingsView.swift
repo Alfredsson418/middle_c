@@ -6,7 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         TabView {
-            Tab("Practice", systemImage: "music.note") {
+            Tab("Note Identification", systemImage: "music.note") {
                 PracticeSettingsForm()
             }
             Tab("Sound", systemImage: "speaker.wave.2") {

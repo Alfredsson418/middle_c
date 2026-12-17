@@ -1,7 +1,11 @@
 # Middle C
 
-A native macOS app for practising piano note reading. A note appears on the staff and you answer by playing it
-on a MIDI keyboard, on the Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano.
+A native macOS app for piano practice.
+
+- **Note Identification**: a note appears on the staff and you answer by playing it on a MIDI keyboard, on the
+  Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano. Adapts to your weak notes;
+  statistics show a mastery heatmap per clef.
+- **Piano**: play freely and see each note on the grand staff.
 
 ## Requirements
 

@@ -40,6 +40,7 @@ struct StatisticsView: View {
             }
         }
         .navigationTitle("Statistics")
+        .navigationSubtitle("Note Identification")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $mode) {

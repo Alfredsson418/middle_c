@@ -1,44 +1,67 @@
 import SwiftUI
 
+/// Sidebar destinations, grouped into sections. Each practice mode is its own section, so new modes
+/// (intervals, chords, rhythm, …) slot in as another section without disturbing the others.
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case practice, statistics, inputMonitor
+    case noteIDPractice, noteIDStatistics
+    case piano
+    case inputMonitor
 
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .practice: "Practice"
-        case .statistics: "Statistics"
+        case .noteIDPractice: "Practice"
+        case .noteIDStatistics: "Statistics"
+        case .piano: "Piano"
         case .inputMonitor: "Input Monitor"
         }
     }
 
     var symbol: String {
         switch self {
-        case .practice: "music.note"
-        case .statistics: "chart.bar.xaxis"
-        case .inputMonitor: "pianokeys"
+        case .noteIDPractice: "music.note"
+        case .noteIDStatistics: "chart.bar.xaxis"
+        case .piano: "pianokeys"
+        case .inputMonitor: "waveform.badge.magnifyingglass"
         }
     }
 }
 
+struct SidebarSection: Identifiable {
+    let title: String
+    let items: [SidebarItem]
+    var id: String { title }
+
+    static let all: [SidebarSection] = [
+        SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
+        SidebarSection(title: "Piano", items: [.piano]),
+        SidebarSection(title: "Tools", items: [.inputMonitor]),
+    ]
+}
+
 struct ContentView: View {
-    @State private var selection: SidebarItem? = .practice
+    /// Remembered per window across launches.
+    @SceneStorage("sidebarSelection") private var selection: SidebarItem = .noteIDPractice
 
     var body: some View {
         NavigationSplitView {
-            List(SidebarItem.allCases, selection: $selection) { item in
-                Label(item.title, systemImage: item.symbol)
+            List(selection: Binding<SidebarItem?>(get: { selection }, set: { if let item = $0 { selection = item } })) {
+                ForEach(SidebarSection.all) { section in
+                    Section(section.title) {
+                        ForEach(section.items) { item in
+                            Label(item.title, systemImage: item.symbol).tag(item)
+                        }
+                    }
+                }
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            switch selection ?? .practice {
-            case .practice:
-                PracticeView()
-            case .statistics:
-                StatisticsView()
-            case .inputMonitor:
-                InputMonitorView()
+            switch selection {
+            case .noteIDPractice: PracticeView()
+            case .noteIDStatistics: StatisticsView()
+            case .piano: PianoView()
+            case .inputMonitor: InputMonitorView()
             }
         }
     }

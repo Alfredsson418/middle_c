@@ -22,6 +22,8 @@ final class InputHub {
     let fake: FakeInputSource?
 
     private(set) var heldNotes: Set<UInt8> = []
+    /// The most recent note-on from any source.
+    private(set) var lastNoteOn: NoteEvent?
     private(set) var log: [LogEntry] = []
     private(set) var startError: String?
 
@@ -67,7 +69,9 @@ final class InputHub {
     private func receive(_ event: NoteEvent) {
         if shouldDrop?(event) == true { return }
         switch event.kind {
-        case .on: heldNotes.insert(event.midiNote)
+        case .on:
+            heldNotes.insert(event.midiNote)
+            lastNoteOn = event
         case .off: heldNotes.remove(event.midiNote)
         }
         log.insert(LogEntry(id: nextLogID, event: event, receivedAt: .now), at: 0)

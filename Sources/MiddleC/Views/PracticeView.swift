@@ -39,7 +39,7 @@ struct PracticeView: View {
                 .frame(height: 120)
                 .padding(12)
         }
-        .navigationTitle("Practice")
+        .navigationTitle("Note Identification")
         .navigationSubtitle(sessionSummary)
         .toolbar {
             ToolbarItem(placement: .principal) {

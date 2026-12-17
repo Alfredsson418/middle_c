@@ -14,6 +14,7 @@ struct PianoKeyboardView: View {
     var marks: [UInt8: Color] = [:]
     var keyLabels: [UInt8: String] = [:]
     var naming: OctaveNaming = .scientific
+    var noteNames: NoteNameLabels = .cOnly
     var input: OnScreenKeyboardInput?
 
     @Environment(\.colorScheme) private var colorScheme
@@ -68,10 +69,13 @@ struct PianoKeyboardView: View {
                 context.draw(Text(label).font(labelFont).foregroundStyle(textColor),
                              at: CGPoint(x: rect.midX, y: y))
             }
-            if !key.isBlack, key.midi % 12 == 0 {
+            if noteNames.labels(key.midi) {
                 let name = SpelledPitch(midi: Int(key.midi)).name(naming)
+                let y = key.isBlack
+                    ? blackHeight - (keyLabels[key.midi] == nil ? 0.45 : 1.15) * unit
+                    : size.height - 0.4 * unit
                 context.draw(Text(name).font(nameFont).foregroundStyle(textColor.opacity(0.7)),
-                             at: CGPoint(x: rect.midX, y: size.height - 0.4 * unit))
+                             at: CGPoint(x: rect.midX, y: y))
             }
         }
 
@@ -98,5 +102,29 @@ struct PianoKeyboardView: View {
                 input.drag(to: note, yFraction: keyFraction)
             }
             .onEnded { _ in input?.release() }
+    }
+}
+
+/// Which keys show their note name.
+enum NoteNameLabels: String, CaseIterable, Identifiable {
+    case none, cOnly, whiteKeys, all
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .none: "None"
+        case .cOnly: "C Keys Only"
+        case .whiteKeys: "White Keys"
+        case .all: "All Keys"
+        }
+    }
+
+    func labels(_ midi: UInt8) -> Bool {
+        switch self {
+        case .none: false
+        case .cOnly: midi % 12 == 0
+        case .whiteKeys: !PianoLayout.isBlack(Int(midi))
+        case .all: true
+        }
     }
 }

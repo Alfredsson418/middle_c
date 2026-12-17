@@ -101,6 +101,10 @@ enum Snapshots {
                 keyLabels: typing.noteLabels
             )
             .frame(height: 130)
+            Text("Keyboard: 37 keys, all note names, typing labels").font(.caption).foregroundStyle(.secondary)
+            PianoKeyboardView(range: 48...84, heldNotes: [61], keyLabels: MusicalTypingKeyboard().noteLabels,
+                              noteNames: .all)
+            .frame(height: 160)
         }
     }
 }

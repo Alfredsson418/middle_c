@@ -61,6 +61,11 @@ struct MiddleCApp: App {
                 }
         }
         .defaultSize(width: 960, height: 640)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Middle C") { AboutPanel.show() }
+            }
+        }
 
         Settings {
             SettingsView()
