@@ -1,0 +1,66 @@
+# AGENTS.md
+
+Guidance for coding agents (Claude Code, Codex, etc.) working in this repo. `CLAUDE.md` imports this file.
+
+## What this is
+
+**Middle C**: a native macOS app (Swift 6 + SwiftUI) for practising piano note reading. A note is shown on a
+staff, and the user answers by playing it on a USB MIDI keyboard or the Mac keyboard (Logic-style Musical Typing).
+
+
+## Toolchain
+
+- **Command Line Tools only, no Xcode.** Never use `xcodebuild`, XcodeGen or `.xcodeproj` files.
+- SwiftPM + `scripts/bundle.sh` (wraps the binary into `build/MiddleC.app`). Deployment target macOS 15.
+- Swift 6 language mode, so strict concurrency checking is on. Fix warnings; don't silence them.
+- **No third-party dependencies** unless clearly justified and agreed with the user first.
+
+## Commands
+
+```sh
+make build              # swift build (CONFIG=release for release)
+make run                # bundle + launch; logs go to this terminal
+make run ARGS=--debug   # also enables the fake input source
+make test               # swift test (adds the CLT Testing.framework paths, see below)
+make bundle             # build/MiddleC.app
+make clean
+```
+
+Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't search the directory where
+`Testing.framework` lives, so plain `swift test` fails with `no such module 'Testing'`. The Makefile adds
+`-F`/`-rpath` flags only when `xcode-select -p` points at CommandLineTools.
+
+## Layout
+
+- `Sources/MiddleCCore/`: pure logic: pitch model, clefs and staff geometry, Musical Typing mapping, MIDI UMP
+  parsing, quiz state machine, stats, weighted selection. **No AppKit, SwiftUI, CoreMIDI or AVFoundation
+  imports.** Anything that can be tested goes here.
+- `Sources/MiddleC/`: the app: SwiftUI views and adapters for system APIs (CoreMIDI, NSEvent, AVAudioEngine).
+- `Tests/MiddleCCoreTests/`: Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
+
+## Conventions
+
+- **Native look and feel.** It should look and behave like a first-party Apple app:
+  - Standard SwiftUI controls and layouts (`NavigationSplitView`, `Form` with `.formStyle(.grouped)`, toolbars,
+    a `Settings` scene opened with ⌘,).
+  - SF Symbols, system fonts, semantic colours (`.primary`, `.secondary`, `.tint`, system green/red for
+    right/wrong), materials. Automatic light/dark mode.
+  - No custom window chrome, hard-coded colours or web-style UI. Custom drawing is limited to the staff and
+    piano keyboard (`Canvas`), and even those use system colours.
+- **Concurrency.** View models are `@Observable @MainActor`. CoreMIDI callbacks run on CoreMIDI's own thread:
+  build those blocks in `nonisolated static` functions so they aren't inferred `@MainActor`. A `@MainActor`
+  closure called off the main thread traps at runtime in Swift 6. Yield to `AsyncStream.Continuation`
+  (`Sendable`) on the hot path, then hop to the main actor for state.
+- **Pitch.** Keep the MIDI number separate from the spelled pitch (letter, accidental, octave). Staff position
+  comes from the spelled pitch (diatonic steps), never from the MIDI number. Answers compare MIDI numbers, so
+  enharmonics count as correct.
+- **Musical Typing** maps by physical `keyCode` (layout-independent, as in Logic), not by characters. It must
+  not react while a text field has focus, and it ignores key repeats.
+- **Persistence**: Codable JSON in `~/Library/Application Support/<bundle id>/`, written atomically. Not SwiftData.
+- Randomness is injected (`some RandomNumberGenerator`) so tests can use a seeded RNG.
+
+## Process
+
+The work follows milestones: (1) input layer + debug view, (2) pitch model + tests, (3) staff rendering,
+(4) quiz loop, (5) persistence + adaptive selection, (6) stats view, (7) sound. Commit after each milestone
+with a clear message. Run `make test` and `make build` before committing.
