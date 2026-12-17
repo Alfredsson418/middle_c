@@ -3,6 +3,8 @@ public enum NoteSource: Sendable, Hashable {
     /// A CoreMIDI source endpoint (`MIDIEndpointRef`, which is a `UInt32`).
     case midi(endpoint: UInt32)
     case musicalTyping
+    /// Clicking the on-screen piano.
+    case onScreen
     /// Fake input for debug mode and tests.
     case debug
 

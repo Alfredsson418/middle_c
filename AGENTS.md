@@ -5,7 +5,8 @@ Guidance for coding agents (Claude Code, Codex, etc.) working in this repo. `CLA
 ## What this is
 
 **Middle C**: a native macOS app (Swift 6 + SwiftUI) for practising piano note reading. A note is shown on a
-staff, and the user answers by playing it on a USB MIDI keyboard or the Mac keyboard (Logic-style Musical Typing).
+staff, and the user answers by playing it on a USB MIDI keyboard, the Mac keyboard (Logic-style Musical Typing),
+or by clicking the on-screen piano. All three are `NoteInputSource`s merged into one stream.
 
 
 ## Toolchain

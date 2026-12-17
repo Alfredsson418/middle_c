@@ -82,7 +82,8 @@ struct MonitorKeyboard: View {
             range: PianoLayout.displayRange(covering: covering, minimumOctaves: 4),
             heldNotes: input.heldNotes,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
-            naming: settings.value.octaveNaming
+            naming: settings.value.octaveNaming,
+            input: input.onScreen
         )
     }
 }

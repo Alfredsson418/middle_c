@@ -11,6 +11,8 @@ public struct PianoLayout: Sendable, Equatable {
     }
 
     public static let blackKeyWidth = 0.58
+    /// Black keys cover this fraction of the keyboard's height. Shared by drawing and hit-testing.
+    public static let blackKeyHeightFraction = 0.62
     /// Real pianos don't centre black keys on the gaps: C♯/D♯ and F♯/G♯/A♯ spread outward within their
     /// groups. Small offsets in white-key widths, by pitch class.
     static let blackKeyOffsets: [Int: Double] = [1: -0.06, 3: 0.06, 6: -0.08, 8: 0, 10: 0.08]

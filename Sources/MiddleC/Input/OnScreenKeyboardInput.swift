@@ -1,0 +1,41 @@
+import MiddleCCore
+
+/// Note input from clicking the on-screen piano (`PianoKeyboardView`). Every visible keyboard shares this one
+/// source, so a press on any of them reaches the quiz and the Input Monitor like a MIDI key would.
+@MainActor
+final class OnScreenKeyboardInput: NoteInputSource {
+    let events: AsyncStream<NoteEvent>
+    private let continuation: AsyncStream<NoteEvent>.Continuation
+    private var pointer = PointerKeyboard()
+
+    init() {
+        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+    }
+
+    func start() {}
+
+    func stop() {
+        release()
+        continuation.finish()
+    }
+
+    /// The pointer is down over `note` (nil: off the keys), at `yFraction` down the key.
+    func drag(to note: UInt8?, yFraction: Double) {
+        emit(pointer.drag(to: note, velocity: PointerKeyboard.velocity(forYFraction: yFraction)))
+    }
+
+    func release() {
+        emit(pointer.release())
+    }
+
+    private func emit(_ outputs: [PointerKeyboard.Output]) {
+        for output in outputs {
+            switch output {
+            case .noteOn(let note, let velocity):
+                continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: velocity, source: .onScreen))
+            case .noteOff(let note):
+                continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .onScreen))
+            }
+        }
+    }
+}

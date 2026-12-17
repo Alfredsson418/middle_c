@@ -17,6 +17,7 @@ final class InputHub {
 
     let midi = CoreMIDIInput()
     let musicalTyping = MusicalTypingInput()
+    let onScreen = OnScreenKeyboardInput()
     /// Present only in debug mode (`--debug` or `MIDDLEC_DEBUG=1`).
     let fake: FakeInputSource?
 
@@ -35,7 +36,7 @@ final class InputHub {
 
     func start() {
         guard consumer == nil else { return }
-        var sources: [any NoteInputSource] = [midi, musicalTyping]
+        var sources: [any NoteInputSource] = [midi, musicalTyping, onScreen]
         if let fake { sources.append(fake) }
         for source in sources {
             do { try source.start() } catch { startError = String(describing: error) }
@@ -54,6 +55,7 @@ final class InputHub {
         switch source {
         case .midi(let endpoint): midi.name(for: endpoint) ?? "MIDI"
         case .musicalTyping: "Musical Typing"
+        case .onScreen: "On-Screen Keyboard"
         case .debug: "Debug"
         }
     }

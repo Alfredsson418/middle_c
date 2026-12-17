@@ -53,6 +53,10 @@ struct PracticeView: View {
                 Toggle("Accidentals", systemImage: "number", isOn: $settings.value.includeAccidentals)
                     .help("Include sharps and flats")
             }
+            ToolbarItem {
+                Toggle("Any Octave", systemImage: "arrow.up.arrow.down", isOn: $settings.value.acceptAnyOctave)
+                    .help("Accept the right note in any octave (F5 and F6 both count for F5)")
+            }
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -116,7 +120,7 @@ private struct FeedbackRow: View {
                     }
                 }
             } else {
-                Text(acceptAnyOctave ? "Play this note in any octave" : "Play this note")
+                Text(acceptAnyOctave ? "Play this note in any octave" : "Play this note, or click it on the keyboard below")
                     .foregroundStyle(.tertiary)
             }
         }
@@ -141,7 +145,8 @@ private struct PracticeKeyboard: View {
             heldNotes: input.heldNotes,
             marks: marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
-            naming: value.octaveNaming
+            naming: value.octaveNaming,
+            input: input.onScreen
         )
     }
 

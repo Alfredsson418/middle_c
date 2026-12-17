@@ -1,7 +1,7 @@
 # Middle C
 
 A native macOS app for practising piano note reading. A note appears on the staff and you answer by playing it
-on a MIDI keyboard or on the Mac keyboard (Logic-style Musical Typing).
+on a MIDI keyboard, on the Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano.
 
 ## Requirements
 

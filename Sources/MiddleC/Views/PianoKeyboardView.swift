@@ -6,20 +6,26 @@ import SwiftUI
 /// - `marks`: per-key colours for quiz feedback (milestone 4);
 /// - `keyLabels`: Musical Typing key caps on the keys they play;
 /// - octave names on the C keys, for orientation.
+///
+/// Pass `input` to make it playable: click a key, drag across keys for a glissando.
 struct PianoKeyboardView: View {
     var range: ClosedRange<Int>
     var heldNotes: Set<UInt8> = []
     var marks: [UInt8: Color] = [:]
     var keyLabels: [UInt8: String] = [:]
     var naming: OctaveNaming = .scientific
+    var input: OnScreenKeyboardInput?
 
     @Environment(\.colorScheme) private var colorScheme
+    @State private var size: CGSize = .zero
 
     var body: some View {
         let layout = PianoLayout(range: range)
         Canvas { context, size in
             draw(layout, in: &context, size: size)
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .gesture(playGesture(layout), isEnabled: input != nil)
         .accessibilityElement()
         .accessibilityLabel("Piano keyboard")
         .accessibilityValue(heldNotes.isEmpty
@@ -29,7 +35,7 @@ struct PianoKeyboardView: View {
 
     private func draw(_ layout: PianoLayout, in context: inout GraphicsContext, size: CGSize) {
         let unit = size.width / CGFloat(layout.whiteKeyCount)
-        let blackHeight = size.height * 0.62
+        let blackHeight = size.height * PianoLayout.blackKeyHeightFraction
         let radius = min(4, unit * 0.18)
         let dark = colorScheme == .dark
 
@@ -72,5 +78,25 @@ struct PianoKeyboardView: View {
         // Thin shadow line along the top edge, the felt strip on a real piano.
         context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 2)),
                      with: .color(.black.opacity(dark ? 0.6 : 0.25)))
+    }
+
+    /// Zero-distance drag: fires on press, follows the pointer across keys, ends on release.
+    private func playGesture(_ layout: PianoLayout) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard let input, size.width > 0, size.height > 0 else { return }
+                let unit = size.width / CGFloat(layout.whiteKeyCount)
+                let inside = CGRect(origin: .zero, size: size).contains(value.location)
+                let yFraction = value.location.y / size.height
+                let note = inside
+                    ? layout.key(atX: value.location.x / unit, yFraction: yFraction,
+                                 blackKeyHeight: PianoLayout.blackKeyHeightFraction)
+                    : nil
+                // Velocity is relative to the key that was hit: black keys are shorter.
+                let isBlack = note.map { PianoLayout.isBlack(Int($0)) } ?? false
+                let keyFraction = isBlack ? yFraction / PianoLayout.blackKeyHeightFraction : yFraction
+                input.drag(to: note, yFraction: keyFraction)
+            }
+            .onEnded { _ in input?.release() }
     }
 }

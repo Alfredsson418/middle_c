@@ -42,7 +42,7 @@ private struct PracticeSettingsForm: View {
             } header: {
                 Text("Answers")
             } footer: {
-                Text("Off: the exact key is required. Enharmonics (C♯ for D♭) always count as correct.")
+                Text("On: any octave of the right note counts, so F5 and F6 are both correct for F5. Off: the exact key is required. Enharmonics (C♯ for D♭) always count.")
             }
         }
         .formStyle(.grouped)
