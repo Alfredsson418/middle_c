@@ -1,92 +1,160 @@
 import MiddleCCore
 import SwiftUI
 
-/// Milestone 3 preview: browse random notes on the staff to check the rendering. Becomes the quiz in milestone 4.
+/// The quiz: a note on the staff, answered on the piano or with Musical Typing.
 struct PracticeView: View {
     @Environment(InputHub.self) private var input
-
-    @State private var clefSetting: ClefSetting = .treble
-    @State private var preset: RangePreset = .oneLedgerLine
-    @State private var accidentals = false
-    @State private var note: StaffNote?
+    @Environment(SettingsStore.self) private var settings
+    @Environment(QuizController.self) private var quiz
 
     private var staffKind: StaffKind {
-        switch clefSetting {
+        switch settings.value.clefSetting {
         case .treble: .single(.treble)
         case .bass: .single(.bass)
         case .grand: .grand
         }
     }
 
-    /// Sounding range of the practice notes, for sizing the keyboard.
-    private var practiceMIDIRanges: [ClosedRange<Int>] {
-        clefSetting.clefs.compactMap { preset.range(for: $0) }.map { range in
-            let pitches = range.pitches(includeAccidentals: accidentals)
-            return (pitches.map(\.midiNumber).min() ?? 60)...(pitches.map(\.midiNumber).max() ?? 60)
-        }
+    private var noteColor: Color {
+        guard let attempt = quiz.lastAttempt else { return .primary }
+        return attempt.isCorrect ? .green : .red
     }
 
     var body: some View {
+        @Bindable var settings = settings
         VStack(spacing: 0) {
-            StaffView(kind: staffKind, note: note)
+            StaffView(kind: staffKind, note: quiz.session.currentItem, noteColor: noteColor)
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeOut(duration: 0.15), value: quiz.lastAttempt != nil)
 
-            Text(note.map { $0.pitch.name() } ?? " ")
-                .font(.title2.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 12)
+            FeedbackRow(attempt: quiz.lastAttempt, naming: settings.value.octaveNaming,
+                        acceptAnyOctave: settings.value.acceptAnyOctave)
+                .frame(height: 44)
+                .padding(.bottom, 8)
 
             Divider()
 
-            PianoKeyboardView(
-                range: PianoLayout.displayRange(
-                    covering: practiceMIDIRanges + (input.musicalTyping.isEnabled ? [input.musicalTyping.keyboard.playableRange] : [])
-                ),
-                heldNotes: input.heldNotes,
-                keyLabels: input.musicalTyping.isEnabled ? input.musicalTyping.keyboard.noteLabels : [:]
-            )
-            .frame(height: 120)
-            .padding(12)
+            PracticeKeyboard()
+                .frame(height: 120)
+                .padding(12)
         }
         .navigationTitle("Practice")
-        .navigationSubtitle("Preview: the quiz arrives in milestone 4")
+        .navigationSubtitle(sessionSummary)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Picker("Staff", selection: $clefSetting) {
+                Picker("Staff", selection: $settings.value.clefSetting) {
                     ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
             }
             ToolbarItem {
-                Picker("Range", selection: $preset) {
-                    ForEach(RangePreset.allCases.filter { $0 != .custom }, id: \.self) { Text($0.title) }
-                }
-                .fixedSize()
-            }
-            ToolbarItem {
-                Toggle("Accidentals", systemImage: "number", isOn: $accidentals)
+                Toggle("Accidentals", systemImage: "number", isOn: $settings.value.includeAccidentals)
                     .help("Include sharps and flats")
             }
+            if let fake = input.fake {
+                ToolbarItem {
+                    Menu("Debug", systemImage: "ladybug") {
+                        Button("Answer Correctly") { debugAnswer(fake, correct: true) }
+                            .keyboardShortcut("1", modifiers: .command)
+                        Button("Answer Wrong") { debugAnswer(fake, correct: false) }
+                            .keyboardShortcut("2", modifiers: .command)
+                    }
+                    .help("Fake input (debug mode)")
+                }
+            }
             ToolbarItem {
-                Button("Next Note", systemImage: "arrow.forward") { nextNote() }
+                Button("Skip", systemImage: "forward") { quiz.skip() }
                     .keyboardShortcut(.return, modifiers: [])
-                    .help("Next note (Return)")
+                    .help("Skip to the next note (Return)")
+            }
+            ToolbarItem {
+                Button("New Session", systemImage: "arrow.counterclockwise") { quiz.resetSession() }
+                    .help("Reset session score")
             }
         }
-        .onAppear { if note == nil { nextNote() } }
-        .onChange(of: clefSetting) { nextNote() }
-        .onChange(of: preset) { nextNote() }
-        .onChange(of: accidentals) { nextNote() }
+        .onAppear { quiz.activate() }
+        .onDisappear { quiz.deactivate() }
+        .onChange(of: settings.value) { quiz.settingsChanged() }
     }
 
-    /// Uniform random for now; milestone 5 replaces this with weighted selection.
-    private func nextNote() {
-        guard let clef = clefSetting.clefs.randomElement(),
-              let range = preset.range(for: clef) else { return }
-        let candidates = range.pitches(includeAccidentals: accidentals).filter { $0 != note?.pitch }
-        guard let pitch = candidates.randomElement() else { return }
-        note = StaffNote(pitch: pitch, clef: clef)
+    private var sessionSummary: String {
+        let session = quiz.session
+        guard let accuracy = session.accuracy else { return "Play the note you see" }
+        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        if let time = session.averageCorrectResponseTime {
+            parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func debugAnswer(_ fake: FakeInputSource, correct: Bool) {
+        guard let target = quiz.session.currentItem?.pitch.midiNumber else { return }
+        fake.tap(UInt8(clamping: correct ? target : target + 1))
+    }
+}
+
+/// Result line under the staff. Fixed height, so the staff doesn't jump when feedback appears.
+private struct FeedbackRow: View {
+    let attempt: QuizSession.Attempt?
+    let naming: OctaveNaming
+    let acceptAnyOctave: Bool
+
+    var body: some View {
+        Group {
+            if let attempt {
+                if attempt.isCorrect {
+                    Label(attempt.item.pitch.name(naming), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    HStack(spacing: 8) {
+                        Label(attempt.item.pitch.name(naming), systemImage: "xmark.circle.fill")
+                            .foregroundStyle(.red)
+                        Text("You played \(attempt.playedName(naming))")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Text(acceptAnyOctave ? "Play this note in any octave" : "Play this note")
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .font(.title2.weight(.medium))
+        .contentTransition(.opacity)
+        .animation(.easeOut(duration: 0.15), value: attempt)
+    }
+}
+
+/// The piano under the staff: held keys, Musical Typing caps, and after an answer, the correct key in green
+/// (and a wrong key in red).
+private struct PracticeKeyboard: View {
+    @Environment(InputHub.self) private var input
+    @Environment(SettingsStore.self) private var settings
+    @Environment(QuizController.self) private var quiz
+
+    var body: some View {
+        let typing = input.musicalTyping
+        let value = settings.value
+        PianoKeyboardView(
+            range: PianoLayout.displayRange(covering: practiceRanges + (typing.isEnabled ? [typing.keyboard.playableRange] : [])),
+            heldNotes: input.heldNotes,
+            marks: marks,
+            keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
+            naming: value.octaveNaming
+        )
+    }
+
+    private var practiceRanges: [ClosedRange<Int>] {
+        let midis = settings.value.candidates().map(\.pitch.midiNumber)
+        guard let low = midis.min(), let high = midis.max() else { return [] }
+        return [low...high]
+    }
+
+    private var marks: [UInt8: Color] {
+        guard let attempt = quiz.lastAttempt, let target = attempt.item.pitch.midiNote else { return [:] }
+        var marks: [UInt8: Color] = [target: .green]
+        marks[attempt.played] = attempt.isCorrect ? .green : .red
+        return marks
     }
 }

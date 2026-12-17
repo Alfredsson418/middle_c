@@ -1,0 +1,83 @@
+/// A clef's range: a preset, or the custom range (kept even while a preset is selected, so switching back to
+/// Custom restores it).
+public struct RangeSetting: Codable, Sendable, Hashable {
+    public var preset: RangePreset
+    public var custom: NoteRange
+
+    public init(preset: RangePreset, custom: NoteRange) {
+        self.preset = preset
+        self.custom = custom
+    }
+
+    public static func `default`(for clef: Clef) -> RangeSetting {
+        RangeSetting(preset: .oneLedgerLine, custom: RangePreset.oneLedgerLine.range(for: clef)!)
+    }
+
+    public func resolved(for clef: Clef) -> NoteRange {
+        preset.range(for: clef) ?? custom
+    }
+}
+
+/// Everything the user can configure about practice. Codable; stored as JSON in UserDefaults by the app.
+///
+/// Decoding is hand-written with defaults for every key, so settings saved by an older build still load
+/// after new fields are added (synthesized `Codable` would fail on the missing keys and reset everything).
+public struct PracticeSettings: Codable, Sendable, Equatable {
+    /// Bass by default: that's the clef being learned.
+    public var clefSetting: ClefSetting = .bass
+    public var trebleRange: RangeSetting = .default(for: .treble)
+    public var bassRange: RangeSetting = .default(for: .bass)
+    public var includeAccidentals = false
+    public var includeRareSpellings = false
+    public var acceptAnyOctave = false
+    public var octaveNaming: OctaveNaming = .scientific
+    /// Seconds before the next note. Wrong answers get longer, to take in the correct note.
+    public var delayAfterCorrect: Double = 0.8
+    public var delayAfterWrong: Double = 2.0
+    public var musicalTypingEnabled = true
+
+    public init() {}
+
+    public func rangeSetting(for clef: Clef) -> RangeSetting {
+        clef == .treble ? trebleRange : bassRange
+    }
+
+    public mutating func setRangeSetting(_ setting: RangeSetting, for clef: Clef) {
+        if clef == .treble { trebleRange = setting } else { bassRange = setting }
+    }
+
+    public func range(for clef: Clef) -> NoteRange {
+        rangeSetting(for: clef).resolved(for: clef)
+    }
+
+    /// Every item that can be asked, across the selected clefs.
+    public func candidates() -> [PracticeItem] {
+        clefSetting.clefs.flatMap { clef in
+            range(for: clef)
+                .pitches(includeAccidentals: includeAccidentals, includeRareSpellings: includeRareSpellings)
+                .map { PracticeItem(pitch: $0, clef: clef) }
+        }
+    }
+
+    // MARK: Codable with defaults
+
+    private enum CodingKeys: String, CodingKey {
+        case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, acceptAnyOctave
+        case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = PracticeSettings()
+        clefSetting = try c.decodeIfPresent(ClefSetting.self, forKey: .clefSetting) ?? d.clefSetting
+        trebleRange = try c.decodeIfPresent(RangeSetting.self, forKey: .trebleRange) ?? d.trebleRange
+        bassRange = try c.decodeIfPresent(RangeSetting.self, forKey: .bassRange) ?? d.bassRange
+        includeAccidentals = try c.decodeIfPresent(Bool.self, forKey: .includeAccidentals) ?? d.includeAccidentals
+        includeRareSpellings = try c.decodeIfPresent(Bool.self, forKey: .includeRareSpellings) ?? d.includeRareSpellings
+        acceptAnyOctave = try c.decodeIfPresent(Bool.self, forKey: .acceptAnyOctave) ?? d.acceptAnyOctave
+        octaveNaming = try c.decodeIfPresent(OctaveNaming.self, forKey: .octaveNaming) ?? d.octaveNaming
+        delayAfterCorrect = try c.decodeIfPresent(Double.self, forKey: .delayAfterCorrect) ?? d.delayAfterCorrect
+        delayAfterWrong = try c.decodeIfPresent(Double.self, forKey: .delayAfterWrong) ?? d.delayAfterWrong
+        musicalTypingEnabled = try c.decodeIfPresent(Bool.self, forKey: .musicalTypingEnabled) ?? d.musicalTypingEnabled
+    }
+}

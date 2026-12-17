@@ -1,12 +1,6 @@
 import MiddleCCore
 import SwiftUI
 
-/// A note to show, with the staff it sits on (relevant for the grand staff).
-struct StaffNote: Equatable {
-    var pitch: SpelledPitch
-    var clef: Clef
-}
-
 enum StaffKind: Hashable {
     case single(Clef)
     case grand
@@ -16,7 +10,7 @@ enum StaffKind: Hashable {
 /// between two lines), so the drawing scales to any size.
 struct StaffView: View {
     var kind: StaffKind
-    var note: StaffNote?
+    var note: PracticeItem?
     var noteColor: Color = .primary
     var naming: OctaveNaming = .scientific
 
@@ -40,7 +34,7 @@ struct StaffView: View {
 
 private struct StaffRenderer {
     let kind: StaffKind
-    let note: StaffNote?
+    let note: PracticeItem?
     let noteColor: Color
 
     /// Spaces between the treble staff's bottom line and the bass staff's top line. Enough room for two
@@ -99,7 +93,7 @@ private struct StaffRenderer {
 
     // MARK: Note
 
-    private func drawNote(_ note: StaffNote, geometry g: StaffGeometry, x: CGFloat, in context: inout GraphicsContext) {
+    private func drawNote(_ note: PracticeItem, geometry g: StaffGeometry, x: CGFloat, in context: inout GraphicsContext) {
         let s = g.spacing
         let position = note.clef.staffPosition(of: note.pitch)
         let y = g.y(forPosition: position)

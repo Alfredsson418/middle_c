@@ -30,15 +30,15 @@ enum Snapshots {
     private static func p(_ text: String) -> SpelledPitch { SpelledPitch(text)! }
 
     private static var sheet: some View {
-        let cases: [(String, StaffKind, StaffNote)] = [
-            ("Treble: C4, one ledger below", .single(.treble), StaffNote(pitch: p("C4"), clef: .treble)),
-            ("Treble: F♯5, top line", .single(.treble), StaffNote(pitch: p("F#5"), clef: .treble)),
-            ("Treble: B♭3, flat below", .single(.treble), StaffNote(pitch: p("Bb3"), clef: .treble)),
-            ("Treble: C6, two ledgers above", .single(.treble), StaffNote(pitch: p("C6"), clef: .treble)),
-            ("Bass: C4, middle C above", .single(.bass), StaffNote(pitch: p("C4"), clef: .bass)),
-            ("Bass: E♭2, flat below", .single(.bass), StaffNote(pitch: p("Eb2"), clef: .bass)),
-            ("Bass: D3, middle line", .single(.bass), StaffNote(pitch: p("D3"), clef: .bass)),
-            ("Bass: G♯3, sharp in space", .single(.bass), StaffNote(pitch: p("G#3"), clef: .bass)),
+        let cases: [(String, StaffKind, PracticeItem)] = [
+            ("Treble: C4, one ledger below", .single(.treble), PracticeItem(pitch: p("C4"), clef: .treble)),
+            ("Treble: F♯5, top line", .single(.treble), PracticeItem(pitch: p("F#5"), clef: .treble)),
+            ("Treble: B♭3, flat below", .single(.treble), PracticeItem(pitch: p("Bb3"), clef: .treble)),
+            ("Treble: C6, two ledgers above", .single(.treble), PracticeItem(pitch: p("C6"), clef: .treble)),
+            ("Bass: C4, middle C above", .single(.bass), PracticeItem(pitch: p("C4"), clef: .bass)),
+            ("Bass: E♭2, flat below", .single(.bass), PracticeItem(pitch: p("Eb2"), clef: .bass)),
+            ("Bass: D3, middle line", .single(.bass), PracticeItem(pitch: p("D3"), clef: .bass)),
+            ("Bass: G♯3, sharp in space", .single(.bass), PracticeItem(pitch: p("G#3"), clef: .bass)),
         ]
         var typing = MusicalTypingKeyboard()
         _ = typing.keyDown(MusicalTypingKeyboard.octaveDownKey)
@@ -56,12 +56,12 @@ enum Snapshots {
             HStack(spacing: 12) {
                 VStack(alignment: .leading) {
                     Text("Grand: A3 on treble (2 ledgers)").font(.caption).foregroundStyle(.secondary)
-                    StaffView(kind: .grand, note: StaffNote(pitch: p("A3"), clef: .treble), noteColor: .green)
+                    StaffView(kind: .grand, note: PracticeItem(pitch: p("A3"), clef: .treble), noteColor: .green)
                         .frame(height: 260).background(.quaternary.opacity(0.3))
                 }
                 VStack(alignment: .leading) {
                     Text("Grand: E4 on bass (2 ledgers), wrong").font(.caption).foregroundStyle(.secondary)
-                    StaffView(kind: .grand, note: StaffNote(pitch: p("E4"), clef: .bass), noteColor: .red)
+                    StaffView(kind: .grand, note: PracticeItem(pitch: p("E4"), clef: .bass), noteColor: .red)
                         .frame(height: 260).background(.quaternary.opacity(0.3))
                 }
             }

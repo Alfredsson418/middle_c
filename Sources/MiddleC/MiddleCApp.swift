@@ -18,18 +18,34 @@ enum Main {
 
 struct MiddleCApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var input = InputHub(debug: LaunchOptions.isDebug)
+    @State private var settings: SettingsStore
+    @State private var input: InputHub
+    @State private var quiz: QuizController
+
+    init() {
+        let settings = SettingsStore()
+        let input = InputHub(debug: LaunchOptions.isDebug)
+        _settings = State(initialValue: settings)
+        _input = State(initialValue: input)
+        _quiz = State(initialValue: QuizController(settings: settings, input: input))
+    }
 
     var body: some Scene {
         Window("Middle C", id: "main") {
             ContentView()
+                .environment(settings)
                 .environment(input)
+                .environment(quiz)
                 .task { input.start() }
+                .onChange(of: settings.value.musicalTypingEnabled, initial: true) { _, enabled in
+                    input.musicalTyping.isEnabled = enabled
+                }
         }
-        .defaultSize(width: 960, height: 620)
+        .defaultSize(width: 960, height: 640)
 
         Settings {
             SettingsView()
+                .environment(settings)
         }
     }
 }

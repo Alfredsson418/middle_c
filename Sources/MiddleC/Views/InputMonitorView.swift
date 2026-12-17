@@ -4,6 +4,7 @@ import SwiftUI
 /// Milestone 1 debug view: a live log of incoming notes, with device and Musical Typing status in the inspector.
 struct InputMonitorView: View {
     @Environment(InputHub.self) private var input
+    @Environment(SettingsStore.self) private var settings
     @State private var showInspector = true
 
     var body: some View {
@@ -17,7 +18,7 @@ struct InputMonitorView: View {
         .navigationTitle("Input Monitor")
         .navigationSubtitle(input.heldNotes.isEmpty
                             ? "Nothing held"
-                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0) }.joined(separator: " "))
+                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0, naming: settings.value.octaveNaming) }.joined(separator: " "))
         .toolbar {
             ToolbarItem {
                 Button("Clear Log", systemImage: "trash") { input.clearLog() }
@@ -47,7 +48,7 @@ struct InputMonitorView: View {
             }
             .width(min: 90, ideal: 100)
             TableColumn("Note") { entry in
-                Text("\(SpelledPitch.display(midi: entry.event.midiNote))  (\(entry.event.midiNote))")
+                Text("\(SpelledPitch.display(midi: entry.event.midiNote, naming: settings.value.octaveNaming))  (\(entry.event.midiNote))")
                     .monospacedDigit()
             }
             .width(min: 80, ideal: 100)
@@ -71,6 +72,7 @@ struct InputMonitorView: View {
 /// The on-screen piano under the log: held notes, plus Musical Typing key caps while it's enabled.
 struct MonitorKeyboard: View {
     @Environment(InputHub.self) private var input
+    @Environment(SettingsStore.self) private var settings
 
     var body: some View {
         let typing = input.musicalTyping
@@ -79,16 +81,20 @@ struct MonitorKeyboard: View {
         PianoKeyboardView(
             range: PianoLayout.displayRange(covering: covering, minimumOctaves: 4),
             heldNotes: input.heldNotes,
-            keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:]
+            keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
+            naming: settings.value.octaveNaming
         )
     }
 }
 
 private struct InputStatusInspector: View {
     @Environment(InputHub.self) private var input
+    @Environment(SettingsStore.self) private var settings
 
     var body: some View {
-        @Bindable var typing = input.musicalTyping
+        @Bindable var settings = settings
+        let typing = input.musicalTyping
+        let naming = settings.value.octaveNaming
         Form {
             Section("MIDI Devices") {
                 if input.midi.devices.isEmpty {
@@ -106,9 +112,9 @@ private struct InputStatusInspector: View {
             }
 
             Section {
-                Toggle("Enabled", isOn: $typing.isEnabled)
+                Toggle("Enabled", isOn: $settings.value.musicalTypingEnabled)
                 LabeledContent("A key plays") {
-                    Text(SpelledPitch(midi: typing.keyboard.lowestNote).name())
+                    Text(SpelledPitch(midi: typing.keyboard.lowestNote).name(naming))
                         .monospacedDigit()
                 }
                 LabeledContent("Octave") {
