@@ -20,7 +20,7 @@ struct InputMonitorView: View {
             }
             .width(min: 90, ideal: 100)
             TableColumn("Note") { entry in
-                Text("\(DebugNoteName.name(for: entry.event.midiNote))  (\(entry.event.midiNote))")
+                Text("\(SpelledPitch.display(midi: entry.event.midiNote))  (\(entry.event.midiNote))")
                     .monospacedDigit()
             }
             .width(min: 80, ideal: 100)
@@ -41,7 +41,7 @@ struct InputMonitorView: View {
         .navigationTitle("Input Monitor")
         .navigationSubtitle(input.heldNotes.isEmpty
                             ? "Nothing held"
-                            : "Held: " + input.heldNotes.sorted().map(DebugNoteName.name(for:)).joined(separator: " "))
+                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0) }.joined(separator: " "))
         .toolbar {
             ToolbarItem {
                 Button("Clear Log", systemImage: "trash") { input.clearLog() }
@@ -82,7 +82,7 @@ private struct InputStatusInspector: View {
             Section {
                 Toggle("Enabled", isOn: $typing.isEnabled)
                 LabeledContent("A key plays") {
-                    Text(DebugNoteName.name(for: UInt8(typing.keyboard.lowestNote)))
+                    Text(SpelledPitch(midi: typing.keyboard.lowestNote).name())
                         .monospacedDigit()
                 }
                 LabeledContent("Octave") {
@@ -143,11 +143,9 @@ private struct KeyCap: View {
     }
 }
 
-/// Temporary sharp-only naming (C4 = middle C) until the pitch model lands in milestone 2.
-enum DebugNoteName {
-    private static let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
-
-    static func name(for note: UInt8) -> String {
-        "\(names[Int(note) % 12])\(Int(note) / 12 - 1)"
+extension SpelledPitch {
+    /// Sharp spelling of an incoming MIDI note, for logs and labels where no spelling is known.
+    static func display(midi: UInt8, naming: OctaveNaming = .scientific) -> String {
+        SpelledPitch(midi: Int(midi)).name(naming)
     }
 }

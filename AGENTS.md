@@ -61,6 +61,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 
 ## Process
 
-The work follows milestones: (1) input layer + debug view, (2) pitch model + tests, (3) staff rendering,
+The work follows milestones: (1) input layer + debug view, (2) pitch model + tests, (3) staff rendering + an on-screen piano keyboard (Canvas) that shows the
+Musical Typing key caps on the piano keys it plays (following the Z/X octave shift) and highlights held notes,
 (4) quiz loop, (5) persistence + adaptive selection, (6) stats view, (7) sound. Commit after each milestone
 with a clear message. Run `make test` and `make build` before committing.
