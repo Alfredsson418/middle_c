@@ -23,6 +23,7 @@ make run                # bundle + launch; logs go to this terminal
 make run ARGS=--debug   # also enables the fake input source
 make test               # swift test (adds the CLT Testing.framework paths, see below)
 make bundle             # build/MiddleC.app
+make snapshot           # renders staff + keyboard (light/dark) to build/snapshots/*.png
 make clean
 ```
 
@@ -57,6 +58,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Musical Typing** maps by physical `keyCode` (layout-independent, as in Logic), not by characters. It must
   not react while a text field has focus, and it ignores key repeats.
 - **Persistence**: Codable JSON in `~/Library/Application Support/<bundle id>/`, written atomically. Not SwiftData.
+- **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
+  the sheet; add cases there for new notation). Clefs and accidentals are glyph outlines from Apple Symbols
+  (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.
 - Randomness is injected (`some RandomNumberGenerator`) so tests can use a seeded RNG.
 
 ## Process

@@ -40,6 +40,27 @@ public struct MusicalTypingKeyboard: Sendable, Equatable {
     public static let octaveDownKey: UInt16 = 0x06  // Z
     public static let octaveUpKey: UInt16 = 0x07    // X
 
+    /// Key-cap text for the note keys, for drawing on the on-screen piano. US-layout legends: Logic shows
+    /// the same letters whatever the layout, because the mapping is by position.
+    public static let keyCapLabels: [UInt16: String] = [
+        0x00: "A", 0x0D: "W", 0x01: "S", 0x0E: "E", 0x02: "D", 0x03: "F", 0x11: "T", 0x05: "G",
+        0x10: "Y", 0x04: "H", 0x20: "U", 0x26: "J", 0x28: "K", 0x1F: "O", 0x25: "L", 0x23: "P", 0x29: ";",
+    ]
+
+    /// MIDI note → key-cap label at the current octave, for the notes Musical Typing can play right now.
+    public var noteLabels: [UInt8: String] {
+        var labels: [UInt8: String] = [:]
+        for (keyCode, label) in Self.keyCapLabels {
+            if let note = note(forKeyCode: keyCode) { labels[note] = label }
+        }
+        return labels
+    }
+
+    /// The MIDI notes Musical Typing currently covers.
+    public var playableRange: ClosedRange<Int> {
+        lowestNote...(lowestNote + (Self.noteKeys.values.max() ?? 0))
+    }
+
     public private(set) var octaveShift: Int
     private var held: [UInt16: UInt8] = [:]
 

@@ -1,7 +1,21 @@
 import AppKit
 import SwiftUI
 
+/// Entry point. `--snapshot <dir>` renders the custom-drawn views to PNGs and exits, a quick way to check
+/// drawing changes from the terminal (and for agents, which can't see the screen).
 @main
+enum Main {
+    @MainActor
+    static func main() {
+        let args = CommandLine.arguments
+        if let flag = args.firstIndex(of: "--snapshot"), args.indices.contains(flag + 1) {
+            Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]))
+            return
+        }
+        MiddleCApp.main()
+    }
+}
+
 struct MiddleCApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var input = InputHub(debug: LaunchOptions.isDebug)

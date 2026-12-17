@@ -7,6 +7,33 @@ struct InputMonitorView: View {
     @State private var showInspector = true
 
     var body: some View {
+        VStack(spacing: 0) {
+            logTable
+            Divider()
+            MonitorKeyboard()
+                .frame(height: 120)
+                .padding(12)
+        }
+        .navigationTitle("Input Monitor")
+        .navigationSubtitle(input.heldNotes.isEmpty
+                            ? "Nothing held"
+                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0) }.joined(separator: " "))
+        .toolbar {
+            ToolbarItem {
+                Button("Clear Log", systemImage: "trash") { input.clearLog() }
+                    .disabled(input.log.isEmpty)
+            }
+            ToolbarItem {
+                Button("Inspector", systemImage: "sidebar.trailing") { showInspector.toggle() }
+            }
+        }
+        .inspector(isPresented: $showInspector) {
+            InputStatusInspector()
+                .inspectorColumnWidth(min: 260, ideal: 300)
+        }
+    }
+
+    private var logTable: some View {
         Table(input.log) {
             TableColumn("Time") { entry in
                 Text(entry.receivedAt, format: .dateTime.hour().minute().second().secondFraction(.fractional(3)))
@@ -38,23 +65,22 @@ struct InputMonitorView: View {
                                        description: Text("Play your MIDI keyboard, or use Musical Typing: A S D F G H J K L ;"))
             }
         }
-        .navigationTitle("Input Monitor")
-        .navigationSubtitle(input.heldNotes.isEmpty
-                            ? "Nothing held"
-                            : "Held: " + input.heldNotes.sorted().map { SpelledPitch.display(midi: $0) }.joined(separator: " "))
-        .toolbar {
-            ToolbarItem {
-                Button("Clear Log", systemImage: "trash") { input.clearLog() }
-                    .disabled(input.log.isEmpty)
-            }
-            ToolbarItem {
-                Button("Inspector", systemImage: "sidebar.trailing") { showInspector.toggle() }
-            }
-        }
-        .inspector(isPresented: $showInspector) {
-            InputStatusInspector()
-                .inspectorColumnWidth(min: 260, ideal: 300)
-        }
+    }
+}
+
+/// The on-screen piano under the log: held notes, plus Musical Typing key caps while it's enabled.
+struct MonitorKeyboard: View {
+    @Environment(InputHub.self) private var input
+
+    var body: some View {
+        let typing = input.musicalTyping
+        let held = input.heldNotes.map(Int.init)
+        let covering = [typing.keyboard.playableRange] + held.map { $0...$0 }
+        PianoKeyboardView(
+            range: PianoLayout.displayRange(covering: covering, minimumOctaves: 4),
+            heldNotes: input.heldNotes,
+            keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:]
+        )
     }
 }
 
@@ -89,11 +115,10 @@ private struct InputStatusInspector: View {
                     Text(typing.keyboard.octaveShift, format: .number.sign(strategy: .always(includingZero: false)))
                         .monospacedDigit()
                 }
-                MusicalTypingLegend()
             } header: {
                 Text("Musical Typing")
             } footer: {
-                Text("Z and X shift the octave. Inactive while a text field has focus.")
+                Text("Key caps are shown on the piano below. Z and X shift the octave. Inactive while a text field has focus.")
             }
 
             if let fake = input.fake {
@@ -104,42 +129,6 @@ private struct InputStatusInspector: View {
             }
         }
         .formStyle(.grouped)
-    }
-}
-
-/// Key caps for the Musical Typing layout, black keys offset like on a piano.
-private struct MusicalTypingLegend: View {
-    private let blackKeys: [String?] = ["W", "E", nil, "T", "Y", "U", nil, "O", "P"]
-    private let whiteKeys = ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Spacer().frame(width: 12)
-                ForEach(Array(blackKeys.enumerated()), id: \.offset) { _, key in
-                    KeyCap(label: key ?? "", filled: true).opacity(key == nil ? 0 : 1)
-                }
-            }
-            HStack(spacing: 4) {
-                ForEach(whiteKeys, id: \.self) { KeyCap(label: $0, filled: false) }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("White keys A to semicolon, black keys W E T Y U O P")
-    }
-}
-
-private struct KeyCap: View {
-    let label: String
-    let filled: Bool
-
-    var body: some View {
-        Text(label)
-            .font(.caption.monospaced())
-            .frame(width: 20, height: 20)
-            .background(filled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.background),
-                        in: .rect(cornerRadius: 4))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.separator))
     }
 }
 

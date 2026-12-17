@@ -23,7 +23,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 }
 
 struct ContentView: View {
-    @State private var selection: SidebarItem? = .inputMonitor
+    @State private var selection: SidebarItem? = .practice
 
     var body: some View {
         NavigationSplitView {
@@ -34,8 +34,7 @@ struct ContentView: View {
         } detail: {
             switch selection ?? .practice {
             case .practice:
-                ContentUnavailableView("Practice", systemImage: "music.note",
-                                       description: Text("The quiz arrives in a later milestone."))
+                PracticeView()
             case .statistics:
                 ContentUnavailableView("Statistics", systemImage: "chart.bar.xaxis",
                                        description: Text("Progress tracking arrives in a later milestone."))

@@ -16,7 +16,7 @@ ifneq (,$(findstring CommandLineTools,$(DEVELOPER_DIR)))
                 -Xlinker -rpath -Xlinker $(CLT_LIBS)
 endif
 
-.PHONY: build run test clean bundle
+.PHONY: build run test clean bundle snapshot
 
 build:
 	swift build -c $(CONFIG)
@@ -31,6 +31,10 @@ run: bundle
 
 test:
 	swift test $(TEST_FLAGS)
+
+# Renders the custom-drawn views (staff, keyboard) in light and dark mode to build/snapshots/*.png.
+snapshot: build
+	$$(swift build -c $(CONFIG) --show-bin-path)/$(APP_NAME) --snapshot build/snapshots
 
 clean:
 	swift package clean
