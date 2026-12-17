@@ -34,8 +34,8 @@ struct SidebarSection: Identifiable {
     var id: String { title }
 
     static let all: [SidebarSection] = [
-        SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
         SidebarSection(title: "Piano", items: [.piano]),
+        SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
         SidebarSection(title: "Tools", items: [.inputMonitor]),
     ]
 }
