@@ -53,7 +53,7 @@ struct GeographyTests {
         let given = GeographyItem(pitch: SpelledPitch("F#3")!, octaveMatters: true)
         #expect(any.statsKey == "geography:F#")
         #expect(given.statsKey == "geography:F#3")
-        #expect(PracticeItem(pitch: SpelledPitch("F#3")!, clef: .bass).statsKey == "bass:F#3")
+        #expect(PracticeItem(pitch: SpelledPitch("F#3")!, clef: .bass).statsKey == "noteID:bass:F#3")
     }
 
     @Test("Any octave accepts the name anywhere; a given octave needs that key")

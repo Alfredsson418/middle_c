@@ -37,7 +37,7 @@ final class ModeController<Item: QuizItem> {
         self.settings = settings
         self.stats = stats
         self.behaviour = behaviour
-        input.addNoteOnHandler { [weak self] event in self?.handle(event) }
+        input.addEventHandler { [weak self] event in self?.handle(event) }
     }
 
     var lastAttempt: Attempt? {

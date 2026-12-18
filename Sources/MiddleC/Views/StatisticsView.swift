@@ -71,11 +71,8 @@ struct StatisticsView: View {
                               picked: picked, onToggle: onToggle)
     }
 
-    /// Note Identification's keys are the unprefixed ones (they predate other modes).
     private var lifetimeAttempts: Int {
-        stats.book.entries
-            .filter { !$0.key.hasPrefix(GeographyItem.statsPrefix) && !$0.key.hasPrefix(PlayBackItem.statsPrefix) }
-            .values.reduce(0) { $0 + $1.attempts }
+        stats.book.entries.filter { $0.key.hasPrefix(PracticeItem.statsPrefix) }.values.reduce(0) { $0 + $1.attempts }
     }
 
     /// Show the pick while editing it, and whenever it's what Practice draws from.

@@ -63,7 +63,9 @@ struct SprintTests {
     func oldFile() throws {
         let json = #"{"version":1,"entries":{"bass:C3":{"attempts":2,"correct":1}}}"#
         let book = try JSONDecoder().decode(StatsBook.self, from: Data(json.utf8))
-        #expect(book.entries["bass:C3"]?.attempts == 2)
+        #expect(book.entries["noteID:bass:C3"]?.attempts == 2)
+        #expect(book.migratedFromVersion == 1)
+        #expect(book.version == StatsBook.currentVersion)
         #expect(book.sprintBests.isEmpty)
     }
 }

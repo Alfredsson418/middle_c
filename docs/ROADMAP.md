@@ -28,16 +28,13 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
-What's still single-note today, so G1 has to generalise it. Keyboard Geography already made `Quiz` (formerly
-`QuizSession`), `WeightedSelector` and `StatsBook` generic over a `QuizItem` with a namespaced `statsKey`
-(`geography:F#`); Note Identification's keys stay unprefixed until G1's migration.
+G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
+key carries its mode's prefix, and the sidebar comes from a mode registry. What's still single-note is the drawing:
 
 
 | Piece | Today | Limitation |
 |---|---|---|
 | `PracticeItem` | spelled pitch + clef | one note only |
-| `QuizSession` / `AnswerMatcher` | the first note-on is the answer | can't collect a chord or a sequence |
-| `StatsBook` keys | `"bass:C#3"` for Note Identification | unprefixed; G1 migrates them to `noteID:` |
 | `StaffView` | one note, no key signature | no chords, scales or phrases |
 | `HeatmapGrid` | built from `PracticeItem`s | each mode lays out its own grid (`HeatmapCell` is shared) |
 
@@ -53,7 +50,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.4 | ✓ **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
 | 1.5 | ✓ **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
 | 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
-| 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
+| 2.1 | **Groundwork G1 + G2** (below); G1 ✓ | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
@@ -112,18 +109,20 @@ our own.
 Each new mode adds its lessons when it's built (Interval Reading: what an interval is, counting steps; Scale
 Identification: whole and half steps, the major scale pattern; and so on).
 
-### G1: Generic exercise engine
+### G1: Generic exercise engine ✓
 
-- **Exercise protocol in Core:** an item ID, how to present it, and how to judge an answer. Answer collectors:
-  *single note* (today's behaviour); *chord* (collect until every key is released, with an ~80 ms settle
-  window so a rolled chord counts); *sequence* (ordered; a wrong note shows at once and you continue); *set*
-  (pitch classes in any order).
-- **`QuizSession` becomes generic over the exercise** and keeps its guarantees: it ignores input during the
-  reveal and events stamped before the prompt appeared.
-- **Stats namespaced by mode:** keys become `"<mode>:<item>"`. `StatsBook` goes to version 2, with a one-time
-  migration that prefixes today's keys with `noteID:`. Keep the corrupt-file backup behaviour.
-- **`WeightedSelector` and `Mastery` work on any item ID;** each mode owns its heatmap layout.
-- **Sections and Settings tabs come from a mode registry,** so adding a mode doesn't touch `ContentView`.
+- **`QuizItem`** in Core: a pitch, a namespaced `statsKey`, and an `ExpectedAnswer` that `AnswerJudge` checks:
+  *single note* (optionally any octave); *chord* (exact keys, pitch classes, or pitch classes over a given bass;
+  done as soon as everything played matches, otherwise judged when every key is up, so a rolled chord counts
+  without a settle timer); *sequence* (ordered; a wrong note counts as a mistake and you carry on); *set* (pitch
+  classes in any order, repeats ignored).
+- **`Quiz<Item>`** feeds note-ons and note-offs to the judge and keeps its guarantees: it ignores input during the
+  reveal and events stamped before the prompt appeared. `InputHub.addEventHandler` delivers releases too.
+- **Stats namespaced by mode:** keys are `"<mode>:<item>"`. `StatsBook` is version 2; loading a version 1 file
+  prefixes its keys with `noteID:` and keeps the old file as `stats.v1.json`.
+- **`WeightedSelector` and `Mastery` work on any `QuizItem`;** each mode owns its heatmap layout.
+- **Sidebar sections come from `PracticeMode.all`** (`Views/ContentView.swift`). Settings tabs stay hand-written
+  in `SettingsView`: each mode's form is different enough that a registry wouldn't save anything.
 
 ### G2: Multi-note notation
 

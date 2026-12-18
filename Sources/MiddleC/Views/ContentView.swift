@@ -1,27 +1,70 @@
 import MiddleCCore
 import SwiftUI
 
-/// Sidebar destinations, grouped into sections. Each practice mode is its own section, so new modes
-/// (intervals, chords, rhythm, …) slot in as another section without disturbing the others.
-enum SidebarItem: String, CaseIterable, Identifiable {
-    case noteIDLessons, noteIDPractice, noteIDStatistics
-    case geographyLessons, geographyPractice, geographyStatistics
-    case playBackLessons, playBackPractice, playBackStatistics
+/// One practice mode as the sidebar sees it: a section with Lessons, Practice and Statistics.
+/// Adding a mode means adding an entry to `PracticeMode.all`; the sidebar and detail view follow.
+struct PracticeMode: Identifiable {
+    /// Stable id, used in the saved sidebar selection (and matching the mode's stats prefix).
+    let id: String
+    let title: String
+    let practiceSymbol: String
+    let lessons: [Lesson]
+    let practice: @MainActor () -> AnyView
+    let statistics: @MainActor () -> AnyView
+
+    static let all: [PracticeMode] = [
+        PracticeMode(id: "noteID", title: "Note Identification", practiceSymbol: "music.note",
+                     lessons: NoteIdentificationLessons.all,
+                     practice: { AnyView(PracticeView()) }, statistics: { AnyView(StatisticsView()) }),
+        PracticeMode(id: "geography", title: "Keyboard Geography", practiceSymbol: "hand.point.up.left",
+                     lessons: KeyboardGeographyLessons.all,
+                     practice: { AnyView(GeographyPracticeView()) }, statistics: { AnyView(GeographyStatisticsView()) }),
+        PracticeMode(id: "playBack", title: "Play It Back", practiceSymbol: "ear",
+                     lessons: PlayBackLessons.all,
+                     practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
+    ]
+
+    static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
+}
+
+/// A sidebar destination: one of a mode's pages, or a standalone tool.
+enum SidebarItem: Hashable, Identifiable, RawRepresentable {
+    enum Page: String, CaseIterable { case lessons, practice, statistics }
+
+    case mode(String, Page)
     case piano
     case inputMonitor
 
+    static let defaultItem = SidebarItem.mode("noteID", .practice)
+
     var id: Self { self }
+
+    /// "noteID.practice", "piano", … (kept in `@SceneStorage`).
+    var rawValue: String {
+        switch self {
+        case .mode(let id, let page): "\(id).\(page.rawValue)"
+        case .piano: "piano"
+        case .inputMonitor: "inputMonitor"
+        }
+    }
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "piano": self = .piano
+        case "inputMonitor": self = .inputMonitor
+        default:
+            let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
+            guard parts.count == 2, PracticeMode.mode(id: parts[0]) != nil,
+                  let page = Page(rawValue: parts[1]) else { return nil }
+            self = .mode(parts[0], page)
+        }
+    }
 
     var title: String {
         switch self {
-        case .noteIDLessons: "Lessons"
-        case .noteIDPractice: "Practice"
-        case .noteIDStatistics: "Statistics"
-        case .geographyLessons, .playBackLessons: "Lessons"
-        case .geographyPractice: "Practice"
-        case .geographyStatistics: "Statistics"
-        case .playBackPractice: "Practice"
-        case .playBackStatistics: "Statistics"
+        case .mode(_, .lessons): "Lessons"
+        case .mode(_, .practice): "Practice"
+        case .mode(_, .statistics): "Statistics"
         case .piano: "Piano"
         case .inputMonitor: "Input Monitor"
         }
@@ -29,14 +72,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .noteIDLessons: "book"
-        case .noteIDPractice: "music.note"
-        case .noteIDStatistics: "chart.bar.xaxis"
-        case .geographyLessons, .playBackLessons: "book"
-        case .geographyPractice: "hand.point.up.left"
-        case .geographyStatistics: "chart.bar.xaxis"
-        case .playBackPractice: "ear"
-        case .playBackStatistics: "chart.bar.xaxis"
+        case .mode(_, .lessons): "book"
+        case .mode(let id, .practice): PracticeMode.mode(id: id)?.practiceSymbol ?? "music.note"
+        case .mode(_, .statistics): "chart.bar.xaxis"
         case .piano: "pianokeys"
         case .inputMonitor: "waveform.badge.magnifyingglass"
         }
@@ -48,18 +86,19 @@ struct SidebarSection: Identifiable {
     let items: [SidebarItem]
     var id: String { title }
 
-    static let all: [SidebarSection] = [
-        SidebarSection(title: "Piano", items: [.piano]),
-        SidebarSection(title: "Note Identification", items: [.noteIDLessons, .noteIDPractice, .noteIDStatistics]),
-        SidebarSection(title: "Keyboard Geography", items: [.geographyLessons, .geographyPractice, .geographyStatistics]),
-        SidebarSection(title: "Play It Back", items: [.playBackLessons, .playBackPractice, .playBackStatistics]),
-        SidebarSection(title: "Tools", items: [.inputMonitor]),
-    ]
+    /// Piano first, then one section per practice mode, then Tools.
+    static var all: [SidebarSection] {
+        [SidebarSection(title: "Piano", items: [.piano])]
+            + PracticeMode.all.map { mode in
+                SidebarSection(title: mode.title, items: SidebarItem.Page.allCases.map { .mode(mode.id, $0) })
+            }
+            + [SidebarSection(title: "Tools", items: [.inputMonitor])]
+    }
 }
 
 struct ContentView: View {
     /// Remembered per window across launches.
-    @SceneStorage("sidebarSelection") private var selection: SidebarItem = .noteIDPractice
+    @SceneStorage("sidebarSelection") private var selection: SidebarItem = .defaultItem
 
     var body: some View {
         NavigationSplitView {
@@ -74,22 +113,24 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            switch selection {
-            case .noteIDLessons:
-                LessonsView(section: "Note Identification", lessons: NoteIdentificationLessons.all) { selection = .noteIDPractice }
-            case .geographyLessons:
-                LessonsView(section: "Keyboard Geography", lessons: KeyboardGeographyLessons.all) { selection = .geographyPractice }
-            case .playBackLessons:
-                LessonsView(section: "Play It Back", lessons: PlayBackLessons.all) { selection = .playBackPractice }
-            case .noteIDPractice: PracticeView()
-            case .noteIDStatistics: StatisticsView()
-            case .geographyPractice: GeographyPracticeView()
-            case .geographyStatistics: GeographyStatisticsView()
-            case .playBackPractice: PlayBackPracticeView()
-            case .playBackStatistics: PlayBackStatisticsView()
-            case .piano: PianoView()
-            case .inputMonitor: InputMonitorView()
+            detail
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch selection {
+        case .mode(let id, let page):
+            if let mode = PracticeMode.mode(id: id) {
+                switch page {
+                case .lessons:
+                    LessonsView(section: mode.title, lessons: mode.lessons) { selection = .mode(id, .practice) }
+                        .id(id)
+                case .practice: mode.practice()
+                case .statistics: mode.statistics()
+                }
             }
+        case .piano: PianoView()
+        case .inputMonitor: InputMonitorView()
         }
     }
 }

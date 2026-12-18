@@ -27,6 +27,14 @@ final class StatsController {
         self.store = store
         do {
             book = try store.load()
+            if let old = book.migratedFromVersion {
+                // Keep the file as it was, in case the new format ever needs undoing.
+                let backup = url.deletingPathExtension().appendingPathExtension("v\(old).json")
+                if !FileManager.default.fileExists(atPath: backup.path) {
+                    try? FileManager.default.copyItem(at: url, to: backup)
+                }
+                save()
+            }
         } catch JSONStatsStore.LoadError.corrupt(let backup) {
             problem = "The stats file couldn't be read and was moved to \(backup.lastPathComponent). Starting fresh."
         } catch {

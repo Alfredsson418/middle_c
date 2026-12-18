@@ -71,11 +71,13 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
-- **App structure**: the sidebar is grouped by mode (`SidebarSection` in `Views/ContentView.swift`): Piano (free
-  play, always first), Note Identification (Lessons, Practice, Statistics), Keyboard Geography (Lessons, Practice, Statistics), Play It Back (Lessons, Practice, Statistics), Tools
-  (Input Monitor), with further practice modes before Tools. See `docs/ROADMAP.md`. A new practice mode is
-  a new section plus its own Settings tab, controller (`ModeController<Item>` for single-key answers, over its own `QuizItem`) and nested
-  settings struct, and its lessons as data in `Sources/MiddleCCore/Lessons/`; keep modes independent (own state, stats keys prefixed with the mode, e.g. `geography:`).
+- **App structure**: the sidebar is Piano (free play, always first), one section per practice mode (Lessons,
+  Practice, Statistics), then Tools (Input Monitor). Modes are registered in `PracticeMode.all`
+  (`Views/ContentView.swift`); the sidebar and detail view are built from it. See `docs/ROADMAP.md`. A new
+  practice mode is an entry there plus its own Settings tab, controller (`ModeController<Item>` for single-key
+  answers, over its own `QuizItem`; multi-note answers use `QuizItem.expectation` and `AnswerJudge`), nested
+  settings struct, and its lessons as data in `Sources/MiddleCCore/Lessons/`. Keep modes independent (own state,
+  stats keys prefixed with the mode, e.g. `geography:`).
 - Randomness is injected (`some RandomNumberGenerator`) so tests can use a seeded RNG.
 
 ## Process

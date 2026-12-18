@@ -1,0 +1,119 @@
+/// What an exercise expects to be played.
+public enum ExpectedAnswer: Sendable, Equatable {
+    /// One key; the first note-on is the answer. With `anyOctave`, any key with the same pitch class counts.
+    case note(Int, anyOctave: Bool)
+    /// Several keys together. Judged when every key is released, or as soon as exactly the right notes are
+    /// held, so a slightly rolled chord counts and a correct one doesn't wait for the release.
+    case chord(Set<Int>, matching: ChordMatching)
+    /// Keys in order. A wrong note is flagged and the sequence carries on from the same position.
+    case sequence([Int], anyOctave: Bool)
+    /// Pitch classes (0…11) in any order, each once.
+    case pitchClasses(Set<Int>)
+}
+
+/// How a chord answer is compared with the target.
+public enum ChordMatching: Sendable, Equatable {
+    /// The exact keys.
+    case exactKeys
+    /// The same pitch classes, any voicing or octave.
+    case pitchClasses
+    /// The same pitch classes, with this pitch class lowest (an inversion asked for).
+    case pitchClassesWithBass(Int)
+}
+
+/// Judges one answer from a stream of note events, for any `ExpectedAnswer`. Pure state machine: feed it
+/// events, read the outcome.
+public struct AnswerJudge: Sendable, Equatable {
+    public enum Outcome: Sendable, Equatable {
+        /// Nothing decided yet.
+        case pending
+        /// A step of a sequence or set: this note was right or wrong; more to play.
+        case step(note: Int, correct: Bool)
+        /// The answer is complete.
+        case finished(correct: Bool)
+    }
+
+    public let expectation: ExpectedAnswer
+    /// Every note-on, in order.
+    public private(set) var played: [Int] = []
+    /// Wrong notes in a sequence or set.
+    public private(set) var mistakes = 0
+    /// Position in a sequence, or how many set members were found.
+    public private(set) var progress = 0
+    public private(set) var isFinished = false
+    private var held: Set<Int> = []
+    private var found: Set<Int> = []
+
+    public init(_ expectation: ExpectedAnswer) {
+        self.expectation = expectation
+    }
+
+    public mutating func handle(noteOn note: Int) -> Outcome {
+        guard !isFinished else { return .pending }
+        played.append(note)
+        held.insert(note)
+        switch expectation {
+        case .note(let target, let anyOctave):
+            return finish(correct: Self.matches(note, target, anyOctave: anyOctave))
+
+        case .chord(let target, let matching):
+            // Done early only when everything played so far is exactly right (a slip, even one let go of,
+            // counts); anything else waits for the release.
+            if Self.chordMatches(Set(played), target: target, matching: matching) { return finish(correct: true) }
+            return .pending
+
+        case .sequence(let notes, let anyOctave):
+            let correct = Self.matches(note, notes[progress], anyOctave: anyOctave)
+            if correct { progress += 1 } else { mistakes += 1 }
+            if progress == notes.count { return finish(correct: mistakes == 0) }
+            return .step(note: note, correct: correct)
+
+        case .pitchClasses(let classes):
+            let pc = Self.pitchClass(note)
+            if found.contains(pc) { return .pending }
+            let correct = classes.contains(pc)
+            if correct {
+                found.insert(pc)
+                progress = found.count
+            } else {
+                mistakes += 1
+            }
+            if found == classes { return finish(correct: mistakes == 0) }
+            return .step(note: note, correct: correct)
+        }
+    }
+
+    public mutating func handle(noteOff note: Int) -> Outcome {
+        held.remove(note)
+        guard !isFinished, held.isEmpty, case .chord(let target, let matching) = expectation, !played.isEmpty else {
+            return .pending
+        }
+        // Everything released: judge everything that was played.
+        return finish(correct: Self.chordMatches(Set(played), target: target, matching: matching))
+    }
+
+    private mutating func finish(correct: Bool) -> Outcome {
+        isFinished = true
+        return .finished(correct: correct)
+    }
+
+    // MARK: Matching
+
+    static func pitchClass(_ note: Int) -> Int { ((note % 12) + 12) % 12 }
+
+    static func matches(_ played: Int, _ target: Int, anyOctave: Bool) -> Bool {
+        anyOctave ? pitchClass(played) == pitchClass(target) : played == target
+    }
+
+    static func chordMatches(_ notes: Set<Int>, target: Set<Int>, matching: ChordMatching) -> Bool {
+        switch matching {
+        case .exactKeys:
+            return notes == target
+        case .pitchClasses:
+            return Set(notes.map(pitchClass)) == Set(target.map(pitchClass))
+        case .pitchClassesWithBass(let bass):
+            guard let lowest = notes.min() else { return false }
+            return pitchClass(lowest) == bass && Set(notes.map(pitchClass)) == Set(target.map(pitchClass))
+        }
+    }
+}

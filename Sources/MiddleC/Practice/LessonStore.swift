@@ -41,6 +41,6 @@ final class LessonInput {
     @ObservationIgnored var handler: ((NoteEvent) -> Void)?
 
     init(input: InputHub) {
-        input.addNoteOnHandler { [weak self] event in self?.handler?(event) }
+        input.addEventHandler { [weak self] event in if event.isNoteOn { self?.handler?(event) } }
     }
 }

@@ -42,12 +42,15 @@ public struct NoteStats: Codable, Sendable, Equatable {
 /// Decoding defaults missing keys, so a file from before a field existed still loads (a decode failure would
 /// move the file aside as corrupt).
 public struct StatsBook: Codable, Sendable, Equatable {
-    public static let currentVersion = 1
+    /// 2: Note Identification's keys gained the `noteID:` prefix (version 1 had `bass:C#3`).
+    public static let currentVersion = 2
 
     public var version = StatsBook.currentVersion
     public var entries: [String: NoteStats] = [:]
     /// Best timed sprint per configuration (`PracticeSettings.sprintKey`).
     public var sprintBests: [String: SprintResult] = [:]
+    /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
+    public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
@@ -55,9 +58,30 @@ public struct StatsBook: Codable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? Self.currentVersion
+        let fileVersion = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         entries = try c.decodeIfPresent([String: NoteStats].self, forKey: .entries) ?? [:]
         sprintBests = try c.decodeIfPresent([String: SprintResult].self, forKey: .sprintBests) ?? [:]
+        if fileVersion < 2 {
+            entries = Self.migrateToVersion2(entries)
+            migratedFromVersion = fileVersion
+        }
+        version = Self.currentVersion
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(entries, forKey: .entries)
+        try c.encode(sprintBests, forKey: .sprintBests)
+    }
+
+    /// Version 1 keys of Note Identification (`treble:…`, `bass:…`) get the `noteID:` prefix; other modes'
+    /// keys already had theirs.
+    static func migrateToVersion2(_ entries: [String: NoteStats]) -> [String: NoteStats] {
+        let clefPrefixes = Clef.allCases.map { "\($0.rawValue):" }
+        return Dictionary(entries.map { key, stats in
+            (clefPrefixes.contains { key.hasPrefix($0) } ? PracticeItem.statsPrefix + key : key, stats)
+        }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Stores the result if it's a new best. Returns the previous best, for "new best" feedback.

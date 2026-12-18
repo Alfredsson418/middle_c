@@ -134,7 +134,7 @@ enum Snapshots {
             stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
             stats.averageResponseTime = Double.random(in: 0.8...6, using: &rng)
             stats.lastSeen = Date(timeIntervalSinceNow: -Double.random(in: 60...600_000, using: &rng))
-            book.entries[item.id] = stats
+            book.entries[item.statsKey] = stats
         }
         var geography = GeographySettings()
         geography.includeAccidentals = true

@@ -14,7 +14,7 @@ private func book(_ rows: [(PracticeItem, attempts: Int, correct: Int, seconds: 
         stats.attempts = attempts
         stats.correct = correct
         stats.averageResponseTime = seconds
-        book.entries[item.id] = stats
+        book.entries[item.statsKey] = stats
     }
     return book
 }
@@ -180,5 +180,26 @@ struct WeightedSelectorTests {
     @Test func emptyCandidates() {
         var rng = SeededRandomNumberGenerator(seed: 1)
         #expect(selector.select(from: [PracticeItem](), stats: StatsBook(), excluding: nil, using: &rng) == nil)
+    }
+}
+
+@Suite("Stats file version 2")
+struct StatsMigrationTests {
+    @Test("Version 1 Note Identification keys gain the noteID prefix; other modes' keys are kept")
+    func migrate() throws {
+        let json = #"{"version":1,"entries":{"treble:C4":{"attempts":1,"correct":1},"geography:F#":{"attempts":3,"correct":2}}}"#
+        let book = try JSONDecoder().decode(StatsBook.self, from: Data(json.utf8))
+        #expect(Set(book.entries.keys) == ["noteID:treble:C4", "geography:F#"])
+        #expect(book[PracticeItem(pitch: .middleC, clef: .treble)]?.attempts == 1)
+    }
+
+    @Test("Version 2 files load unchanged and aren't marked as migrated")
+    func current() throws {
+        var book = StatsBook()
+        book.record(PracticeItem(pitch: .middleC, clef: .bass), isCorrect: true, responseTime: .seconds(1), at: Date())
+        let decoded = try JSONDecoder().decode(StatsBook.self, from: JSONEncoder().encode(book))
+        #expect(decoded == book)
+        #expect(decoded.migratedFromVersion == nil)
+        #expect(decoded.entries.keys.first == "noteID:bass:C4")
     }
 }

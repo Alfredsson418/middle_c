@@ -1,8 +1,17 @@
 /// Something a quiz asks for: a pitch to play, plus the key its stats are stored under.
 public protocol QuizItem: Hashable, Sendable {
+    /// The note to show as the answer (for chords and sequences: the first or lowest).
     var pitch: SpelledPitch { get }
-    /// Key in `StatsBook.entries`. Must be unique across modes.
+    /// Key in `StatsBook.entries`, prefixed with the mode (`noteID:`, `geography:` …).
     var statsKey: String { get }
+    /// What counts as the answer. Defaults to playing `pitch`.
+    func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer
+}
+
+extension QuizItem {
+    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
+        .note(pitch.midiNumber, anyOctave: acceptAnyOctave)
+    }
 }
 
 /// One thing to practise: a spelled pitch on a particular clef. Also the key for per-note stats, since
@@ -21,8 +30,10 @@ public struct PracticeItem: Codable, Sendable, Hashable, Identifiable {
 
     public var staffPosition: Int { clef.staffPosition(of: pitch) }
 
-    /// Note Identification's keys predate other modes, so they carry no mode prefix.
-    public var statsKey: String { id }
+    public static let statsPrefix = "noteID:"
+
+    /// e.g. `noteID:bass:C#3`.
+    public var statsKey: String { Self.statsPrefix + id }
 }
 
 extension PracticeItem: QuizItem {}

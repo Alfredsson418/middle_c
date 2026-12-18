@@ -1,17 +1,36 @@
 /// Note Identification's quiz.
 public typealias QuizSession = Quiz<PracticeItem>
 
-/// The quiz as a pure state machine: present an item, take the first note-on as the answer, reveal.
-/// Timing (the delay before the next note) and item selection belong to the caller, so this is fully
-/// deterministic and testable with explicit timestamps.
+/// The quiz as a pure state machine: present an item, judge the answer with an `AnswerJudge` built from the
+/// item's `ExpectedAnswer`, reveal. Timing (the delay before the next item) and selection belong to the caller,
+/// so this is fully deterministic and testable with explicit timestamps.
+///
+/// Guarantees, whatever the expectation: input while feedback is showing is ignored, and so is anything
+/// stamped before the item appeared (a key still held from the previous item can't answer this one).
 public struct Quiz<Item: QuizItem>: Sendable {
     public struct Attempt: Sendable, Equatable {
         public let item: Item
+        /// The first key played (the whole answer, for single-note items).
         public let played: UInt8
+        /// Every key played, in order.
+        public let playedNotes: [UInt8]
         public let isCorrect: Bool
-        /// From the note appearing to the key being pressed.
+        /// Wrong notes within a sequence or set answer.
+        public let mistakes: Int
+        /// From the item appearing to the answer being complete.
         public let responseTime: Duration
         public let answeredAt: ContinuousClock.Instant
+
+        public init(item: Item, played: UInt8, playedNotes: [UInt8]? = nil, isCorrect: Bool, mistakes: Int = 0,
+                    responseTime: Duration, answeredAt: ContinuousClock.Instant) {
+            self.item = item
+            self.played = played
+            self.playedNotes = playedNotes ?? [played]
+            self.isCorrect = isCorrect
+            self.mistakes = mistakes
+            self.responseTime = responseTime
+            self.answeredAt = answeredAt
+        }
     }
 
     public enum Phase: Sendable, Equatable {
@@ -22,6 +41,10 @@ public struct Quiz<Item: QuizItem>: Sendable {
 
     public private(set) var phase: Phase = .idle
     public private(set) var attempts: [Attempt] = []
+    /// The answer in progress, from the first note of it; nil before then.
+    public private(set) var judge: AnswerJudge?
+    /// The latest step of a sequence or set answer, for per-note feedback.
+    public private(set) var lastStep: (note: Int, correct: Bool)?
 
     public init() {}
 
@@ -36,38 +59,56 @@ public struct Quiz<Item: QuizItem>: Sendable {
 
     public mutating func present(_ item: Item, at time: ContinuousClock.Instant = .now) {
         phase = .awaiting(item, shownAt: time)
+        judge = nil
+        lastStep = nil
     }
 
-    /// Feeds an input event. Returns the attempt if this event answered the current item.
-    ///
-    /// Ignored: note-offs (tracked elsewhere, never answers), events while feedback is showing, and events
-    /// stamped before the note appeared (a key still held from the previous note must not answer this one).
-    /// Only the first note-on counts, so a chord or a fumbled neighbour key is judged by whichever landed first.
+    /// Feeds an input event. Returns the attempt once this event completes the answer.
     public mutating func handle(_ event: NoteEvent, acceptAnyOctave: Bool) -> Attempt? {
-        guard event.isNoteOn, case .awaiting(let item, let shownAt) = phase, event.timestamp >= shownAt else {
-            return nil
+        guard case .awaiting(let item, let shownAt) = phase, event.timestamp >= shownAt else { return nil }
+        let note = Int(event.midiNote)
+        let outcome: AnswerJudge.Outcome
+        if event.isNoteOn {
+            var judge = judge ?? AnswerJudge(item.expectation(acceptAnyOctave: acceptAnyOctave))
+            outcome = judge.handle(noteOn: note)
+            self.judge = judge
+        } else {
+            // Releases only matter once an answer has started (chords are judged on release).
+            guard var judge else { return nil }
+            outcome = judge.handle(noteOff: note)
+            self.judge = judge
         }
-        let attempt = Attempt(
-            item: item,
-            played: event.midiNote,
-            isCorrect: AnswerMatcher.isCorrect(played: event.midiNote, target: item.pitch, acceptAnyOctave: acceptAnyOctave),
-            responseTime: shownAt.duration(to: event.timestamp),
-            answeredAt: event.timestamp
-        )
-        attempts.append(attempt)
-        phase = .revealed(attempt)
-        return attempt
-    }
-
-    /// Clears the staff without touching the session's attempts (sprint countdown and results).
-    public mutating func clear() {
-        phase = .idle
+        switch outcome {
+        case .pending:
+            return nil
+        case .step(let note, let correct):
+            lastStep = (note, correct)
+            return nil
+        case .finished(let correct):
+            let judge = self.judge!
+            let notes = judge.played.compactMap(UInt8.init(exactly:))
+            let attempt = Attempt(item: item, played: notes.first ?? event.midiNote, playedNotes: notes,
+                                  isCorrect: correct, mistakes: judge.mistakes,
+                                  responseTime: shownAt.duration(to: event.timestamp), answeredAt: event.timestamp)
+            attempts.append(attempt)
+            phase = .revealed(attempt)
+            return attempt
+        }
     }
 
     /// Starts a fresh session: clears attempts and goes back to idle.
     public mutating func reset() {
         attempts.removeAll()
         phase = .idle
+        judge = nil
+        lastStep = nil
+    }
+
+    /// Clears the staff without touching the session's attempts (sprint countdown and results).
+    public mutating func clear() {
+        phase = .idle
+        judge = nil
+        lastStep = nil
     }
 
     // MARK: Session statistics
@@ -78,7 +119,7 @@ public struct Quiz<Item: QuizItem>: Sendable {
         attempts.isEmpty ? nil : Double(correctCount) / Double(attempts.count)
     }
 
-    /// Mean response time of *correct* answers: how fast you recognise a note. Including wrong answers would
+    /// Mean response time of *correct* answers: how fast you recognise an item. Including wrong answers would
     /// reward fast guessing.
     public var averageCorrectResponseTime: Duration? {
         let times = attempts.filter(\.isCorrect).map(\.responseTime)

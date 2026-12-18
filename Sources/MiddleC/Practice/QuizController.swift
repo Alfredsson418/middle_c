@@ -34,7 +34,7 @@ final class QuizController {
         self.settings = settings
         self.stats = stats
         self.sound = sound
-        input.addNoteOnHandler { [weak self] event in self?.handle(event) }
+        input.addEventHandler { [weak self] event in self?.handle(event) }
     }
 
     var lastAttempt: QuizSession.Attempt? {
