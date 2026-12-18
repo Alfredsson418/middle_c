@@ -63,6 +63,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
+- **README screenshots** (`docs/images/screenshot-{light,dark}.png`) are real window captures, not snapshots:
+  launch with `--open noteID.practice` (light: run the binary with `-NSRequiresAquaSystemAppearance YES`, then
+  `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
+  `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
+  draw the sidebar and toolbar materials.
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
   the sheet; add cases there for new notation; `chords` covers multi-note layout). Multi-note layout (stems, seconds, accidental columns) is
   `ChordLayout` in Core; `NotationDrawing.drawChord` only turns it into points. Clefs and accidentals are glyph outlines from Apple Symbols

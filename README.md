@@ -2,6 +2,11 @@
 
 A native macOS app for piano practice.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+  <img src="docs/images/screenshot-light.png" alt="Middle C practising Note Identification: a note on the bass staff, the sidebar with each mode's lessons, practice and statistics, and an on-screen piano with Musical Typing key caps." width="800">
+</picture>
+
 - **Lessons**: short interactive lessons at the top of each section, a step at a time, with try-it steps
   answered on the staff or the keyboard: the staff, both clefs, ledger lines, landmarks and accidentals;
   finding keys and octave numbers; hearing high and low, and steps up from C.
