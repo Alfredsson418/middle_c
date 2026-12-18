@@ -1,0 +1,157 @@
+import MiddleCCore
+import Observation
+import SwiftUI
+
+/// Runs a single-key practice mode (Keyboard Geography, Play It Back): presents an item, takes the first key
+/// played as the answer, records it, and moves on after the General delay.
+///
+/// Each mode is a specialisation with its own session and stats keys; what differs is passed in as closures.
+/// Only consumes input while its screen is visible.
+@MainActor
+@Observable
+final class ModeController<Item: QuizItem> {
+    typealias Attempt = Quiz<Item>.Attempt
+
+    struct Behaviour {
+        var candidates: @MainActor (PracticeSettings) -> [Item]
+        var acceptAnyOctave: @MainActor (PracticeSettings) -> Bool
+        var spokenName: @MainActor (Item, OctaveNaming) -> String
+        /// Called when an item appears. Returns how long until it counts as shown (e.g. after a sound), so
+        /// response time starts then and keys pressed earlier are ignored.
+        var present: @MainActor (Item) -> Duration = { _ in .zero }
+        /// Called after each answer, e.g. to play the target.
+        var answered: @MainActor (Attempt) -> Void = { _ in }
+    }
+
+    private(set) var session = Quiz<Item>()
+
+    @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let stats: StatsController
+    @ObservationIgnored private let behaviour: Behaviour
+    @ObservationIgnored private let selector = WeightedSelector()
+    @ObservationIgnored private var advanceTask: Task<Void, Never>?
+    @ObservationIgnored private var rng = SystemRandomNumberGenerator()
+    @ObservationIgnored private var isActive = false
+
+    init(settings: SettingsStore, stats: StatsController, input: InputHub, behaviour: Behaviour) {
+        self.settings = settings
+        self.stats = stats
+        self.behaviour = behaviour
+        input.addNoteOnHandler { [weak self] event in self?.handle(event) }
+    }
+
+    var lastAttempt: Attempt? {
+        if case .revealed(let attempt) = session.phase { attempt } else { nil }
+    }
+
+    func activate() {
+        isActive = true
+        if session.currentItem == nil || lastAttempt != nil { next() }
+    }
+
+    func deactivate() {
+        isActive = false
+        advanceTask?.cancel()
+    }
+
+    func skip() { next() }
+
+    func resetSession() {
+        session.reset()
+        next()
+    }
+
+    /// Presents the current item again (e.g. replays its sound), restarting its timer.
+    func repeatCurrent() {
+        guard isActive, case .awaiting(let item, _) = session.phase else { return }
+        present(item)
+    }
+
+    func settingsChanged() {
+        guard isActive else { return }
+        if let item = session.currentItem, !behaviour.candidates(settings.value).contains(item) { next() }
+    }
+
+    private func handle(_ event: NoteEvent) {
+        guard isActive,
+              let attempt = session.handle(event, acceptAnyOctave: behaviour.acceptAnyOctave(settings.value))
+        else { return }
+        stats.record(attempt)
+        behaviour.answered(attempt)
+        let name = behaviour.spokenName(attempt.item, settings.value.octaveNaming)
+        AccessibilityNotification.Announcement(attempt.isCorrect ? "Correct, \(name)" : "Wrong, it was \(name)").post()
+        let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
+        advanceTask?.cancel()
+        advanceTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.next()
+        }
+    }
+
+    private func next() {
+        advanceTask?.cancel()
+        guard let item = selector.select(from: behaviour.candidates(settings.value), stats: stats.book,
+                                         excluding: session.currentItem, using: &rng) else { return }
+        present(item)
+    }
+
+    private func present(_ item: Item) {
+        session.present(item, at: .now + behaviour.present(item))
+    }
+}
+
+typealias GeographyController = ModeController<GeographyItem>
+typealias PlayBackController = ModeController<PlayBackItem>
+
+extension ModeController where Item == GeographyItem {
+    static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                          input: InputHub) -> GeographyController {
+        GeographyController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.geography.candidates() },
+            acceptAnyOctave: { $0.geography.octaveMode == .any },
+            spokenName: { $0.prompt($1) },
+            answered: { sound.playTargetIfNeeded(after: $0) }
+        ))
+    }
+}
+
+extension ModeController where Item == PlayBackItem {
+    /// Gap between the reference C and the note.
+    static let referenceGap: Duration = .milliseconds(800)
+
+    static func playBack(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                         input: InputHub) -> PlayBackController {
+        PlayBackController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.playBack.candidates() },
+            acceptAnyOctave: { $0.playBack.octaveMode == .any },
+            spokenName: { $0.name($1) },
+            present: { item in
+                var delay = Duration.zero
+                if settings.value.playBack.playReference {
+                    sound.play(UInt8(item.referenceMIDI))
+                    delay = referenceGap
+                }
+                sound.play(UInt8(item.pitch.midiNumber), after: delay)
+                return delay
+            },
+            answered: { attempt in
+                // Hearing the right note after a miss is the lesson, whatever the general playback setting.
+                if !attempt.isCorrect { sound.play(UInt8(attempt.item.pitch.midiNumber), after: .milliseconds(350)) }
+            }
+        ))
+    }
+}
+
+extension Quiz.Attempt where Item: QuizItem {
+    /// The key to mark as correct: with any octave allowed, the target's note in the octave nearest the key
+    /// played, so the green key appears next to where the hand is.
+    func targetKey(octaveMatters: Bool) -> UInt8? {
+        let target = item.pitch.midiNumber
+        guard !octaveMatters else { return item.pitch.midiNote }
+        let played = Int(self.played)
+        let offset = ((target - played) % 12 + 12) % 12
+        let nearest = offset <= 6 ? played + offset : played + offset - 12
+        return (0...127).contains(nearest) ? UInt8(nearest) : nil
+    }
+}

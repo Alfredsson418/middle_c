@@ -24,21 +24,24 @@ public struct GeographyItem: QuizItem, Codable {
     }
 }
 
-/// Keyboard Geography's settings. Hand-written decoding with defaults, like `PracticeSettings`.
-public struct GeographySettings: Codable, Sendable, Equatable {
-    public enum OctaveMode: String, CaseIterable, Codable, Sendable {
-        /// Play the note anywhere.
-        case any
-        /// Play it in the octave shown ("F♯3").
-        case given
+/// Whether an answer must be in a particular octave. Shared by modes that ask for a single key.
+public enum OctaveMode: String, CaseIterable, Codable, Sendable {
+    /// Any octave of the right note counts.
+    case any
+    /// Only the exact key counts.
+    case given
 
-        public var title: String {
-            switch self {
-            case .any: "Any Octave"
-            case .given: "Given Octave"
-            }
+    public var title: String {
+        switch self {
+        case .any: "Any Octave"
+        case .given: "Given Octave"
         }
     }
+}
+
+/// Keyboard Geography's settings. Hand-written decoding with defaults, like `PracticeSettings`.
+public struct GeographySettings: Codable, Sendable, Equatable {
+    public typealias OctaveMode = MiddleCCore.OctaveMode
 
     public var octaveMode: OctaveMode = .any
     public var includeAccidentals = false

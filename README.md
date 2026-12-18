@@ -9,6 +9,8 @@ A native macOS app for piano practice.
 - **Keyboard Geography**: a note name such as "F♯" is shown and you find the key, anywhere or in a given
   octave ("F♯3"). No staff, no note names on the keys: it trains finding keys without looking. Its own
   statistics.
+- **Play It Back**: a C plays, then a note; find the note on the keyboard by ear. Replay with Space. White
+  keys in one octave to start; black keys, more octaves and exact-octave answers in Settings.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings).
 

@@ -21,6 +21,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Piano (free play, note/interval/chord naming) | Done |
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
+| Play It Back (hear a note after a reference C, play it; own stats) | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 What's still single-note today, so G1 has to generalise it. Keyboard Geography already made `Quiz` (formerly
@@ -45,7 +46,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.1 | ✓ **Note sets** in Note Identification: landmark notes (C2, C3, F3, middle C, G4, C5, C6), lines only, spaces only, a custom pick from the heatmap | Anchors to read from | S |
 | 1.2 | ✓ **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
 | 1.3 | ✓ **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
-| 1.4 | **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
+| 1.4 | ✓ **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
 | 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |

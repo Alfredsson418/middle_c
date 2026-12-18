@@ -5,6 +5,7 @@ import SwiftUI
 enum SidebarItem: String, CaseIterable, Identifiable {
     case noteIDPractice, noteIDStatistics
     case geographyPractice, geographyStatistics
+    case playBackPractice, playBackStatistics
     case piano
     case inputMonitor
 
@@ -16,6 +17,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .noteIDStatistics: "Statistics"
         case .geographyPractice: "Practice"
         case .geographyStatistics: "Statistics"
+        case .playBackPractice: "Practice"
+        case .playBackStatistics: "Statistics"
         case .piano: "Piano"
         case .inputMonitor: "Input Monitor"
         }
@@ -27,6 +30,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .noteIDStatistics: "chart.bar.xaxis"
         case .geographyPractice: "hand.point.up.left"
         case .geographyStatistics: "chart.bar.xaxis"
+        case .playBackPractice: "ear"
+        case .playBackStatistics: "chart.bar.xaxis"
         case .piano: "pianokeys"
         case .inputMonitor: "waveform.badge.magnifyingglass"
         }
@@ -42,6 +47,7 @@ struct SidebarSection: Identifiable {
         SidebarSection(title: "Piano", items: [.piano]),
         SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
         SidebarSection(title: "Keyboard Geography", items: [.geographyPractice, .geographyStatistics]),
+        SidebarSection(title: "Play It Back", items: [.playBackPractice, .playBackStatistics]),
         SidebarSection(title: "Tools", items: [.inputMonitor]),
     ]
 }
@@ -68,6 +74,8 @@ struct ContentView: View {
             case .noteIDStatistics: StatisticsView()
             case .geographyPractice: GeographyPracticeView()
             case .geographyStatistics: GeographyStatisticsView()
+            case .playBackPractice: PlayBackPracticeView()
+            case .playBackStatistics: PlayBackStatisticsView()
             case .piano: PianoView()
             case .inputMonitor: InputMonitorView()
             }

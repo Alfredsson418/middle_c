@@ -149,7 +149,7 @@ private struct GeographyKeyboard: View {
     }
 
     private var marks: [UInt8: Color] {
-        guard let attempt = quiz.lastAttempt, let target = attempt.targetKey else { return [:] }
+        guard let attempt = quiz.lastAttempt, let target = attempt.targetKey(octaveMatters: attempt.item.octaveMatters) else { return [:] }
         var marks: [UInt8: Color] = [target: .green]
         marks[attempt.played] = attempt.isCorrect ? .green : .red
         return marks
@@ -186,8 +186,7 @@ struct GeographyStatisticsView: View {
     }
 }
 
-/// Columns are naturals (one octave, or across the octave range), rows are sharp / natural / flat, like
-/// Note Identification's heatmap.
+/// Keyboard Geography's grid for one octave mode.
 struct GeographyHeatmap: View {
     let title: String
     /// nil: the any-octave grid.
@@ -196,23 +195,38 @@ struct GeographyHeatmap: View {
     let book: StatsBook
     let naming: OctaveNaming
     var isPractised = true
+    var scrollable = true
+
+    var body: some View {
+        NameHeatmap(title: title, octaves: octaves, rows: settings.includeAccidentals ? [.sharp, .natural, .flat] : [.natural],
+                    naming: naming, isPractised: isPractised, scrollable: scrollable) { pitch in
+            if !settings.includeRareSpellings && pitch.isRareSpelling { return nil }
+            let item = GeographyItem(pitch: pitch, octaveMatters: octaves != nil)
+            let label = item.prompt(naming)
+            return HeatmapCell(label: label, stats: book[item], name: label)
+        }
+    }
+}
+
+/// A heatmap of note names: columns are naturals (one octave, or across an octave range), rows are
+/// accidentals (sharp on top), like Note Identification's. Modes supply the cell for each pitch, or nil to
+/// leave it empty.
+struct NameHeatmap: View {
+    let title: String
+    /// nil: one octave, labelled without octave numbers.
+    let octaves: ClosedRange<Int>?
+    let rows: [Accidental]
+    let naming: OctaveNaming
+    var isPractised = true
     /// Off for snapshots: ImageRenderer doesn't draw ScrollView content.
     var scrollable = true
+    let cell: (SpelledPitch) -> HeatmapCell?
 
     private let cellSize: CGFloat = 42
 
     private var columns: [SpelledPitch] {
-        let range = octaves ?? GeographySettings.soundingOctave...GeographySettings.soundingOctave
+        let range = octaves ?? 4...4
         return range.flatMap { octave in Letter.allCases.map { SpelledPitch($0, octave: octave) } }
-    }
-
-    private var rows: [Accidental] { settings.includeAccidentals ? [.sharp, .natural, .flat] : [.natural] }
-
-    private func item(_ natural: SpelledPitch, _ accidental: Accidental) -> GeographyItem? {
-        let pitch = SpelledPitch(natural.letter, accidental, octave: natural.octave)
-        if !settings.includeRareSpellings && pitch.isRareSpelling { return nil }
-        if octaves != nil && !(21...108).contains(pitch.midiNumber) { return nil }
-        return GeographyItem(pitch: pitch, octaveMatters: octaves != nil)
     }
 
     var body: some View {
@@ -236,10 +250,9 @@ struct GeographyHeatmap: View {
                                 .frame(width: 18)
                                 .accessibilityHidden(true)
                             ForEach(columns, id: \.self) { natural in
-                                if let item = item(natural, accidental) {
-                                    let label = item.prompt(naming)
-                                    HeatmapCell(label: label, stats: book[item], name: label)
-                                        .frame(width: cellSize, height: cellSize)
+                                let pitch = SpelledPitch(natural.letter, accidental, octave: natural.octave)
+                                if (21...108).contains(pitch.midiNumber) || octaves == nil, let view = cell(pitch) {
+                                    view.frame(width: cellSize, height: cellSize)
                                 } else {
                                     Color.clear.frame(width: cellSize, height: cellSize)
                                 }

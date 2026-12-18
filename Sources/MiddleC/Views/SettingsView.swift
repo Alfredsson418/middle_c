@@ -12,6 +12,9 @@ struct SettingsView: View {
             Tab("Keyboard Geography", systemImage: "hand.point.up.left") {
                 GeographySettingsForm()
             }
+            Tab("Play It Back", systemImage: "ear") {
+                PlayBackSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
@@ -19,7 +22,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 480)
+        .frame(width: 560)
         .frame(minHeight: 420)
     }
 }
@@ -138,6 +141,51 @@ private struct GeographySettingsForm: View {
     private static func octaveName(_ octave: Int, _ naming: OctaveNaming) -> String {
         "\(SpelledPitch(.c, octave: octave).name(naming))–\(SpelledPitch(.b, octave: octave).name(naming))"
     }
+}
+
+private struct PlayBackSettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let naming = settings.value.octaveNaming
+        let playBack = settings.value.playBack
+        Form {
+            Section {
+                Toggle("Include black keys", isOn: $settings.value.playBack.includeBlackKeys)
+                Picker("Lowest octave", selection: $settings.value.playBack.lowestOctave) {
+                    ForEach(PlayBackSettings.octaveChoices, id: \.self) { Text(octaveName($0, naming)).tag($0) }
+                }
+                Picker("Highest octave", selection: $settings.value.playBack.highestOctave) {
+                    ForEach(PlayBackSettings.octaveChoices, id: \.self) { Text(octaveName($0, naming)).tag($0) }
+                }
+            } header: {
+                Text("Notes")
+            } footer: {
+                Text("Notes are played from these octaves. Start with one octave and white keys only.")
+            }
+
+            Section {
+                Toggle("Play C first", isOn: $settings.value.playBack.playReference)
+                Picker("Octave", selection: $settings.value.playBack.octaveMode) {
+                    ForEach(OctaveMode.allCases, id: \.self) { Text($0.title) }
+                }
+                .pickerStyle(.radioGroup)
+            } header: {
+                Text("Listening")
+            } footer: {
+                Text(playBack.playReference
+                     ? "The C below each note plays first, so you hear the note relative to C. That's relative pitch, which anyone can learn."
+                     : "Without a reference, naming a lone note takes absolute pitch. Try it once the reference version is easy.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// "C2–B2" for octave 2, in the chosen naming.
+private func octaveName(_ octave: Int, _ naming: OctaveNaming) -> String {
+    "\(SpelledPitch(.c, octave: octave).name(naming))–\(SpelledPitch(.b, octave: octave).name(naming))"
 }
 
 private struct RangeSection: View {
