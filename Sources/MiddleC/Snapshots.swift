@@ -10,7 +10,8 @@ enum Snapshots {
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
-                                           ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet))]
+                                           ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
+                                           ("scales", AnyView(scaleSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -61,7 +62,7 @@ enum Snapshots {
 
     /// Keyboard illustrations from the Keyboard Geography and Play It Back lessons.
     private static var lessonKeysSheet: some View {
-        let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all).flatMap { lesson in
+        let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all + ScaleLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.keyboard.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 10) {
@@ -170,6 +171,50 @@ enum Snapshots {
     }
 
     private static func p(_ text: String) -> SpelledPitch { SpelledPitch(text)! }
+
+    /// Scale Identification: practice states (unfound notes drawn clear) and the heatmap.
+    private static var scaleSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 11)
+        var book = StatsBook()
+        var settings = ScaleSettings()
+        settings.maxAccidentals = 3
+        for scale in settings.scales {
+            var stats = NoteStats()
+            stats.attempts = Int.random(in: 3...20, using: &rng)
+            stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+            book.entries[ScaleItem.statsKey(scale)] = stats
+            for degree in 1...7 where Int.random(in: 0..<5, using: &rng) > 0 {
+                var degreeStats = NoteStats()
+                degreeStats.attempts = stats.attempts
+                degreeStats.correct = Int.random(in: (stats.attempts / 2)...stats.attempts, using: &rng)
+                book.entries[ScaleItem.degreeKey(scale, degree: degree)] = degreeStats
+            }
+        }
+        let eFlat = ScaleItem(scale: Scale(tonic: PitchName("Eb")!, type: .major), answerMode: .ascending)
+        let b = ScaleItem(scale: Scale(tonic: PitchName("B")!, type: .major), answerMode: .ascending)
+        func events(_ item: ScaleItem, _ color: (Int) -> Color) -> [StaffEvent] {
+            item.pitches.enumerated().map { index, pitch in
+                StaffEvent(clef: .treble, notes: [StaffNote(pitch: pitch, color: color(index))], color: color(index))
+            }
+        }
+        let states: [(String, [StaffEvent], Int?)] = [
+            ("E♭ major, four notes found", events(eFlat) { $0 < 4 ? .primary : .clear }, 4),
+            ("E♭ major, done with a missed 4th", events(eFlat) { $0 == 3 ? .red : .primary }, nil),
+            ("B major (highest written), correct", events(b) { _ in .green }, nil),
+        ]
+        return VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 12) {
+                ForEach(states.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                        StaffView(kind: .single(.treble), events: states[i].1, cursor: states[i].2)
+                            .frame(height: 130).background(.quaternary.opacity(0.3))
+                    }
+                }
+            }
+            ScaleHeatmap(settings: settings, book: book)
+        }
+    }
 
     /// Interval Reading: practice states, the statistics grid, and every lesson illustration.
     private static var intervalSheet: some View {

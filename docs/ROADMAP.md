@@ -26,7 +26,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
-| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading | Done |
+| Scale Identification, major keys (in order or any order; stats per scale and degree) | Done |
+| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 4 for Scale Identification | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -54,7 +55,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
 | 2.1 | ✓ **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | ✓ **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
-| 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
+| 3.1 | ✓ **Scale Identification** (major; natural minor next): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
@@ -71,9 +72,10 @@ tritone are asked: other augmented and diminished intervals are spellings, not n
 
 **Scale Identification.** Answer one octave up from the tonic (default) or every tone in any order. Right notes
 show their *spelled* name (E♭ F G A♭ B♭ C D); a wrong note flashes red and you carry on. Start with major
-scales around the circle of fifths, then natural minor. Stats are keyed `scales:E♭-major`, with mistakes also
-recorded per scale degree. Needs a `ScaleType` in Core, templated like `ChordTemplate` (semitone and letter
-steps per degree), tested over every root × type.
+scales around the circle of fifths, then natural minor. Stats are keyed `scales:Eb-major`, and per degree
+(`scales:Eb-major:4`) from in-order answers (a wrong note before a degree counts against it). `ScaleType` in
+Core gives semitones per degree; letters step once per degree, so spelling follows. Tested over all 15 major keys.
+Natural minor is one more `ScaleType` case plus its tonics.
 
 **Chord Identification.** Judge answers with `ChordAnalyzer`: compare pitch-class sets, plus the bass note when
 an inversion is asked for. Stats are keyed `chords:Am7`; the heatmap becomes roots × chord types.
@@ -110,9 +112,9 @@ our own.
 | Keyboard Geography | Groups of black keys · Finding C and F · Sharps and flats on the keys · Octaves and octave numbers |
 | Play It Back | High and low · Steps up from C |
 | Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
+| Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major |
 
-Each new mode adds its lessons when it's built (Scale
-Identification: whole and half steps, the major scale pattern; and so on).
+Each new mode adds its lessons when it's built.
 
 ### G1: Generic exercise engine ✓
 
@@ -189,4 +191,5 @@ files; none are bundled. Possible steps:
 
 1. **Chord Identification:** triads only at first, or sevenths from day one?
 2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
-3. **Scale Identification:** major only around the circle of fifths, or major and natural minor together?
+3. ~~Scale Identification~~: decided, major first around the circle of fifths; natural minor later (a new
+   `ScaleType` case).

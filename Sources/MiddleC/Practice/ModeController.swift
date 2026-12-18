@@ -104,6 +104,7 @@ final class ModeController<Item: QuizItem> {
 typealias GeographyController = ModeController<GeographyItem>
 typealias PlayBackController = ModeController<PlayBackItem>
 typealias IntervalController = ModeController<IntervalItem>
+typealias ScaleController = ModeController<ScaleItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -155,6 +156,25 @@ extension ModeController where Item == IntervalItem {
                 let item = attempt.item
                 sound.playTargetIfNeeded(after: attempt, notes: item.notes.map(\.midiNumber),
                                          gap: item.presentation == .harmonic ? nil : .milliseconds(450))
+            }
+        ))
+    }
+}
+
+extension ModeController where Item == ScaleItem {
+    static func scales(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                       input: InputHub) -> ScaleController {
+        ScaleController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.scales.candidates() },
+            acceptAnyOctave: { _ in true },
+            spokenName: { item, _ in item.scale.name },
+            answered: { attempt in
+                let item = attempt.item
+                if let degrees = item.degreeResults(played: attempt.playedNotes.map(Int.init)) {
+                    stats.record(keys: degrees.enumerated().map { (ScaleItem.degreeKey(item.scale, degree: $0 + 1), $1) },
+                                 responseTime: attempt.responseTime)
+                }
+                sound.playTargetIfNeeded(after: attempt, notes: item.pitches.map(\.midiNumber), gap: .milliseconds(220))
             }
         ))
     }

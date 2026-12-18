@@ -49,6 +49,11 @@ public struct PitchName: Sendable, Hashable, CustomStringConvertible {
     public let letter: Letter
     public let accidental: Accidental
 
+    public init(letter: Letter, accidental: Accidental = .natural) {
+        self.letter = letter
+        self.accidental = accidental
+    }
+
     public var description: String { "\(letter.name)\(accidental.symbol)" }
 
     /// Conventional root spelling: flats for major-type chords (D♭, E♭, A♭, B♭) but sharps where minor chords

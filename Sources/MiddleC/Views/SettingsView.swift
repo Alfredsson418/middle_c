@@ -18,6 +18,9 @@ struct SettingsView: View {
             Tab("Interval Reading", systemImage: "arrow.up.and.down") {
                 IntervalSettingsForm()
             }
+            Tab("Scales", systemImage: "stairs") {
+                ScaleSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
@@ -25,7 +28,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 640)
+        .frame(width: 720)
         .frame(minHeight: 420)
     }
 }
@@ -209,6 +212,38 @@ private struct IntervalSettingsForm: View {
                 settings.value.intervals.presentations.remove(presentation)
             }
         }
+    }
+}
+
+private struct ScaleSettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let scales = settings.value.scales.scales
+        Form {
+            Section {
+                Picker("Keys", selection: $settings.value.scales.maxAccidentals) {
+                    ForEach(Array(ScaleSettings.accidentalChoices), id: \.self) { Text(ScaleKeysLabel.text($0)).tag($0) }
+                }
+            } header: {
+                Text("Major Scales")
+            } footer: {
+                Text(scales.map(\.tonic.description).joined(separator: ", ") + ". Keys are added around the circle of fifths, a sharp key and a flat key at a time.")
+            }
+
+            Section {
+                Picker("Answer", selection: $settings.value.scales.answerMode) {
+                    ForEach(ScaleAnswerMode.allCases, id: \.self) { Text($0.title) }
+                }
+                .pickerStyle(.radioGroup)
+            } header: {
+                Text("Answers")
+            } footer: {
+                Text("Up an Octave: from the tonic to the tonic above, in order, in any octave. Any Order: each note once. Statistics per degree come from in-order answers.")
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

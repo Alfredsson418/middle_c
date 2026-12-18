@@ -50,6 +50,15 @@ final class StatsController {
         save()
     }
 
+    /// Extra results that aren't a whole quiz item, e.g. one degree of a scale. Saved in one go.
+    func record(keys results: [(key: String, isCorrect: Bool)], responseTime: Duration) {
+        for result in results {
+            book.entries[result.key, default: NoteStats()].record(isCorrect: result.isCorrect, responseTime: responseTime,
+                                                                   at: .now)
+        }
+        save()
+    }
+
     /// Returns the previous best for this configuration.
     func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
         let previous = book.recordSprint(result, key: key)
