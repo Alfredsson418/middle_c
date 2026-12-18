@@ -29,7 +29,8 @@ struct PracticeView: View {
                 .animation(.easeOut(duration: 0.15), value: quiz.lastAttempt != nil)
 
             FeedbackRow(attempt: quiz.lastAttempt, naming: settings.value.octaveNaming,
-                        acceptAnyOctave: settings.value.acceptAnyOctave)
+                        acceptAnyOctave: settings.value.acceptAnyOctave,
+                        emptyPick: settings.value.noteSetIsEmpty)
                 .frame(height: 44)
                 .padding(.bottom, 8)
 
@@ -48,6 +49,13 @@ struct PracticeView: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
+            }
+            ToolbarItem {
+                Picker("Notes", systemImage: "scope", selection: $settings.value.noteSet) {
+                    ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                }
+                .pickerStyle(.menu)
+                .help(NoteSetDescription.text(for: settings.value))
             }
             ToolbarItem {
                 Toggle("Accidentals", systemImage: "number", isOn: $settings.value.includeAccidentals)
@@ -104,6 +112,8 @@ private struct FeedbackRow: View {
     let attempt: QuizSession.Attempt?
     let naming: OctaveNaming
     let acceptAnyOctave: Bool
+    /// The custom pick has nothing on this staff, so every note in range is being asked.
+    let emptyPick: Bool
 
     var body: some View {
         Group {
@@ -119,6 +129,9 @@ private struct FeedbackRow: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            } else if emptyPick {
+                Text("No notes picked for this staff: practising all notes")
+                    .foregroundStyle(.tertiary)
             } else {
                 Text(acceptAnyOctave ? "Play this note in any octave" : "Play this note, or click it on the keyboard below")
                     .foregroundStyle(.tertiary)

@@ -75,6 +75,10 @@ enum Snapshots {
                 HeatmapSection(grid: grid, book: book, naming: .scientific, scrollable: false)
             }
             MasteryLegend()
+            Text("Custom pick (bass)").font(.caption).foregroundStyle(.secondary)
+            HeatmapSection(grid: grids[1], book: book, naming: .scientific,
+                           picked: Set(grids[1].items.filter { ["F2", "A2", "C3", "F#3", "Bb2"].contains($0.pitch.id) }),
+                           onToggle: { _ in }, scrollable: false)
         }
     }
 

@@ -10,6 +10,8 @@ struct StatisticsView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(QuizController.self) private var quiz
     @State private var mode: Mode = .heatmap
+    /// Clicking cells adds or removes them from the custom pick.
+    @State private var picking = false
 
     private var grids: [HeatmapGrid] {
         let value = settings.value
@@ -25,11 +27,12 @@ struct StatisticsView: View {
             case .heatmap:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
-                        SessionSummary(session: quiz.session, lifetime: stats.book)
-                        ForEach(grids, id: \.clef) { grid in
-                            HeatmapSection(grid: grid, book: stats.book, naming: settings.value.octaveNaming,
-                                           isPractised: settings.value.clefSetting.clefs.contains(grid.clef))
+                        if picking {
+                            PickingBar(weakItems: weakItems)
+                        } else {
+                            SessionSummary(session: quiz.session, lifetime: stats.book)
                         }
+                        ForEach(grids, id: \.clef) { grid in heatmap(grid) }
                         MasteryLegend()
                     }
                     .padding(24)
@@ -49,6 +52,73 @@ struct StatisticsView: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
             }
+            ToolbarItem {
+                Toggle("Choose Notes", systemImage: "checklist", isOn: $picking)
+                    .disabled(mode != .heatmap)
+                    .help("Click notes in the heatmap to practise only those")
+            }
+        }
+        .onChange(of: mode) { if mode != .heatmap { picking = false } }
+    }
+
+    private func heatmap(_ grid: HeatmapGrid) -> some View {
+        let value = settings.value
+        let picked: Set<PracticeItem>? = showsPick && !value.customNotes.isEmpty ? value.customNotes : nil
+        var onToggle: ((PracticeItem) -> Void)?
+        if picking { onToggle = { item in toggle(item) } }
+        return HeatmapSection(grid: grid, book: stats.book, naming: value.octaveNaming,
+                              isPractised: value.clefSetting.clefs.contains(grid.clef),
+                              picked: picked, onToggle: onToggle)
+    }
+
+    /// Show the pick while editing it, and whenever it's what Practice draws from.
+    private var showsPick: Bool { picking || settings.value.noteSet == .custom }
+
+    /// Attempted notes rated "Needs work" or "Shaky", on the clefs being practised.
+    private var weakItems: [PracticeItem] {
+        let clefs = settings.value.clefSetting.clefs
+        return grids.filter { clefs.contains($0.clef) }.flatMap(\.items).filter { item in
+            Mastery.score(stats.book[item]).map { Mastery.tier(for: $0) <= 1 } ?? false
+        }
+    }
+
+    /// Editing the pick switches Practice to it: that's why you'd edit it.
+    private func toggle(_ item: PracticeItem) {
+        if settings.value.customNotes.contains(item) {
+            settings.value.customNotes.remove(item)
+        } else {
+            settings.value.customNotes.insert(item)
+        }
+        settings.value.noteSet = .custom
+    }
+}
+
+/// Replaces the session tiles while choosing notes.
+private struct PickingBar: View {
+    let weakItems: [PracticeItem]
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        let count = settings.value.customNotes.count
+        GroupBox {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Choose Notes to Practise").font(.headline)
+                    Text(count == 0 ? "Click notes below. Practice then asks only those."
+                                    : "\(count) \(count == 1 ? "note" : "notes") picked. Practice asks only these.")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Add Weak Notes") {
+                    settings.value.customNotes.formUnion(weakItems)
+                    settings.value.noteSet = .custom
+                }
+                .disabled(weakItems.allSatisfy { settings.value.customNotes.contains($0) })
+                .help("Add every note rated Needs work or Shaky")
+                Button("Clear") { settings.value.customNotes.removeAll() }
+                    .disabled(count == 0)
+            }
+            .padding(4)
         }
     }
 }
@@ -115,6 +185,10 @@ struct HeatmapSection: View {
     let book: StatsBook
     let naming: OctaveNaming
     var isPractised = true
+    /// The custom pick to mark, or nil to mark nothing.
+    var picked: Set<PracticeItem>? = nil
+    /// When set, cells are buttons that toggle their note in the pick.
+    var onToggle: ((PracticeItem) -> Void)? = nil
     /// Off for snapshots: ImageRenderer doesn't draw ScrollView content.
     var scrollable = true
 
@@ -142,7 +216,8 @@ struct HeatmapSection: View {
                                 .accessibilityHidden(true)
                             ForEach(Array(grid.cells[rowIndex].enumerated()), id: \.offset) { _, item in
                                 if let item {
-                                    HeatmapCell(item: item, stats: book[item], naming: naming)
+                                    HeatmapCell(item: item, stats: book[item], naming: naming,
+                                                isPicked: picked?.contains(item), onToggle: onToggle)
                                         .frame(width: cell, height: cell)
                                 } else {
                                     Color.clear.frame(width: cell, height: cell)
@@ -172,9 +247,22 @@ private struct HeatmapCell: View {
     let item: PracticeItem
     let stats: NoteStats?
     let naming: OctaveNaming
+    /// nil when no pick is shown.
+    var isPicked: Bool? = nil
+    var onToggle: ((PracticeItem) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if let onToggle {
+            Button { onToggle(item) } label: { content }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isPicked == true ? .isSelected : [])
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let score = Mastery.score(stats)
         let tier = score.map(Mastery.tier(for:))
         let shape = RoundedRectangle(cornerRadius: 4)
@@ -194,6 +282,22 @@ private struct HeatmapCell: View {
             } else {
                 // Never practised: no fill, dashed outline, so "no data" can't be mistaken for "low".
                 shape.strokeBorder(.separator, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            }
+        }
+        // Unpicked notes recede; picked ones get an outline and a check, which read on every tier's fill.
+        .opacity(isPicked == false ? 0.35 : 1)
+        .overlay {
+            if isPicked == true { shape.strokeBorder(.primary, lineWidth: 2) }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isPicked == true {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 13))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Color.accentColor)
+                    .background(Circle().fill(Color(nsColor: .textBackgroundColor)).padding(1))
+                    .offset(x: 5, y: -5)
+                    .accessibilityHidden(true)
             }
         }
         .contentShape(shape)

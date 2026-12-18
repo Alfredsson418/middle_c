@@ -19,7 +19,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Area | Status |
 |---|---|
 | Piano (free play, note/interval/chord naming) | Done |
-| Note Identification (quiz, adaptive selection, stats heatmap) | Done |
+| Note Identification (quiz, adaptive selection, stats heatmap, note sets) | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 What's specific to Note Identification today, so the first new mode has to generalise it:
@@ -38,7 +38,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 
 | Step | Feature | What it trains | Size |
 |---|---|---|---|
-| 1.1 | **Note sets** in Note Identification: landmark notes (C2, F3, middle C, G4, C5…), lines only, spaces only, a custom pick from the heatmap | Anchors to read from | S |
+| 1.1 | ✓ **Note sets** in Note Identification: landmark notes (C2, C3, F3, middle C, G4, C5, C6), lines only, spaces only, a custom pick from the heatmap | Anchors to read from | S |
 | 1.2 | **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
 | 1.3 | **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
 | 1.4 | **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |

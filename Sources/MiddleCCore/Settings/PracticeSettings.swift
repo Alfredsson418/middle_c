@@ -29,6 +29,9 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var bassRange: RangeSetting = .default(for: .bass)
     public var includeAccidentals = false
     public var includeRareSpellings = false
+    public var noteSet: NoteSet = .all
+    /// Picked in the Statistics heatmap; used when `noteSet` is `.custom`. Kept when switching away.
+    public var customNotes: Set<PracticeItem> = []
     public var acceptAnyOctave = false
     public var octaveNaming: OctaveNaming = .scientific
     /// Seconds before the next note. Wrong answers get longer, to take in the correct note.
@@ -64,8 +67,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         rangeSetting(for: clef).resolved(for: clef)
     }
 
-    /// Every item that can be asked, across the selected clefs.
-    public func candidates() -> [PracticeItem] {
+    /// Every item in range across the selected clefs, ignoring the note set.
+    public func rangeCandidates() -> [PracticeItem] {
         clefSetting.clefs.flatMap { clef in
             range(for: clef)
                 .pitches(includeAccidentals: includeAccidentals, includeRareSpellings: includeRareSpellings)
@@ -73,10 +76,39 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         }
     }
 
+    /// The items the note set selects, which can be empty (a custom pick with nothing on this staff).
+    public func noteSetCandidates() -> [PracticeItem] {
+        switch noteSet {
+        case .all:
+            return rangeCandidates()
+        case .landmarks:
+            return clefSetting.clefs.flatMap { clef in
+                NoteSet.landmarks(for: clef).map { PracticeItem(pitch: $0, clef: clef) }
+            }
+        case .lines:
+            return rangeCandidates().filter { $0.clef.isOnLine($0.pitch) }
+        case .spaces:
+            return rangeCandidates().filter { !$0.clef.isOnLine($0.pitch) }
+        case .custom:
+            let clefs = Set(clefSetting.clefs)
+            return customNotes.filter { clefs.contains($0.clef) }
+                .sorted { ($0.clef.rawValue, $0.pitch) < ($1.clef.rawValue, $1.pitch) }
+        }
+    }
+
+    /// True when the note set selects nothing for the current staff, so practice falls back to all notes.
+    public var noteSetIsEmpty: Bool { noteSetCandidates().isEmpty }
+
+    /// Every item that can be asked: the note set, or every note in range if the set is empty.
+    public func candidates() -> [PracticeItem] {
+        let selected = noteSetCandidates()
+        return selected.isEmpty ? rangeCandidates() : selected
+    }
+
     // MARK: Codable with defaults
 
     private enum CodingKeys: String, CodingKey {
-        case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, acceptAnyOctave
+        case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
     }
@@ -89,6 +121,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         bassRange = try c.decodeIfPresent(RangeSetting.self, forKey: .bassRange) ?? d.bassRange
         includeAccidentals = try c.decodeIfPresent(Bool.self, forKey: .includeAccidentals) ?? d.includeAccidentals
         includeRareSpellings = try c.decodeIfPresent(Bool.self, forKey: .includeRareSpellings) ?? d.includeRareSpellings
+        noteSet = (try? c.decodeIfPresent(NoteSet.self, forKey: .noteSet)) ?? d.noteSet
+        customNotes = try c.decodeIfPresent(Set<PracticeItem>.self, forKey: .customNotes) ?? d.customNotes
         acceptAnyOctave = try c.decodeIfPresent(Bool.self, forKey: .acceptAnyOctave) ?? d.acceptAnyOctave
         octaveNaming = try c.decodeIfPresent(OctaveNaming.self, forKey: .octaveNaming) ?? d.octaveNaming
         delayAfterCorrect = try c.decodeIfPresent(Double.self, forKey: .delayAfterCorrect) ?? d.delayAfterCorrect

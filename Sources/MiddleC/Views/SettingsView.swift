@@ -27,13 +27,22 @@ private struct PracticeSettingsForm: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
-            Section("Notes") {
+            Section {
                 Picker("Staff", selection: $settings.value.clefSetting) {
                     ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
                 }
+                Picker("Practise", selection: $settings.value.noteSet) {
+                    ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                }
                 Toggle("Include sharps and flats", isOn: $settings.value.includeAccidentals)
+                    .disabled(settings.value.noteSet == .landmarks || settings.value.noteSet == .custom)
                 Toggle("Include E♯, B♯, F♭ and C♭", isOn: $settings.value.includeRareSpellings)
-                    .disabled(!settings.value.includeAccidentals)
+                    .disabled(!settings.value.includeAccidentals || settings.value.noteSet == .landmarks
+                              || settings.value.noteSet == .custom)
+            } header: {
+                Text("Notes")
+            } footer: {
+                Text(NoteSetDescription.text(for: settings.value))
             }
 
             ForEach(settings.value.clefSetting.clefs, id: \.self) { clef in
@@ -49,6 +58,32 @@ private struct PracticeSettingsForm: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// What the chosen note set means for the current settings, shared by Settings and the Practice screen.
+enum NoteSetDescription {
+    static func text(for settings: PracticeSettings) -> String {
+        let naming = settings.octaveNaming
+        switch settings.noteSet {
+        case .all:
+            return "Every note in the range below."
+        case .landmarks:
+            let names = settings.clefSetting.clefs.map { clef in
+                "\(clef.title): " + NoteSet.landmarks(for: clef).map { $0.name(naming) }.joined(separator: ", ")
+            }
+            return "Anchor notes to read the others from. \(names.joined(separator: "; ")). The range and accidentals don't apply."
+        case .lines:
+            return "Notes on staff lines and ledger lines, within the range below."
+        case .spaces:
+            return "Notes in spaces, within the range below."
+        case .custom:
+            if settings.noteSetIsEmpty {
+                return "No notes picked for this staff, so all notes in range are practised. Pick notes in Statistics with Choose Notes."
+            }
+            let count = settings.noteSetCandidates().count
+            return "\(count) \(count == 1 ? "note" : "notes") picked in Statistics with Choose Notes. The range and accidentals don't apply."
+        }
     }
 }
 
