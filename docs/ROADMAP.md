@@ -29,13 +29,14 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
-key carries its mode's prefix, and the sidebar comes from a mode registry. What's still single-note is the drawing:
+key carries its mode's prefix, and the sidebar comes from a mode registry. G2 is done too: `StaffView` draws chords
+and left-to-right sequences. What's left is below:
 
 
 | Piece | Today | Limitation |
 |---|---|---|
 | `PracticeItem` | spelled pitch + clef | one note only |
-| `StaffView` | one note, no key signature | no chords, scales or phrases |
+| `StaffView` | chords and sequences, no key signature | no rhythm, no signature (G3) |
 | `HeatmapGrid` | built from `PracticeItem`s | each mode lays out its own grid (`HeatmapCell` is shared) |
 
 ## Plan
@@ -50,7 +51,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.4 | ✓ **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
 | 1.5 | ✓ **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
 | 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
-| 2.1 | **Groundwork G1 + G2** (below); G1 ✓ | n/a | M + M |
+| 2.1 | ✓ **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
@@ -124,12 +125,15 @@ Identification: whole and half steps, the major scale pattern; and so on).
 - **Sidebar sections come from `PracticeMode.all`** (`Views/ContentView.swift`). Settings tabs stay hand-written
   in `SettingsView`: each mode's form is different enough that a registry wouldn't save anything.
 
-### G2: Multi-note notation
+### G2: Multi-note notation ✓
 
-- Several noteheads on one stem; seconds on opposite sides; stem direction from the note furthest from the
-  middle line. Accidentals stacked in columns without collisions.
-- Notes laid out left to right with a position cursor. Still no rhythm: every note is a quarter note.
-- Snapshot cases for each, light and dark (`make snapshot`).
+- `ChordLayout` in Core (tested): stem direction from the note furthest from the middle line (ties down);
+  seconds on the other side of the stem, alternating in clusters; accidentals in columns from the top, sharing
+  a column only a 7th or more apart; ledger lines for every head.
+- `StaffView(kind:events:cursor:)` lays `StaffEvent`s out left to right by their real width (accidentals,
+  flipped heads), growing the staff when needed; per-note colours and a tinted cursor. Still no rhythm: every
+  note is a quarter note.
+- Snapshot sheet `chords` (`make snapshot`), light and dark.
 
 ### G3: Key signatures
 

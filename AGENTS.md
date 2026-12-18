@@ -64,7 +64,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
-  the sheet; add cases there for new notation). Clefs and accidentals are glyph outlines from Apple Symbols
+  the sheet; add cases there for new notation; `chords` covers multi-note layout). Multi-note layout (stems, seconds, accidental columns) is
+  `ChordLayout` in Core; `NotationDrawing.drawChord` only turns it into points. Clefs and accidentals are glyph outlines from Apple Symbols
   (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.
 - **Sound** (`Sources/MiddleC/Sound/`): one `NoteSink` interface; `AudioEngineSink` (AVAudioEngine with the GM
   piano from gs_instruments.dls, or an Audio Unit instrument loaded in-process so plugin editors work; plugin

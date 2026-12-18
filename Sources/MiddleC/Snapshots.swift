@@ -9,7 +9,8 @@ enum Snapshots {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
-                                           ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet))]
+                                           ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
+                                           ("chords", AnyView(chordSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -167,6 +168,54 @@ enum Snapshots {
     }
 
     private static func p(_ text: String) -> SpelledPitch { SpelledPitch(text)! }
+
+    private static func chord(_ clef: Clef, _ names: String..., colors: [Color] = []) -> StaffEvent {
+        StaffEvent(clef: clef, notes: names.enumerated().map { i, name in
+            StaffNote(pitch: p(name), color: colors.indices.contains(i) ? colors[i] : .primary)
+        })
+    }
+
+    /// Multi-note notation (G2): chords on one stem, seconds, stacked accidentals, ledger lines, sequences
+    /// with a cursor, per-note colours.
+    private static var chordSheet: some View {
+        let cases: [(String, StaffKind, [StaffEvent], Int?)] = [
+            ("Triads: C E G (up), G B D (down), F A C, A C E (bass)", .single(.treble),
+             [chord(.treble, "C4", "E4", "G4"), chord(.treble, "G4", "B4", "D5"), chord(.treble, "F4", "A4", "C5"),
+              chord(.treble, "A4", "C5", "E5")], nil),
+            ("Seconds: F G (up), C D (down), C D E cluster, G A B C", .single(.treble),
+             [chord(.treble, "F4", "G4"), chord(.treble, "C5", "D5"), chord(.treble, "C4", "D4", "E4"),
+              chord(.treble, "G4", "A4", "B4", "C5")], nil),
+            ("Accidentals: E♭ G♭ B♭, F♯ A♯ C♯, D F♯ A, B♭ D♭ F (bass)", .single(.bass),
+             [chord(.bass, "Eb3", "Gb3", "Bb3"), chord(.bass, "F#2", "A#2", "C#3"), chord(.bass, "D3", "F#3", "A3"),
+              chord(.bass, "Bb2", "Db3", "F3")], nil),
+            ("Second with sharps (stem down), wide sharps share a column, ledger chords", .single(.treble),
+             [chord(.treble, "F#5", "G#5"), chord(.treble, "C#4", "C#5"), chord(.treble, "A3", "C4", "E4"),
+              chord(.treble, "G5", "B5", "D6")], nil),
+            ("Sequence: C major scale up, cursor on the 4th note", .single(.treble),
+             ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"].map { chord(.treble, $0) }, 3),
+            ("Chord feedback: right notes green, a wrong one red", .single(.bass),
+             [chord(.bass, "C3", "E3", "G3", colors: [.green, .red, .green]),
+              chord(.bass, "G2", "B2", "D3", "F3", colors: [.green, .green, .green, .green])], 1),
+        ]
+        return VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(cases.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cases[i].0).font(.caption).foregroundStyle(.secondary)
+                        StaffView(kind: cases[i].1, events: cases[i].2, cursor: cases[i].3).frame(height: 150)
+                            .background(.quaternary.opacity(0.3))
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Grand staff: bass C3 G3, then treble E4 G4 C5, then a one-note phrase across both")
+                    .font(.caption).foregroundStyle(.secondary)
+                StaffView(kind: .grand, events: [chord(.bass, "C3", "G3"), chord(.treble, "E4", "G4", "C5"),
+                                                 chord(.bass, "B2"), chord(.treble, "D5")], cursor: 2)
+                    .frame(height: 260).background(.quaternary.opacity(0.3))
+            }
+        }
+    }
 
     private static var sheet: some View {
         let cases: [(String, StaffKind, PracticeItem)] = [
