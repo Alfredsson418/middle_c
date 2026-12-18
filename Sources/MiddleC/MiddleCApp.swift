@@ -97,6 +97,13 @@ enum LaunchOptions {
     /// `make run ARGS=--debug`, or `MIDDLEC_DEBUG=1`.
     static let isDebug = CommandLine.arguments.contains("--debug")
         || ProcessInfo.processInfo.environment["MIDDLEC_DEBUG"] == "1"
+
+    /// `--open noteID.practice`: the sidebar page to show at launch (for screenshots); a `SidebarItem` raw value.
+    static let openPage: String? = {
+        let args = CommandLine.arguments
+        guard let flag = args.firstIndex(of: "--open"), args.indices.contains(flag + 1) else { return nil }
+        return args[flag + 1]
+    }()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {

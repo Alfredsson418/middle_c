@@ -121,6 +121,9 @@ struct ContentView: View {
         } detail: {
             detail
         }
+        .onAppear {
+            if let page = LaunchOptions.openPage.flatMap(SidebarItem.init(rawValue:)) { selection = page }
+        }
     }
 
     @ViewBuilder private var detail: some View {
