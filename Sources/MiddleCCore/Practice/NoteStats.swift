@@ -38,13 +38,35 @@ public struct NoteStats: Codable, Sendable, Equatable {
 }
 
 /// All stats, keyed by `PracticeItem.id`. This is the file format, so it carries a version for migrations.
+///
+/// Decoding defaults missing keys, so a file from before a field existed still loads (a decode failure would
+/// move the file aside as corrupt).
 public struct StatsBook: Codable, Sendable, Equatable {
     public static let currentVersion = 1
 
     public var version = StatsBook.currentVersion
     public var entries: [String: NoteStats] = [:]
+    /// Best timed sprint per configuration (`PracticeSettings.sprintKey`).
+    public var sprintBests: [String: SprintResult] = [:]
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? Self.currentVersion
+        entries = try c.decodeIfPresent([String: NoteStats].self, forKey: .entries) ?? [:]
+        sprintBests = try c.decodeIfPresent([String: SprintResult].self, forKey: .sprintBests) ?? [:]
+    }
+
+    /// Stores the result if it's a new best. Returns the previous best, for "new best" feedback.
+    @discardableResult
+    public mutating func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
+        let previous = sprintBests[key]
+        if result.beats(previous) { sprintBests[key] = result }
+        return previous
+    }
 
     public subscript(item: PracticeItem) -> NoteStats? {
         entries[item.id]

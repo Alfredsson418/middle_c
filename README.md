@@ -5,7 +5,7 @@ A native macOS app for piano practice.
 - **Note Identification**: a note appears on the staff and you answer by playing it on a MIDI keyboard, on the
   Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano. Adapts to your weak notes;
   statistics show a mastery heatmap per clef. Practise all notes, landmark notes, lines or spaces only, or
-  your own pick of notes chosen in the heatmap.
+  your own pick of notes chosen in the heatmap. A 60-second timed sprint (⌘T) keeps your best score per setup.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings).
 

@@ -8,7 +8,7 @@ enum Snapshots {
     static func render(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
-                                           ("harmony", AnyView(harmonySheet))]
+                                           ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -28,6 +28,25 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Sprint bar mid-run, the countdown, and result sheets (new best, and not).
+    private static var sprintSheet: some View {
+        let running = Sprint(key: "k", startsAt: .now - .seconds(52))
+        let counting = Sprint(key: "k", startsAt: .now + .seconds(2.5))
+        let date = Date()
+        let best = QuizController.SprintOutcome(result: SprintResult(correct: 27, wrong: 2, date: date),
+                                                previousBest: SprintResult(correct: 24, wrong: 1, date: date))
+        let notBest = QuizController.SprintOutcome(result: SprintResult(correct: 19, wrong: 4, date: date),
+                                                   previousBest: SprintResult(correct: 27, wrong: 2, date: date))
+        return VStack(spacing: 24) {
+            SprintBar(sprint: running, best: SprintResult(correct: 27, wrong: 2, date: date))
+            SprintCountdown(sprint: counting).frame(height: 140)
+            HStack(alignment: .top, spacing: 24) {
+                SprintResultSheet(outcome: best) {}.background(.background, in: .rect(cornerRadius: 12))
+                SprintResultSheet(outcome: notBest) {}.background(.background, in: .rect(cornerRadius: 12))
+            }
         }
     }
 

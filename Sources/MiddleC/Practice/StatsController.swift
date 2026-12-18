@@ -42,6 +42,13 @@ final class StatsController {
         save()
     }
 
+    /// Returns the previous best for this configuration.
+    func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
+        let previous = book.recordSprint(result, key: key)
+        save()
+        return previous
+    }
+
     func resetAll() {
         book = StatsBook()
         save()

@@ -23,10 +23,18 @@ struct PracticeView: View {
     var body: some View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
+            if let sprint = quiz.sprint {
+                SprintBar(sprint: sprint, best: quiz.sprintBest)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+            }
             StaffView(kind: staffKind, note: quiz.session.currentItem, noteColor: noteColor)
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(.easeOut(duration: 0.15), value: quiz.lastAttempt != nil)
+                .overlay {
+                    if let sprint = quiz.sprint { SprintCountdown(sprint: sprint) }
+                }
 
             FeedbackRow(attempt: quiz.lastAttempt, naming: settings.value.octaveNaming,
                         acceptAnyOctave: settings.value.acceptAnyOctave,
@@ -82,8 +90,26 @@ struct PracticeView: View {
                     .help("Skip to the next note (Return)")
             }
             ToolbarItem {
+                if quiz.sprint == nil {
+                    Button("Sprint", systemImage: "stopwatch") { quiz.startSprint() }
+                        .keyboardShortcut("t", modifiers: .command)
+                        .help("Timed sprint: as many notes as you can in 60 seconds (⌘T)")
+                } else {
+                    Button("Stop Sprint", systemImage: "stop.circle") { quiz.stopSprint() }
+                        .keyboardShortcut(.escape, modifiers: [])
+                        .help("Stop the sprint without recording it (Esc)")
+                }
+            }
+            ToolbarItem {
                 Button("New Session", systemImage: "arrow.counterclockwise") { quiz.resetSession() }
                     .help("Reset session score")
+                    .disabled(quiz.sprint != nil)
+            }
+        }
+        .sheet(isPresented: Binding(get: { quiz.sprintOutcome != nil },
+                                    set: { if !$0 { quiz.dismissSprintOutcome() } })) {
+            if let outcome = quiz.sprintOutcome {
+                SprintResultSheet(outcome: outcome) { quiz.startSprint() }
             }
         }
         .onAppear { quiz.activate() }
@@ -104,6 +130,110 @@ struct PracticeView: View {
     private func debugAnswer(_ fake: FakeInputSource, correct: Bool) {
         guard let target = quiz.session.currentItem?.pitch.midiNumber else { return }
         fake.tap(UInt8(clamping: correct ? target : target + 1))
+    }
+}
+
+/// Time left, score so far, and the best to beat.
+struct SprintBar: View {
+    let sprint: Sprint
+    let best: SprintResult?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            let remaining = sprint.remaining(at: .now)
+            HStack(spacing: 16) {
+                Text(remaining, format: .time(pattern: .minuteSecond))
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(remaining < .seconds(10) && sprint.hasStarted(at: .now) ? Color.orange : .primary)
+                ProgressView(value: remaining / sprint.duration)
+                    .progressViewStyle(.linear)
+                Label("\(sprint.correct)", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .monospacedDigit()
+                    .help("Correct")
+                Label("\(sprint.wrong)", systemImage: "xmark.circle.fill")
+                    .foregroundStyle(.red)
+                    .monospacedDigit()
+                    .help("Wrong")
+                Text(best.map { "Best \($0.correct)" } ?? "No best yet")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.title3)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// "3, 2, 1" over the empty staff before the first note.
+struct SprintCountdown: View {
+    let sprint: Sprint
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            let now = ContinuousClock.now
+            if !sprint.hasStarted(at: now) {
+                let seconds = Int(now.duration(to: sprint.startsAt) / .seconds(1)) + 1
+                VStack(spacing: 4) {
+                    Text("\(seconds)")
+                        .font(.system(size: 72, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
+                    Text("Get ready").font(.title3).foregroundStyle(.secondary)
+                }
+                .animation(.default, value: seconds)
+            }
+        }
+    }
+}
+
+struct SprintResultSheet: View {
+    let outcome: QuizController.SprintOutcome
+    let onAgain: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let result = outcome.result
+        VStack(spacing: 16) {
+            Image(systemName: outcome.isNewBest ? "trophy.fill" : "stopwatch")
+                .font(.system(size: 40))
+                .foregroundStyle(outcome.isNewBest ? Color.yellow : .secondary)
+            Text(outcome.isNewBest ? "New Best!" : "Time's Up")
+                .font(.title2.weight(.semibold))
+            VStack(spacing: 2) {
+                Text("\(result.correct)")
+                    .font(.system(size: 56, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                Text(result.correct == 1 ? "note correct" : "notes correct").foregroundStyle(.secondary)
+            }
+            Text(details).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack {
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Again") {
+                    dismiss()
+                    onAgain()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .controlSize(.large)
+        }
+        .padding(28)
+        .frame(minWidth: 300)
+    }
+
+    private var details: String {
+        let result = outcome.result
+        var parts: [String] = []
+        parts.append(result.wrong == 0 ? "No mistakes" : "\(result.wrong) wrong")
+        if let accuracy = result.accuracy {
+            parts.append("\(accuracy.formatted(.percent.precision(.fractionLength(0)))) accuracy")
+        }
+        var text = parts.joined(separator: " · ")
+        if let previous = outcome.previousBest {
+            text += outcome.isNewBest ? "\nPrevious best: \(previous.correct)" : "\nBest: \(previous.correct)"
+        }
+        return text
     }
 }
 

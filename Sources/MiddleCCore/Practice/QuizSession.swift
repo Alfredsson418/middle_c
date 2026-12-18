@@ -56,6 +56,11 @@ public struct QuizSession: Sendable {
         return attempt
     }
 
+    /// Clears the staff without touching the session's attempts (sprint countdown and results).
+    public mutating func clear() {
+        phase = .idle
+    }
+
     /// Starts a fresh session: clears attempts and goes back to idle.
     public mutating func reset() {
         attempts.removeAll()

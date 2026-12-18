@@ -10,12 +10,23 @@ import SwiftUI
 @Observable
 final class QuizController {
     private(set) var session = QuizSession()
+    /// The running sprint, from its countdown until it ends or is stopped.
+    private(set) var sprint: Sprint?
+    /// A finished sprint, shown until dismissed. Input is ignored meanwhile.
+    private(set) var sprintOutcome: SprintOutcome?
+
+    struct SprintOutcome: Equatable {
+        let result: SprintResult
+        let previousBest: SprintResult?
+        var isNewBest: Bool { result.beats(previousBest) }
+    }
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
     @ObservationIgnored private let sound: SoundController
     @ObservationIgnored private let selector = WeightedSelector()
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
+    @ObservationIgnored private var sprintTask: Task<Void, Never>?
     @ObservationIgnored private var rng = SystemRandomNumberGenerator()
     @ObservationIgnored private var isActive = false
 
@@ -33,12 +44,13 @@ final class QuizController {
     func activate() {
         isActive = true
         // Coming back to Practice: show a fresh note rather than a stale reveal.
-        if session.currentItem == nil || lastAttempt != nil { next() }
+        if sprintOutcome == nil, session.currentItem == nil || lastAttempt != nil { next() }
     }
 
     func deactivate() {
         isActive = false
         advanceTask?.cancel()
+        stopSprint()
     }
 
     func skip() { next() }
@@ -48,22 +60,81 @@ final class QuizController {
         next()
     }
 
-    /// When settings change, replace the current note if it's no longer in range.
+    /// When settings change, replace the current note if it's no longer in range. A running sprint stops:
+    /// its best is kept per configuration, so it can't switch halfway.
     func settingsChanged() {
         guard isActive else { return }
+        if let sprint, sprint.key != settings.value.sprintKey { stopSprint() }
         if let item = session.currentItem, !settings.value.candidates().contains(item) { next() }
     }
 
+    // MARK: Sprint
+
+    /// Countdown, then the sprint's first note; the end is scheduled on the same clock.
+    func startSprint() {
+        stopSprint()
+        sprintOutcome = nil
+        advanceTask?.cancel()
+        let sprint = Sprint(key: settings.value.sprintKey, startsAt: .now + Sprint.countdown)
+        self.sprint = sprint
+        session.clear()
+        sprintTask = Task { [weak self] in
+            try? await Task.sleep(until: sprint.startsAt, clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.next()
+            try? await Task.sleep(until: sprint.endsAt, clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.finishSprint()
+        }
+    }
+
+    /// Stops without recording a result.
+    func stopSprint() {
+        sprintTask?.cancel()
+        sprintTask = nil
+        guard sprint != nil else { return }
+        sprint = nil
+        if isActive, session.currentItem == nil { next() }
+    }
+
+    func dismissSprintOutcome() {
+        sprintOutcome = nil
+        if isActive { next() }
+    }
+
+    private func finishSprint() {
+        guard let sprint else { return }
+        self.sprint = nil
+        sprintTask = nil
+        advanceTask?.cancel()
+        session.clear()
+        let result = sprint.result(at: .now)
+        let previous = stats.recordSprint(result, key: sprint.key)
+        sprintOutcome = SprintOutcome(result: result, previousBest: previous)
+        AccessibilityNotification.Announcement("Time's up: \(result.correct) correct").post()
+    }
+
+    /// The best sprint for the current settings.
+    var sprintBest: SprintResult? { stats.book.sprintBests[settings.value.sprintKey] }
+
+    // MARK: Answers
+
     private func handle(_ event: NoteEvent) {
-        guard isActive,
+        guard isActive, sprintOutcome == nil,
               let attempt = session.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) else { return }
         stats.record(attempt)
         sound.playTargetIfNeeded(after: attempt)
         announce(attempt)
-        let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
+        let delay: Duration
+        if sprint != nil {
+            sprint?.record(attempt)
+            delay = attempt.isCorrect ? Sprint.delayAfterCorrect : Sprint.delayAfterWrong
+        } else {
+            delay = .seconds(attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong)
+        }
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.next()
         }
@@ -71,6 +142,8 @@ final class QuizController {
 
     private func next() {
         advanceTask?.cancel()
+        // During the countdown the staff stays empty.
+        if let sprint, !sprint.hasStarted(at: .now) { return }
         let candidates = settings.value.candidates()
         guard let item = selector.select(from: candidates, stats: stats.book,
                                          excluding: session.currentItem, using: &rng) else { return }
