@@ -103,6 +103,7 @@ final class ModeController<Item: QuizItem> {
 
 typealias GeographyController = ModeController<GeographyItem>
 typealias PlayBackController = ModeController<PlayBackItem>
+typealias IntervalController = ModeController<IntervalItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -138,6 +139,22 @@ extension ModeController where Item == PlayBackItem {
             answered: { attempt in
                 // Hearing the right note after a miss is the lesson, whatever the general playback setting.
                 if !attempt.isCorrect { sound.play(UInt8(attempt.item.pitch.midiNumber), after: .milliseconds(350)) }
+            }
+        ))
+    }
+}
+
+extension ModeController where Item == IntervalItem {
+    static func intervals(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                          input: InputHub) -> IntervalController {
+        IntervalController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.intervals.candidates() },
+            acceptAnyOctave: { _ in false },
+            spokenName: { $0.spokenName($1) },
+            answered: { attempt in
+                let item = attempt.item
+                sound.playTargetIfNeeded(after: attempt, notes: item.notes.map(\.midiNumber),
+                                         gap: item.presentation == .harmonic ? nil : .milliseconds(450))
             }
         ))
     }

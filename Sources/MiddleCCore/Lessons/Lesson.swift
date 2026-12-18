@@ -82,11 +82,14 @@ public struct StaffIllustration: Sendable, Equatable {
         public var accidental: Accidental
         /// Shown under the note, e.g. a letter name.
         public var label: String?
+        /// Drawn on the same stem as the note before it (a stacked interval or chord).
+        public var stacked: Bool
 
-        public init(_ position: Int, _ accidental: Accidental = .natural, label: String? = nil) {
+        public init(_ position: Int, _ accidental: Accidental = .natural, label: String? = nil, stacked: Bool = false) {
             self.position = position
             self.accidental = accidental
             self.label = label
+            self.stacked = stacked
         }
     }
 
@@ -102,6 +105,15 @@ public struct StaffIllustration: Sendable, Equatable {
         self.notes = notes
         self.highlighted = highlighted
         self.positionLabels = positionLabels
+    }
+
+    /// The notes grouped into what's drawn at each x: single notes, or chords of stacked notes.
+    public var columns: [[Note]] {
+        var columns: [[Note]] = []
+        for note in notes {
+            if note.stacked, !columns.isEmpty { columns[columns.count - 1].append(note) } else { columns.append([note]) }
+        }
+        return columns
     }
 
     /// Positions anything in the illustration uses.

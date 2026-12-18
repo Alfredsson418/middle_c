@@ -25,7 +25,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
-| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back | Done |
+| Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
+| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -52,7 +53,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.5 | ✓ **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
 | 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
 | 2.1 | ✓ **Groundwork G1 + G2** (below) | n/a | M + M |
-| 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
+| 2.2 | ✓ **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
@@ -64,7 +65,9 @@ musictheory.net's ear trainers cover intervals and chords.
 
 **Interval Reading** comes right after G2 because it costs little once several notes can be drawn, and it
 trains the shapes that Chord Identification and sight-reading rely on. Stats are keyed by interval and
-direction (`intervals:M3-up`).
+direction (`intervals:M3-up`, `-down`, `-stacked`). Answers are the written keys in the written octave (another octave
+would be a different shape; matching note names alone would accept an inversion). Only m/M/P qualities plus the
+tritone are asked: other augmented and diminished intervals are spellings, not new shapes.
 
 **Scale Identification.** Answer one octave up from the tonic (default) or every tone in any order. Right notes
 show their *spelled* name (E♭ F G A♭ B♭ C D); a wrong note flashes red and you carry on. Start with major
@@ -106,8 +109,9 @@ our own.
 | Note Identification | The staff · Treble clef · Bass clef · Ledger lines · Grand staff and landmarks · Sharps and flats |
 | Keyboard Geography | Groups of black keys · Finding C and F · Sharps and flats on the keys · Octaves and octave numbers |
 | Play It Back | High and low · Steps up from C |
+| Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
 
-Each new mode adds its lessons when it's built (Interval Reading: what an interval is, counting steps; Scale
+Each new mode adds its lessons when it's built (Scale
 Identification: whole and half steps, the major scale pattern; and so on).
 
 ### G1: Generic exercise engine ✓

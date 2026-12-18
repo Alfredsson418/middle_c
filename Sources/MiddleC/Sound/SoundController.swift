@@ -83,6 +83,17 @@ final class SoundController {
         play(note, after: .milliseconds(attempt.isCorrect ? 0 : 350))
     }
 
+    /// Like `playTargetIfNeeded`, for answers of several notes: plays them together, or one after another
+    /// (`gap` apart) for a melodic answer.
+    func playTargetIfNeeded<Item>(after attempt: Quiz<Item>.Attempt, notes: [Int], gap: Duration?) {
+        guard PlaybackPolicy.shouldPlayTarget(after: attempt, settings: settings.value) else { return }
+        let start = Duration.milliseconds(attempt.isCorrect ? 0 : 350)
+        for (index, note) in notes.enumerated() {
+            guard let midi = UInt8(exactly: note), midi < 128 else { continue }
+            play(midi, after: start + (gap ?? .zero) * index)
+        }
+    }
+
     func playTestNote() {
         play(60, after: .zero)
     }

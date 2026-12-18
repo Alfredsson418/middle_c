@@ -43,6 +43,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var geography = GeographySettings()
     /// Play It Back's own settings.
     public var playBack = PlayBackSettings()
+    /// Interval Reading's own settings.
+    public var intervals = IntervalSettings()
 
     // Sound
     public var soundOutput: SoundOutputKind = .builtInPiano
@@ -114,7 +116,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
-        case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack
+        case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
     }
 
@@ -135,6 +137,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         musicalTypingEnabled = try c.decodeIfPresent(Bool.self, forKey: .musicalTypingEnabled) ?? d.musicalTypingEnabled
         geography = try c.decodeIfPresent(GeographySettings.self, forKey: .geography) ?? d.geography
         playBack = try c.decodeIfPresent(PlayBackSettings.self, forKey: .playBack) ?? d.playBack
+        intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         soundOutput = try c.decodeIfPresent(SoundOutputKind.self, forKey: .soundOutput) ?? d.soundOutput
         audioUnit = try c.decodeIfPresent(AudioUnitID.self, forKey: .audioUnit)
         midiOutputTarget = try c.decodeIfPresent(MIDIOutputTarget.self, forKey: .midiOutputTarget) ?? d.midiOutputTarget

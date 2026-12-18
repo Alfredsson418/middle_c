@@ -23,4 +23,10 @@ public final class FakeInputSource: NoteInputSource {
         send(NoteEvent(kind: .on, midiNote: note, velocity: velocity, source: .debug))
         send(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .debug))
     }
+
+    /// Several notes pressed together, then released together.
+    public func chord(_ notes: [UInt8], velocity: UInt8 = 100) {
+        for note in notes { send(NoteEvent(kind: .on, midiNote: note, velocity: velocity, source: .debug)) }
+        for note in notes { send(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .debug)) }
+    }
 }

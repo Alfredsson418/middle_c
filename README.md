@@ -14,6 +14,9 @@ A native macOS app for piano practice.
   statistics.
 - **Play It Back**: a C plays, then a note; find the note on the keyboard by ear. Replay with Space. White
   keys in one octave to start; black keys, more octaves and exact-octave answers in Settings.
+- **Interval Reading**: two notes on the staff, stacked (play them together) or one after the other (play
+  them in order); the interval is named after you answer. 2nds to 5ths, naturals, treble clef to start;
+  6ths to octaves, sharps and flats, bass or grand staff in Settings. Statistics per interval and direction.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings).
 

@@ -15,6 +15,9 @@ struct SettingsView: View {
             Tab("Play It Back", systemImage: "ear") {
                 PlayBackSettingsForm()
             }
+            Tab("Interval Reading", systemImage: "arrow.up.and.down") {
+                IntervalSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
@@ -22,7 +25,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 560)
+        .frame(width: 640)
         .frame(minHeight: 420)
     }
 }
@@ -140,6 +143,72 @@ private struct GeographySettingsForm: View {
     /// "C2–B2" for octave 2, in the chosen naming.
     private static func octaveName(_ octave: Int, _ naming: OctaveNaming) -> String {
         "\(SpelledPitch(.c, octave: octave).name(naming))–\(SpelledPitch(.b, octave: octave).name(naming))"
+    }
+}
+
+private struct IntervalSettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Form {
+            Section {
+                ForEach(Array(IntervalSettings.numberChoices), id: \.self) { number in
+                    Toggle(SpelledInterval.numberName(number).capitalizedFirst, isOn: numberBinding(number))
+                }
+            } header: {
+                Text("Intervals")
+            } footer: {
+                Text("Start with 2nds to 5ths. Odd numbers (3rd, 5th, 7th) go line to line or space to space; even numbers go from a line to a space.")
+            }
+
+            Section {
+                ForEach(IntervalPresentation.allCases, id: \.self) { presentation in
+                    Toggle(presentation.title, isOn: presentationBinding(presentation))
+                }
+            } header: {
+                Text("Written")
+            } footer: {
+                Text("Stacked intervals are played together; upward and downward ones one note after the other.")
+            }
+
+            Section {
+                Picker("Staff", selection: $settings.value.intervals.clef) {
+                    ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+                }
+                Toggle("Include sharps and flats", isOn: $settings.value.intervals.includeAccidentals)
+            } header: {
+                Text("Notes")
+            } footer: {
+                Text("Notes stay on the staff or one ledger line away. You play the written keys, in the written octave.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// At least one interval and one way of writing stay on.
+    private func numberBinding(_ number: Int) -> Binding<Bool> {
+        Binding {
+            settings.value.intervals.numbers.contains(number)
+        } set: { on in
+            if on {
+                settings.value.intervals.numbers.insert(number)
+            } else if settings.value.intervals.numbers.count > 1 {
+                settings.value.intervals.numbers.remove(number)
+            }
+        }
+    }
+
+    private func presentationBinding(_ presentation: IntervalPresentation) -> Binding<Bool> {
+        Binding {
+            settings.value.intervals.presentations.contains(presentation)
+        } set: { on in
+            if on {
+                settings.value.intervals.presentations.insert(presentation)
+            } else if settings.value.intervals.presentations.count > 1 {
+                settings.value.intervals.presentations.remove(presentation)
+            }
+        }
     }
 }
 

@@ -10,7 +10,7 @@ enum Snapshots {
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
-                                           ("chords", AnyView(chordSheet))]
+                                           ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -33,9 +33,11 @@ enum Snapshots {
         }
     }
 
-    /// Every staff illustration in Note Identification's lessons (step text abbreviated).
-    private static var lessonSheet: some View {
-        let steps = NoteIdentificationLessons.all.flatMap { lesson in
+    private static var lessonSheet: some View { lessonStaffs(NoteIdentificationLessons.all) }
+
+    /// Every staff illustration in the given lessons (step text abbreviated).
+    private static func lessonStaffs(_ lessons: [Lesson]) -> some View {
+        let steps = lessons.flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in
                 (step.staff ?? step.grandStaff.map { _ in StaffIllustration() }).map { _ in ("\(lesson.title) \(index + 1)", step) }
             }
@@ -168,6 +170,42 @@ enum Snapshots {
     }
 
     private static func p(_ text: String) -> SpelledPitch { SpelledPitch(text)! }
+
+    /// Interval Reading: practice states, the statistics grid, and every lesson illustration.
+    private static var intervalSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 9)
+        var book = StatsBook()
+        var settings = IntervalSettings()
+        settings.numbers = [2, 3, 4, 5, 6]
+        settings.presentations = Set(IntervalPresentation.allCases)
+        for interval in IntervalSettings.allIntervals where interval.number <= 6 {
+            for presentation in IntervalPresentation.allCases where Int.random(in: 0..<4, using: &rng) > 0 {
+                var stats = NoteStats()
+                stats.attempts = Int.random(in: 3...20, using: &rng)
+                stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+                stats.averageResponseTime = Double.random(in: 0.8...6, using: &rng)
+                book.entries[IntervalItem.statsKey(interval, presentation)] = stats
+            }
+        }
+        let states: [(String, [StaffEvent], Int?)] = [
+            ("Stacked 3rd, waiting", [chord(.treble, "E4", "G4")], nil),
+            ("Downward 5th, first note played", [chord(.treble, "D5", colors: [.green]), chord(.treble, "G4")], 1),
+            ("Stacked 2nd, wrong", [chord(.treble, "F4", "G4", colors: [.red, .red])], nil),
+        ]
+        return VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 12) {
+                ForEach(states.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                        StaffView(kind: .single(.treble), events: states[i].1, cursor: states[i].2)
+                            .frame(height: 130).background(.quaternary.opacity(0.3))
+                    }
+                }
+            }
+            IntervalHeatmap(settings: settings, book: book)
+            lessonStaffs(IntervalLessons.all)
+        }
+    }
 
     private static func chord(_ clef: Clef, _ names: String..., colors: [Color] = []) -> StaffEvent {
         StaffEvent(clef: clef, notes: names.enumerated().map { i, name in

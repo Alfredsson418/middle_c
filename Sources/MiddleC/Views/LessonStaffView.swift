@@ -95,11 +95,15 @@ struct LessonStaffView: View {
                          at: CGPoint(x: layout.left - 0.9 * s, y: g.y(forPosition: position)), anchor: .center)
         }
 
-        let xs = layout.noteXs(count: illustration.notes.count)
-        for (note, x) in zip(illustration.notes, xs) {
-            NotationDrawing.drawNote(position: note.position, accidental: note.accidental, geometry: g, x: x,
-                                     color: .primary, in: &context)
-            if let label = note.label {
+        let columns = illustration.columns
+        let xs = layout.noteXs(count: columns.count)
+        for (column, x) in zip(columns, xs) {
+            let chord = ChordLayout(notes: column.map { ($0.position, $0.accidental) })
+            NotationDrawing.drawChord(chord, geometry: g, x: x, color: .primary, noteColor: { _ in .primary },
+                                      in: &context)
+            let labels = column.compactMap(\.label)
+            if !labels.isEmpty {
+                let label = labels.joined(separator: "–")
                 context.draw(Text(label).font(.system(size: 0.9 * s)).foregroundStyle(.secondary),
                              at: CGPoint(x: x, y: g.y(forPosition: -7)), anchor: .center)
             }

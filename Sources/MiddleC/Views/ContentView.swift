@@ -22,6 +22,9 @@ struct PracticeMode: Identifiable {
         PracticeMode(id: "playBack", title: "Play It Back", practiceSymbol: "ear",
                      lessons: PlayBackLessons.all,
                      practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
+        PracticeMode(id: "intervals", title: "Interval Reading", practiceSymbol: "arrow.up.and.down",
+                     lessons: IntervalLessons.all,
+                     practice: { AnyView(IntervalPracticeView()) }, statistics: { AnyView(IntervalStatisticsView()) }),
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
