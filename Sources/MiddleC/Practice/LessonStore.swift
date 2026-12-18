@@ -32,3 +32,15 @@ final class LessonStore {
         if let data = try? JSONEncoder().encode(progress) { defaults.set(data, forKey: Self.key) }
     }
 }
+
+/// Hands note-ons to the lesson on screen, if any. Registered with `InputHub` once; the player sets
+/// `handler` while it's visible.
+@MainActor
+@Observable
+final class LessonInput {
+    @ObservationIgnored var handler: ((NoteEvent) -> Void)?
+
+    init(input: InputHub) {
+        input.addNoteOnHandler { [weak self] event in self?.handler?(event) }
+    }
+}

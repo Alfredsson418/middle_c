@@ -31,6 +31,7 @@ struct MiddleCApp: App {
     @State private var geography: GeographyController
     @State private var playBack: PlayBackController
     @State private var lessons = LessonStore()
+    @State private var lessonInput: LessonInput
     @State private var stats: StatsController
     @State private var sound: SoundController
 
@@ -48,6 +49,7 @@ struct MiddleCApp: App {
         _quiz = State(initialValue: QuizController(settings: settings, stats: stats, sound: sound, input: input))
         _geography = State(initialValue: .geography(settings: settings, stats: stats, sound: sound, input: input))
         _playBack = State(initialValue: .playBack(settings: settings, stats: stats, sound: sound, input: input))
+        _lessonInput = State(initialValue: LessonInput(input: input))
         appDelegate.onTerminate = { sound.saveState() }
     }
 
@@ -60,6 +62,7 @@ struct MiddleCApp: App {
                 .environment(geography)
                 .environment(playBack)
                 .environment(lessons)
+                .environment(lessonInput)
                 .environment(stats)
                 .environment(sound)
                 .task { input.start() }

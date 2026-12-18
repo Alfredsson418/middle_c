@@ -5,6 +5,8 @@ import SwiftUI
 struct LessonsView: View {
     let section: String
     let lessons: [Lesson]
+    /// Opens the section's Practice screen.
+    var onPractise: (() -> Void)?
     @Environment(LessonStore.self) private var store
     @State private var path: [String] = []
 
@@ -17,7 +19,7 @@ struct LessonsView: View {
             }
             .navigationDestination(for: String.self) { id in
                 if let lesson = lessons.first(where: { $0.id == id }) {
-                    LessonPlayerView(lesson: lesson)
+                    LessonPlayerView(lesson: lesson, onPractise: onPractise)
                 }
             }
             .navigationTitle("Lessons")
@@ -57,26 +59,34 @@ private struct LessonRow: View {
     }
 }
 
-/// One lesson, a step at a time: text, the staff, a task if there is one, Back and Next.
+/// One lesson, a step at a time: text, an illustration (staff, grand staff, keyboard), a task if there is
+/// one, Back and Next.
 struct LessonPlayerView: View {
     let lesson: Lesson
+    var onPractise: (() -> Void)?
+
     @Environment(LessonStore.self) private var store
     @Environment(SoundController.self) private var sound
+    @Environment(SettingsStore.self) private var settings
+    @Environment(LessonInput.self) private var lessonInput
     @Environment(\.dismiss) private var dismiss
 
     @State private var index = 0
-    @State private var solved = false
+    @State private var task: LessonTaskState?
     @State private var feedback: Feedback?
+    @State private var wrongKey: Int?
     @State private var loaded = false
 
-    private enum Feedback: Equatable {
+    enum Feedback: Equatable {
         case right
+        case progress(found: Int, of: Int)
         case wrong(String)
     }
 
     private var step: LessonStep { lesson.steps[index] }
     private var isLast: Bool { index == lesson.steps.count - 1 }
-    private var canContinue: Bool { step.task == nil || solved }
+    private var canContinue: Bool { step.task == nil || task?.isSolved == true }
+    private var showsKeyboard: Bool { step.keyboard != nil || step.task?.targets != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -89,107 +99,160 @@ struct LessonPlayerView: View {
             Text(Self.markdown(step.text))
                 .font(.title2)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 620)
-                .frame(minHeight: 110)
+                .frame(maxWidth: 640)
+                .frame(minHeight: 100)
                 .padding(.horizontal, 24)
                 .id(index)
                 .transition(.opacity)
 
-            if let staff = step.staff {
-                LessonStaffView(illustration: staff, mark: mark, onClick: clickHandler)
-                    .frame(maxWidth: 760, maxHeight: 300)
-                    .padding(.horizontal, 24)
-            } else {
-                Spacer()
-            }
+            illustration
+                .frame(maxWidth: 760, maxHeight: .infinity)
+                .padding(.horizontal, 24)
 
-            footer
+            LessonFooter(step: step, feedback: feedback, soundOff: sound.isSilent) { listen() }
                 .frame(height: 44)
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
+
+            if showsKeyboard {
+                LessonKeyboard(step: step, found: task?.found ?? [], wrongKey: wrongKey)
+                    .frame(height: 120)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+            }
 
             Divider()
-            HStack {
-                Button("Back", systemImage: "chevron.left") { go(to: index - 1) }
-                    .keyboardShortcut(.leftArrow, modifiers: [])
-                    .disabled(index == 0)
-                Spacer()
-                Text("\(index + 1) of \(lesson.steps.count)").foregroundStyle(.secondary).monospacedDigit()
-                Spacer()
-                if isLast {
-                    Button("Done") { finish() }
-                        .keyboardShortcut(.defaultAction)
-                } else {
-                    Button { go(to: index + 1) } label: {
-                        Label("Next", systemImage: "chevron.right").labelStyle(.titleAndIcon)
-                    }
-                    .keyboardShortcut(.rightArrow, modifiers: [])
-                    .disabled(!canContinue)
-                    .help(canContinue ? "Next step (→)" : "Complete the task first")
-                }
-            }
-            .controlSize(.large)
-            .padding(16)
+            navigation
         }
         .navigationTitle(lesson.title)
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
+            lessonInput.handler = { event in handle(event) }
             guard !loaded else { return }
             loaded = true
-            index = store.progress.startStep(for: lesson)
+            enter(store.progress.startStep(for: lesson))
         }
+        .onDisappear { lessonInput.handler = nil }
     }
 
     @ViewBuilder
-    private var footer: some View {
-        if let feedback {
-            switch feedback {
-            case .right:
-                Label("Right!", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.title3)
-            case .wrong(let text):
-                Label(text, systemImage: "xmark.circle.fill").foregroundStyle(.red).font(.title3)
-            }
-        } else if step.task != nil {
-            Text("Click on the staff").foregroundStyle(.tertiary).font(.title3)
-        } else if let notes = step.staff?.sound, !notes.isEmpty {
-            Button("Listen", systemImage: "speaker.wave.2") { listen(notes) }
-                .disabled(sound.isSilent)
-                .help(sound.isSilent ? "Sound is off (Settings → Sound)" : "Play these notes")
+    private var illustration: some View {
+        if let staff = step.staff {
+            LessonStaffView(illustration: staff, mark: mark, onClick: clickHandler)
+                .frame(maxHeight: 280)
+        } else if let grand = step.grandStaff {
+            StaffView(kind: .grand, note: grand.note.map { PracticeItem(pitch: $0, clef: grand.clef) })
+                .frame(maxHeight: 320)
+        } else if !showsKeyboard {
+            Image(systemName: "ear")
+                .font(.system(size: 72, weight: .light))
+                .foregroundStyle(.secondary)
+                .frame(maxHeight: .infinity)
+                .accessibilityHidden(true)
+        } else {
+            Spacer(minLength: 0)
         }
     }
 
+    private var navigation: some View {
+        HStack {
+            Button("Back", systemImage: "chevron.left") { enter(index - 1) }
+                .keyboardShortcut(.leftArrow, modifiers: [])
+                .disabled(index == 0)
+            Spacer()
+            Text("\(index + 1) of \(lesson.steps.count)").foregroundStyle(.secondary).monospacedDigit()
+            Spacer()
+            if isLast {
+                if lesson.offersPractice, let onPractise {
+                    Button("Practise This") {
+                        store.complete(lesson)
+                        onPractise()
+                    }
+                }
+                Button("Done") { finish() }
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button { if canContinue { enter(index + 1) } } label: {
+                    Label("Next", systemImage: "chevron.right").labelStyle(.titleAndIcon)
+                }
+                .keyboardShortcut(.rightArrow, modifiers: [])
+                .disabled(!canContinue)
+                .help(canContinue ? "Next step (→)" : "Complete the task first")
+            }
+        }
+        .controlSize(.large)
+        .padding(16)
+    }
+
+    // MARK: Staff clicks
+
     private var clickHandler: ((Int) -> Void)? {
-        guard step.task != nil else { return nil }
+        guard case .clickStaff = step.task else { return nil }
         return { position in click(position) }
     }
 
     private var mark: (position: Int, color: Color)? {
-        guard case .clickStaff(let target) = step.task else { return nil }
-        switch feedback {
-        case .right: return (target, .green)
-        default: return nil
-        }
+        guard case .clickStaff(let target) = step.task, task?.isSolved == true else { return nil }
+        return (target, .green)
     }
 
     private func click(_ position: Int) {
-        guard let task = step.task, !solved else { return }
-        if task.isSolved(byClicking: position) {
-            solved = true
-            feedback = .right
-            AccessibilityNotification.Announcement("Right").post()
+        guard var state = task, !state.isSolved else { return }
+        if state.task.isSolved(byClicking: position) {
+            state.markClickSolved()
+            task = state
+            show(.right)
         } else {
-            let text = "That's the \(StaffPositionName.name(of: position)). Try again."
-            feedback = .wrong(text)
-            AccessibilityNotification.Announcement(text).post()
+            show(.wrong("That's the \(StaffPositionName.name(of: position)). Try again."))
         }
     }
 
-    private func go(to newIndex: Int) {
+    // MARK: Keys
+
+    private func handle(_ event: NoteEvent) {
+        guard var state = task else { return }
+        let note = Int(event.midiNote)
+        let outcome = state.handle(note: note)
+        task = state
+        switch outcome {
+        case .solved:
+            wrongKey = nil
+            show(.right)
+        case .progress:
+            wrongKey = nil
+            show(.progress(found: state.found.count, of: state.task.targets?.count ?? 0))
+        case .wrong:
+            wrongKey = note
+            let name = SpelledPitch(midi: note).name(settings.value.octaveNaming)
+            show(.wrong("That's \(name). Try again."))
+        case .ignored:
+            break
+        }
+    }
+
+    private func show(_ newFeedback: Feedback) {
+        feedback = newFeedback
+        let text = switch newFeedback {
+        case .right: "Right"
+        case .progress(let found, let total): "\(found) of \(total)"
+        case .wrong(let message): message
+        }
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    // MARK: Navigation
+
+    private func enter(_ newIndex: Int) {
         guard lesson.steps.indices.contains(newIndex) else { return }
-        if newIndex > index && !canContinue { return }
         index = newIndex
-        solved = false
+        let newStep = lesson.steps[newIndex]
+        task = newStep.task.map(LessonTaskState.init)
         feedback = nil
+        wrongKey = nil
         store.reached(step: newIndex, of: lesson)
+        // A task with a sound is a listening question: play it straight away.
+        if newStep.task != nil, !newStep.sound.isEmpty {
+            listen(after: .milliseconds(300))
+        }
     }
 
     private func finish() {
@@ -197,14 +260,94 @@ struct LessonPlayerView: View {
         dismiss()
     }
 
-    private func listen(_ notes: [Int]) {
-        for (i, note) in notes.enumerated() {
-            sound.play(UInt8(note), after: .milliseconds(380 * i))
+    private func listen(after delay: Duration = .zero) {
+        for (i, note) in step.sound.enumerated() {
+            sound.play(UInt8(note), after: delay + .milliseconds(420 * i))
         }
     }
 
     /// Lesson text uses **bold** for the terms being introduced.
     static func markdown(_ text: String) -> AttributedString {
         (try? AttributedString(markdown: text)) ?? AttributedString(text)
+    }
+}
+
+/// Task feedback or hint, plus a Listen button for steps with sound.
+private struct LessonFooter: View {
+    let step: LessonStep
+    let feedback: LessonPlayerView.Feedback?
+    let soundOff: Bool
+    let listen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Group {
+                switch feedback {
+                case .right:
+                    Label("Right!", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .progress(let found, let total):
+                    Label("\(found) of \(total)", systemImage: "checkmark.circle").foregroundStyle(.green)
+                case .wrong(let text):
+                    Label(text, systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                case nil:
+                    switch step.task {
+                    case .clickStaff: Text("Click on the staff").foregroundStyle(.tertiary)
+                    case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
+                    case nil: EmptyView()
+                    }
+                }
+            }
+            .font(.title3)
+            if !step.sound.isEmpty {
+                Button("Listen", systemImage: "speaker.wave.2", action: listen)
+                    .keyboardShortcut(.space, modifiers: [])
+                    .disabled(soundOff)
+                    .help(soundOff ? "Sound is off (Settings → Sound)" : "Play the sound (Space)")
+            }
+        }
+    }
+}
+
+/// The piano under a lesson step: highlighted keys and labels from the step, keys found so far in green,
+/// the last wrong key in red. No note names: several lessons are about finding keys without them.
+private struct LessonKeyboard: View {
+    let step: LessonStep
+    let found: Set<Int>
+    let wrongKey: Int?
+    @Environment(InputHub.self) private var input
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        let typing = input.musicalTyping
+        let labels = step.keyboard?.labels ?? [:]
+        PianoKeyboardView(
+            range: PianoLayout.displayRange(covering: ranges + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
+                                            minimumOctaves: 3),
+            heldNotes: input.heldNotes,
+            marks: marks,
+            keyLabels: labels.isEmpty
+                ? (typing.isEnabled ? typing.keyboard.noteLabels : [:])
+                : Dictionary(uniqueKeysWithValues: labels.compactMap { key, text in UInt8(exactly: key).map { ($0, text) } }),
+            naming: settings.value.octaveNaming,
+            noteNames: .none,
+            input: input.onScreen
+        )
+    }
+
+    /// Keys worth showing: what's highlighted or labelled, and the task's keys when there are only a few.
+    private var ranges: [ClosedRange<Int>] {
+        var keys = found.union(step.keyboard?.highlighted ?? [])
+        keys.formUnion(step.keyboard?.labels.keys.map { $0 } ?? [])
+        if let targets = step.task?.targets, targets.count <= 6 { keys.formUnion(targets) }
+        guard let low = keys.min(), let high = keys.max() else { return [48...83] }
+        return [low...high]
+    }
+
+    private var marks: [UInt8: Color] {
+        var marks: [UInt8: Color] = [:]
+        for key in step.keyboard?.highlighted ?? [] { if let k = UInt8(exactly: key) { marks[k] = .accentColor.opacity(0.6) } }
+        for key in found { if let k = UInt8(exactly: key) { marks[k] = .green } }
+        if let wrongKey, let k = UInt8(exactly: wrongKey) { marks[k] = .red }
+        return marks
     }
 }

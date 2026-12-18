@@ -65,9 +65,18 @@ struct PianoKeyboardView: View {
             let textColor: Color = (key.isBlack || isLit) ? .white : .black.opacity(0.75)
 
             if let label = keyLabels[key.midi] {
-                let y = key.isBlack ? blackHeight - 0.45 * unit : size.height - 1.25 * unit
-                context.draw(Text(label).font(labelFont).foregroundStyle(textColor),
-                             at: CGPoint(x: rect.midX, y: y))
+                // Multi-line labels (two names for a black key) stack upwards from the usual position, one
+                // centred line at a time.
+                let lines = label.split(separator: "\n")
+                let lineHeight = max(8, min(13, unit * 0.42)) * 1.15
+                // White-key labels stay clear of the black keys, even on a short keyboard.
+                let extra: CGFloat = CGFloat(lines.count - 1) * lineHeight
+                let whiteBottom: CGFloat = max(size.height - 1.25 * unit, blackHeight + 0.75 * lineHeight + extra)
+                let bottom: CGFloat = key.isBlack ? blackHeight - 0.45 * unit : whiteBottom
+                for (i, line) in lines.enumerated() {
+                    let y = bottom - CGFloat(lines.count - 1 - i) * lineHeight
+                    context.draw(Text(line).font(labelFont).foregroundStyle(textColor), at: CGPoint(x: rect.midX, y: y))
+                }
             }
             if noteNames.labels(key.midi) {
                 let name = SpelledPitch(midi: Int(key.midi)).name(naming)

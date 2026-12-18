@@ -25,7 +25,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
-| Lessons: player, progress, Note Identification's first lesson (The Staff) | In progress |
+| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 What's still single-note today, so G1 has to generalise it. Keyboard Geography already made `Quiz` (formerly
@@ -51,8 +51,8 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.2 | ✓ **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
 | 1.3 | ✓ **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
 | 1.4 | ✓ **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
-| 1.5 | **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
-| 1.6 | Lessons for Keyboard Geography and Play It Back | Same | S |
+| 1.5 | ✓ **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
+| 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
 | 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
@@ -94,8 +94,10 @@ our own.
   `StaffView` and `PianoKeyboardView`, with highlighted lines, spaces, keys and labels); Next and Back with
   → and ←; a progress indicator.
 - **"Try it" steps:** a prompt judged from a click on the staff ("Click the 2nd line", done) or from the
-  keyboard ("Play the note on the middle line", "Play every C"; next, for the clef lessons). A wrong answer
-  says what it was and lets you try again; nothing is recorded in the statistics.
+  keyboard (play one of a set of keys: "Play this note", "Play any F"; or all of them, in any order: "Play
+  the four bass landmarks"). Steps can also show a keyboard with highlighted, labelled keys, and play a
+  sound; a task with a sound plays it automatically. A wrong answer says what it was and lets you try
+  again; nothing is recorded in the statistics.
 - **Content as data in Core:** `Lesson { id, title, steps }` and `LessonStep` (explanation or try-it, with an
   illustration description). Pure and tested: every try-it step has a playable answer, every illustration
   fits its staff. Progress (completed lessons, last step) is stored in UserDefaults.

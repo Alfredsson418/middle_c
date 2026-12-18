@@ -9,24 +9,68 @@ public struct Lesson: Identifiable, Sendable, Equatable {
     /// One line for the lesson list.
     public let summary: String
     public let steps: [LessonStep]
+    /// Show a "Practise This" button at the end, which opens the section's Practice screen (and changes
+    /// nothing else: lessons stay independent of practice).
+    public let offersPractice: Bool
 
-    public init(id: String, title: String, summary: String, steps: [LessonStep]) {
+    public init(id: String, title: String, summary: String, offersPractice: Bool = true, steps: [LessonStep]) {
         self.id = id
         self.title = title
         self.summary = summary
+        self.offersPractice = offersPractice
         self.steps = steps
+    }
+
+    /// Every key the lesson asks for or plays, for checking that it fits a piano.
+    public var keys: [Int] {
+        steps.flatMap { step in
+            step.sound + (step.task?.targets.map(Array.init) ?? []) + (step.keyboard.map { Array($0.highlighted) } ?? [])
+        }
     }
 }
 
 public struct LessonStep: Sendable, Equatable {
     public var text: String
     public var staff: StaffIllustration?
+    /// A grand staff with one note, drawn like the practice staff.
+    public var grandStaff: GrandStaffIllustration?
+    public var keyboard: KeyboardIllustration?
+    /// MIDI notes played one after another: by a Listen button, and automatically when the step has a task.
+    public var sound: [Int]
     public var task: LessonTask?
 
-    public init(_ text: String, staff: StaffIllustration? = nil, task: LessonTask? = nil) {
+    public init(_ text: String, staff: StaffIllustration? = nil, grandStaff: GrandStaffIllustration? = nil,
+                keyboard: KeyboardIllustration? = nil, sound: [Int] = [], task: LessonTask? = nil) {
         self.text = text
         self.staff = staff
+        self.grandStaff = grandStaff
+        self.keyboard = keyboard
+        self.sound = sound
         self.task = task
+    }
+}
+
+public struct GrandStaffIllustration: Sendable, Equatable {
+    public var note: SpelledPitch?
+    /// Which staff the note is written on (middle C can be either).
+    public var clef: Clef
+
+    public init(note: SpelledPitch? = nil, clef: Clef = .treble) {
+        self.note = note
+        self.clef = clef
+    }
+}
+
+/// Keys to point out on the piano.
+public struct KeyboardIllustration: Sendable, Equatable {
+    /// Keys tinted in the accent colour.
+    public var highlighted: Set<Int>
+    /// Text on keys, e.g. "C".
+    public var labels: [Int: String]
+
+    public init(highlighted: Set<Int> = [], labels: [Int: String] = [:]) {
+        self.highlighted = highlighted
+        self.labels = labels
     }
 }
 
@@ -52,16 +96,12 @@ public struct StaffIllustration: Sendable, Equatable {
     public var highlighted: Set<Int>
     /// Labels at the left of the staff, beside a line or space (e.g. "1" … "5").
     public var positionLabels: [Int: String]
-    /// MIDI notes played one after another by the step's Listen button; empty for no button.
-    public var sound: [Int]
 
-    public init(clef: Clef? = nil, notes: [Note] = [], highlighted: Set<Int> = [], positionLabels: [Int: String] = [:],
-                sound: [Int] = []) {
+    public init(clef: Clef? = nil, notes: [Note] = [], highlighted: Set<Int> = [], positionLabels: [Int: String] = [:]) {
         self.clef = clef
         self.notes = notes
         self.highlighted = highlighted
         self.positionLabels = positionLabels
-        self.sound = sound
     }
 
     /// Positions anything in the illustration uses.
@@ -74,11 +114,70 @@ public struct StaffIllustration: Sendable, Equatable {
 public enum LessonTask: Sendable, Equatable {
     /// Click a line or space on the staff.
     case clickStaff(position: Int)
+    /// Play any one of these keys (one key for "play this note", every F for "play any F").
+    case play(Set<Int>)
+    /// Play all of these keys, in any order.
+    case playEach(Set<Int>)
 
     public func isSolved(byClicking position: Int) -> Bool {
+        if case .clickStaff(let target) = self { position == target } else { false }
+    }
+
+    /// Keys the task accepts; nil for click tasks.
+    public var targets: Set<Int>? {
         switch self {
-        case .clickStaff(let target): position == target
+        case .clickStaff: nil
+        case .play(let keys), .playEach(let keys): keys
         }
+    }
+
+    /// Every key with this note name on an 88-key piano, e.g. all Fs for pitch class 5.
+    public static func allKeys(pitchClass: Int) -> Set<Int> {
+        Set((21...108).filter { $0 % 12 == pitchClass })
+    }
+}
+
+/// Progress on a keyboard task while it's being answered.
+public struct LessonTaskState: Sendable, Equatable {
+    public enum Outcome: Sendable, Equatable {
+        /// The task is done.
+        case solved
+        /// A right key, more to go (`playEach`).
+        case progress
+        /// Not a key the task wants.
+        case wrong
+        /// Already played, or the task is done or isn't played on the keyboard.
+        case ignored
+    }
+
+    public let task: LessonTask
+    public private(set) var found: Set<Int> = []
+    public private(set) var isSolved = false
+
+    public init(task: LessonTask) {
+        self.task = task
+    }
+
+    public mutating func handle(note: Int) -> Outcome {
+        guard !isSolved else { return .ignored }
+        switch task {
+        case .clickStaff:
+            return .ignored
+        case .play(let keys):
+            guard keys.contains(note) else { return .wrong }
+            found.insert(note)
+            isSolved = true
+            return .solved
+        case .playEach(let keys):
+            guard keys.contains(note) else { return .wrong }
+            guard found.insert(note).inserted else { return .ignored }
+            isSolved = found == keys
+            return isSolved ? .solved : .progress
+        }
+    }
+
+    public mutating func markClickSolved() {
+        isSolved = true
     }
 }
 

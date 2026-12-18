@@ -3,6 +3,8 @@ import Testing
 
 @Suite("Lessons")
 struct LessonTests {
+    static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
+
     @Test("Lines and spaces are named from the bottom")
     func names() {
         #expect(StaffPositionName.name(of: 0) == "1st line")
@@ -22,7 +24,7 @@ struct LessonTests {
         #expect(!task.isSolved(byClicking: 3))
     }
 
-    @Test("Every lesson is well formed", arguments: NoteIdentificationLessons.all)
+    @Test("Every lesson is well formed", arguments: allLessons)
     func wellFormed(_ lesson: Lesson) {
         #expect(!lesson.steps.isEmpty)
         for step in lesson.steps {
@@ -31,21 +33,50 @@ struct LessonTests {
             case .clickStaff(let position):
                 #expect(StaffPositionName.clickable.contains(position), "unclickable task in \(lesson.id)")
                 #expect(step.staff != nil, "a click task needs a staff")
+            case .play(let keys), .playEach(let keys):
+                #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case nil: break
             }
             // Illustrations stay within two ledger lines, so they fit the drawing.
             for position in step.staff?.positions ?? [] {
                 #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")
             }
-            for note in step.staff?.sound ?? [] {
-                #expect((21...108).contains(note))
-            }
         }
+        for key in lesson.keys {
+            #expect((21...108).contains(key), "\(lesson.id): key \(key) isn't on an 88-key piano")
+        }
+    }
+
+    @Test("A note asked for on the staff is the note drawn", arguments: allLessons)
+    func playMatchesStaff(_ lesson: Lesson) {
+        for step in lesson.steps {
+            guard case .play(let keys) = step.task, keys.count == 1, let staff = step.staff, let clef = staff.clef,
+                  let drawn = staff.notes.last else { continue }
+            var pitch = clef.pitch(atStaffPosition: drawn.position)
+            pitch.accidental = drawn.accidental
+            #expect(keys == [pitch.midiNumber], "\(lesson.id): \(step.text)")
+        }
+    }
+
+    @Test("Keyboard tasks: one right key solves play; playEach needs them all")
+    func taskState() {
+        var single = LessonTaskState(task: .play([60]))
+        #expect(single.handle(note: 61) == .wrong)
+        #expect(single.handle(note: 60) == .solved)
+        #expect(single.handle(note: 60) == .ignored)
+
+        var each = LessonTaskState(task: .playEach([36, 48, 53]))
+        #expect(each.handle(note: 48) == .progress)
+        #expect(each.handle(note: 48) == .ignored)
+        #expect(each.handle(note: 50) == .wrong)
+        #expect(each.handle(note: 36) == .progress)
+        #expect(each.handle(note: 53) == .solved)
+        #expect(each.isSolved)
     }
 
     @Test("Lesson ids are unique")
     func uniqueIDs() {
-        let ids = NoteIdentificationLessons.all.map(\.id)
+        let ids = Self.allLessons.map(\.id)
         #expect(Set(ids).count == ids.count)
     }
 }

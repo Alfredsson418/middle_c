@@ -5,8 +5,8 @@ import SwiftUI
 /// (intervals, chords, rhythm, …) slot in as another section without disturbing the others.
 enum SidebarItem: String, CaseIterable, Identifiable {
     case noteIDLessons, noteIDPractice, noteIDStatistics
-    case geographyPractice, geographyStatistics
-    case playBackPractice, playBackStatistics
+    case geographyLessons, geographyPractice, geographyStatistics
+    case playBackLessons, playBackPractice, playBackStatistics
     case piano
     case inputMonitor
 
@@ -17,6 +17,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .noteIDLessons: "Lessons"
         case .noteIDPractice: "Practice"
         case .noteIDStatistics: "Statistics"
+        case .geographyLessons, .playBackLessons: "Lessons"
         case .geographyPractice: "Practice"
         case .geographyStatistics: "Statistics"
         case .playBackPractice: "Practice"
@@ -31,6 +32,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .noteIDLessons: "book"
         case .noteIDPractice: "music.note"
         case .noteIDStatistics: "chart.bar.xaxis"
+        case .geographyLessons, .playBackLessons: "book"
         case .geographyPractice: "hand.point.up.left"
         case .geographyStatistics: "chart.bar.xaxis"
         case .playBackPractice: "ear"
@@ -49,8 +51,8 @@ struct SidebarSection: Identifiable {
     static let all: [SidebarSection] = [
         SidebarSection(title: "Piano", items: [.piano]),
         SidebarSection(title: "Note Identification", items: [.noteIDLessons, .noteIDPractice, .noteIDStatistics]),
-        SidebarSection(title: "Keyboard Geography", items: [.geographyPractice, .geographyStatistics]),
-        SidebarSection(title: "Play It Back", items: [.playBackPractice, .playBackStatistics]),
+        SidebarSection(title: "Keyboard Geography", items: [.geographyLessons, .geographyPractice, .geographyStatistics]),
+        SidebarSection(title: "Play It Back", items: [.playBackLessons, .playBackPractice, .playBackStatistics]),
         SidebarSection(title: "Tools", items: [.inputMonitor]),
     ]
 }
@@ -73,7 +75,12 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             switch selection {
-            case .noteIDLessons: LessonsView(section: "Note Identification", lessons: NoteIdentificationLessons.all)
+            case .noteIDLessons:
+                LessonsView(section: "Note Identification", lessons: NoteIdentificationLessons.all) { selection = .noteIDPractice }
+            case .geographyLessons:
+                LessonsView(section: "Keyboard Geography", lessons: KeyboardGeographyLessons.all) { selection = .geographyPractice }
+            case .playBackLessons:
+                LessonsView(section: "Play It Back", lessons: PlayBackLessons.all) { selection = .playBackPractice }
             case .noteIDPractice: PracticeView()
             case .noteIDStatistics: StatisticsView()
             case .geographyPractice: GeographyPracticeView()

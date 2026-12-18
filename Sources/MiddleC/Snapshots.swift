@@ -9,7 +9,7 @@ enum Snapshots {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
-                                           ("lesson", AnyView(lessonSheet))]
+                                           ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -32,20 +32,48 @@ enum Snapshots {
         }
     }
 
-    /// Every step of the first lesson, plus a correctly clicked line.
+    /// Every staff illustration in Note Identification's lessons (step text abbreviated).
     private static var lessonSheet: some View {
-        let steps = NoteIdentificationLessons.theStaff.steps
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                VStack(spacing: 4) {
-                    Text(LessonPlayerView.markdown("\(index + 1). " + step.text)).font(.caption)
-                        .frame(height: 44, alignment: .top)
-                    LessonStaffView(illustration: step.staff ?? StaffIllustration(),
-                                    mark: index == 3 ? (2, .green) : nil)
-                        .frame(height: 150)
+        let steps = NoteIdentificationLessons.all.flatMap { lesson in
+            lesson.steps.enumerated().compactMap { index, step in
+                (step.staff ?? step.grandStaff.map { _ in StaffIllustration() }).map { _ in ("\(lesson.title) \(index + 1)", step) }
+            }
+        }
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, entry in
+                VStack(spacing: 2) {
+                    Text(entry.0).font(.caption2).foregroundStyle(.secondary)
+                    if let staff = entry.1.staff {
+                        LessonStaffView(illustration: staff)
+                    } else if let grand = entry.1.grandStaff {
+                        StaffView(kind: .grand, note: grand.note.map { PracticeItem(pitch: $0, clef: grand.clef) })
+                    }
                 }
-                .padding(8)
-                .background(.background, in: .rect(cornerRadius: 8))
+                .frame(height: 130)
+                .padding(4)
+                .background(.background, in: .rect(cornerRadius: 6))
+            }
+        }
+    }
+
+    /// Keyboard illustrations from the Keyboard Geography and Play It Back lessons.
+    private static var lessonKeysSheet: some View {
+        let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all).flatMap { lesson in
+            lesson.steps.enumerated().compactMap { index, step in step.keyboard.map { ("\(lesson.title) \(index + 1)", $0) } }
+        }
+        return VStack(spacing: 10) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, entry in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.0).font(.caption2).foregroundStyle(.secondary)
+                    PianoKeyboardView(
+                        range: 48...83,
+                        marks: Dictionary(uniqueKeysWithValues: entry.1.highlighted.compactMap { UInt8(exactly: $0) }
+                            .map { ($0, Color.accentColor.opacity(0.6)) }),
+                        keyLabels: Dictionary(uniqueKeysWithValues: entry.1.labels.compactMap { k, v in UInt8(exactly: k).map { ($0, v) } }),
+                        noteNames: .none
+                    )
+                    .frame(height: 120)
+                }
             }
         }
     }
