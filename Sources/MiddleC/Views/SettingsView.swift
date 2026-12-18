@@ -21,6 +21,9 @@ struct SettingsView: View {
             Tab("Scales", systemImage: "stairs") {
                 ScaleSettingsForm()
             }
+            Tab("Chords", systemImage: "pianokeys.inverse") {
+                ChordSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
@@ -28,7 +31,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 720)
+        .frame(width: 800)
         .frame(minHeight: 420)
     }
 }
@@ -249,6 +252,49 @@ private struct ScaleSettingsForm: View {
                 Text("Answers")
             } footer: {
                 Text("Up an Octave: from the tonic to the tonic above, in order, in any octave. Any Order: each note once. Statistics per degree come from in-order answers.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct ChordSettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Form {
+            Section {
+                ForEach(ChordQuality.allCases, id: \.self) { quality in
+                    Toggle(quality.title.capitalizedFirst, isOn: ChordChoiceMenu.binding(quality, in: $settings.value.chords.qualities))
+                }
+            } header: {
+                Text("Triads")
+            } footer: {
+                Text("Start with major and minor. Diminished and augmented are less common colours.")
+            }
+
+            Section {
+                ForEach(ChordPresentation.allCases, id: \.self) { presentation in
+                    Toggle(presentation.title, isOn: ChordChoiceMenu.binding(presentation, in: $settings.value.chords.presentations))
+                }
+                Picker("Staff", selection: $settings.value.chords.clef) {
+                    ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+                }
+                .disabled(!settings.value.chords.presentations.contains(.staff))
+            } header: {
+                Text("Shown As")
+            } footer: {
+                Text("Symbol: a chord name such as Am; play it in any voicing. Staff: play the written notes, with the written bottom note lowest, in any octave.")
+            }
+
+            Section {
+                Toggle("Inversions", isOn: $settings.value.chords.inversions)
+                Toggle("Roots on black keys", isOn: $settings.value.chords.blackKeyRoots)
+            } header: {
+                Text("Chords")
+            } footer: {
+                Text("Inversions put the 3rd or 5th in the bass: written on the staff, or as slash chords such as C/E.")
             }
         }
         .formStyle(.grouped)

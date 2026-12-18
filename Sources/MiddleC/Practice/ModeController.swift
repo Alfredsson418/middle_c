@@ -105,6 +105,7 @@ typealias GeographyController = ModeController<GeographyItem>
 typealias PlayBackController = ModeController<PlayBackItem>
 typealias IntervalController = ModeController<IntervalItem>
 typealias ScaleController = ModeController<ScaleItem>
+typealias ChordController = ModeController<ChordItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -175,6 +176,20 @@ extension ModeController where Item == ScaleItem {
                                  responseTime: attempt.responseTime)
                 }
                 sound.playTargetIfNeeded(after: attempt, notes: item.pitches.map(\.midiNumber), gap: .milliseconds(220))
+            }
+        ))
+    }
+}
+
+extension ModeController where Item == ChordItem {
+    static func chords(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                       input: InputHub) -> ChordController {
+        ChordController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.chords.candidates() },
+            acceptAnyOctave: { _ in true },
+            spokenName: { item, _ in item.spokenName },
+            answered: { attempt in
+                sound.playTargetIfNeeded(after: attempt, notes: attempt.item.pitches.map(\.midiNumber), gap: nil)
             }
         ))
     }

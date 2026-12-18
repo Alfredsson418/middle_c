@@ -4,7 +4,7 @@ import Testing
 @Suite("Lessons")
 struct LessonTests {
     static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
-        + IntervalLessons.all + ScaleLessons.all
+        + IntervalLessons.all + ScaleLessons.all + ChordLessons.all
 
     @Test("Lines and spaces are named from the bottom")
     func names() {

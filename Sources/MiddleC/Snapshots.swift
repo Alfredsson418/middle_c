@@ -11,7 +11,8 @@ enum Snapshots {
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
-                                           ("scales", AnyView(scaleSheet))]
+                                           ("scales", AnyView(scaleSheet)),
+                                           ("chord-mode", AnyView(chordModeSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -171,6 +172,46 @@ enum Snapshots {
     }
 
     private static func p(_ text: String) -> SpelledPitch { SpelledPitch(text)! }
+
+    /// Chord Identification: written chords in each state, the statistics grid, and every lesson illustration.
+    private static var chordModeSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 13)
+        var book = StatsBook()
+        var settings = ChordSettings()
+        settings.blackKeyRoots = true
+        for chord in settings.chords {
+            for presentation in ChordPresentation.allCases where Int.random(in: 0..<3, using: &rng) > 0 {
+                var stats = NoteStats()
+                stats.attempts = Int.random(in: 3...20, using: &rng)
+                stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+                book.entries[ChordItem.statsKey(chord, presentation)] = stats
+            }
+        }
+        func written(_ root: String, _ quality: ChordQuality, _ inversion: Int, _ clef: Clef, _ octave: Int,
+                     _ color: Color) -> [StaffEvent] {
+            let item = ChordItem(chord: SpelledChord(root: PitchName(root)!, quality: quality), presentation: .staff,
+                                 inversion: inversion, clef: clef, rootOctave: octave)!
+            return [StaffEvent(clef: clef, notes: item.pitches.map { StaffNote(pitch: $0, color: color) }, color: color)]
+        }
+        let states: [(String, Clef, [StaffEvent])] = [
+            ("A♭m, waiting", .treble, written("Ab", .minor, 0, .treble, 4, .primary)),
+            ("F♯°/A, correct", .bass, written("F#", .diminished, 1, .bass, 2, .green)),
+            ("E+ (B♯), wrong", .treble, written("E", .augmented, 0, .treble, 4, .red)),
+        ]
+        return VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 12) {
+                ForEach(states.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                        StaffView(kind: .single(states[i].1), events: states[i].2)
+                            .frame(height: 130).background(.quaternary.opacity(0.3))
+                    }
+                }
+            }
+            ChordHeatmap(presentation: .symbol, settings: settings, book: book)
+            lessonStaffs(ChordLessons.all)
+        }
+    }
 
     /// Scale Identification: practice states (unfound notes drawn clear) and the heatmap.
     private static var scaleSheet: some View {

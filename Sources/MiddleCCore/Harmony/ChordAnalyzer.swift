@@ -58,7 +58,7 @@ public struct PitchName: Sendable, Hashable, CustomStringConvertible {
 
     /// Conventional root spelling: flats for major-type chords (D♭, E♭, A♭, B♭) but sharps where minor chords
     /// usually are (C♯m, F♯m, G♯m). F♯ either way.
-    static func forRoot(_ pitchClass: Int, minorish: Bool) -> PitchName {
+    public static func forRoot(_ pitchClass: Int, minorish: Bool) -> PitchName {
         let names: [(Letter, Accidental)] = minorish
             ? [(.c, .natural), (.c, .sharp), (.d, .natural), (.e, .flat), (.e, .natural), (.f, .natural),
                (.f, .sharp), (.g, .natural), (.g, .sharp), (.a, .natural), (.b, .flat), (.b, .natural)]
