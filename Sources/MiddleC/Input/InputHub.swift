@@ -4,7 +4,7 @@ import Observation
 
 /// Owns all input sources, merges them into one stream and tracks what is currently held.
 ///
-/// Later milestones subscribe with `onNoteOn`. Note-offs only update `heldNotes`: they aren't used for
+/// Practice modes subscribe with `addNoteOnHandler` (each ignores input while its screen is hidden). Note-offs only update `heldNotes`: they aren't used for
 /// answering, but the keyboard view shows them.
 @MainActor
 @Observable
@@ -27,7 +27,7 @@ final class InputHub {
     private(set) var log: [LogEntry] = []
     private(set) var startError: String?
 
-    @ObservationIgnored var onNoteOn: ((NoteEvent) -> Void)?
+    @ObservationIgnored private var noteOnHandlers: [(NoteEvent) -> Void] = []
     /// Every event that gets through, note-offs included (for echoing input as sound).
     @ObservationIgnored var onEvent: ((NoteEvent) -> Void)?
     /// Drops an event before anything sees it: our own MIDI output looping back in.
@@ -55,6 +55,10 @@ final class InputHub {
         }
     }
 
+    func addNoteOnHandler(_ handler: @escaping (NoteEvent) -> Void) {
+        noteOnHandlers.append(handler)
+    }
+
     func clearLog() { log.removeAll() }
 
     func sourceName(for source: NoteSource) -> String {
@@ -78,6 +82,6 @@ final class InputHub {
         nextLogID += 1
         if log.count > logLimit { log.removeLast(log.count - logLimit) }
         onEvent?(event)
-        if event.isNoteOn { onNoteOn?(event) }
+        if event.isNoteOn { noteOnHandlers.forEach { $0(event) } }
     }
 }

@@ -1,9 +1,12 @@
+/// Note Identification's quiz.
+public typealias QuizSession = Quiz<PracticeItem>
+
 /// The quiz as a pure state machine: present an item, take the first note-on as the answer, reveal.
 /// Timing (the delay before the next note) and item selection belong to the caller, so this is fully
 /// deterministic and testable with explicit timestamps.
-public struct QuizSession: Sendable {
+public struct Quiz<Item: QuizItem>: Sendable {
     public struct Attempt: Sendable, Equatable {
-        public let item: PracticeItem
+        public let item: Item
         public let played: UInt8
         public let isCorrect: Bool
         /// From the note appearing to the key being pressed.
@@ -13,7 +16,7 @@ public struct QuizSession: Sendable {
 
     public enum Phase: Sendable, Equatable {
         case idle
-        case awaiting(PracticeItem, shownAt: ContinuousClock.Instant)
+        case awaiting(Item, shownAt: ContinuousClock.Instant)
         case revealed(Attempt)
     }
 
@@ -23,7 +26,7 @@ public struct QuizSession: Sendable {
     public init() {}
 
     /// The item on screen, whether waiting for an answer or showing feedback.
-    public var currentItem: PracticeItem? {
+    public var currentItem: Item? {
         switch phase {
         case .idle: nil
         case .awaiting(let item, _): item
@@ -31,7 +34,7 @@ public struct QuizSession: Sendable {
         }
     }
 
-    public mutating func present(_ item: PracticeItem, at time: ContinuousClock.Instant = .now) {
+    public mutating func present(_ item: Item, at time: ContinuousClock.Instant = .now) {
         phase = .awaiting(item, shownAt: time)
     }
 

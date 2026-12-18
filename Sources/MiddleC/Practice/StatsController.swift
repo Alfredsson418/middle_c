@@ -37,7 +37,7 @@ final class StatsController {
 
     var fileURL: URL? { store?.url }
 
-    func record(_ attempt: QuizSession.Attempt) {
+    func record<Item>(_ attempt: Quiz<Item>.Attempt) {
         book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now)
         save()
     }

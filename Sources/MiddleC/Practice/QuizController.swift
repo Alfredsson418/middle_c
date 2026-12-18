@@ -34,7 +34,7 @@ final class QuizController {
         self.settings = settings
         self.stats = stats
         self.sound = sound
-        input.onNoteOn = { [weak self] event in self?.handle(event) }
+        input.addNoteOnHandler { [weak self] event in self?.handle(event) }
     }
 
     var lastAttempt: QuizSession.Attempt? {
@@ -156,7 +156,7 @@ final class QuizController {
     }
 }
 
-extension QuizSession.Attempt {
+extension Quiz.Attempt {
     /// How to name what was played: the target's own spelling when it was right (enharmonics included),
     /// otherwise the spelling that matches the target's accidental direction.
     func playedName(_ naming: OctaveNaming) -> String {

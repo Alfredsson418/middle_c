@@ -6,6 +6,9 @@ A native macOS app for piano practice.
   Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano. Adapts to your weak notes;
   statistics show a mastery heatmap per clef. Practise all notes, landmark notes, lines or spaces only, or
   your own pick of notes chosen in the heatmap. A 60-second timed sprint (⌘T) keeps your best score per setup.
+- **Keyboard Geography**: a note name such as "F♯" is shown and you find the key, anywhere or in a given
+  octave ("F♯3"). No staff, no note names on the keys: it trains finding keys without looking. Its own
+  statistics.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings).
 

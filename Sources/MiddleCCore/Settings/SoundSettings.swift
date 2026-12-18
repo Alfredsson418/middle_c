@@ -75,7 +75,7 @@ public enum PlaybackPolicy {
         return event.source.isMIDI ? settings.echoMIDIInput : settings.echoComputerInput
     }
 
-    public static func shouldPlayTarget(after attempt: QuizSession.Attempt, settings: PracticeSettings) -> Bool {
+    public static func shouldPlayTarget<Item>(after attempt: Quiz<Item>.Attempt, settings: PracticeSettings) -> Bool {
         guard settings.soundOutput != .off else { return false }
         switch settings.targetPlayback {
         case .always: return true

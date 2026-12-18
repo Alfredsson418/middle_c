@@ -89,7 +89,25 @@ enum Snapshots {
             stats.lastSeen = Date(timeIntervalSinceNow: -Double.random(in: 60...600_000, using: &rng))
             book.entries[item.id] = stats
         }
+        var geography = GeographySettings()
+        geography.includeAccidentals = true
+        geography.octaveMode = .given
+        geography.lowestOctave = 3
+        geography.highestOctave = 4
+        var anyOctave = geography
+        anyOctave.octaveMode = .any
+        for item in geography.candidates() + anyOctave.candidates() where Int.random(in: 0..<4, using: &rng) > 0 {
+            var stats = NoteStats()
+            stats.attempts = Int.random(in: 3...20, using: &rng)
+            stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+            stats.averageResponseTime = Double.random(in: 0.8...6, using: &rng)
+            book.entries[item.statsKey] = stats
+        }
         return VStack(alignment: .leading, spacing: 24) {
+            GeographyHeatmap(title: "Any Octave", octaves: nil, settings: geography, book: book, naming: .scientific,
+                             scrollable: false)
+            GeographyHeatmap(title: "Given Octave", octaves: geography.octaves, settings: geography, book: book,
+                             naming: .scientific, isPractised: false, scrollable: false)
             ForEach(grids, id: \.clef) { grid in
                 HeatmapSection(grid: grid, book: book, naming: .scientific, scrollable: false)
             }

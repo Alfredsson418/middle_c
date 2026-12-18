@@ -9,6 +9,9 @@ struct SettingsView: View {
             Tab("Note Identification", systemImage: "music.note") {
                 PracticeSettingsForm()
             }
+            Tab("Keyboard Geography", systemImage: "hand.point.up.left") {
+                GeographySettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
@@ -84,6 +87,56 @@ enum NoteSetDescription {
             let count = settings.noteSetCandidates().count
             return "\(count) \(count == 1 ? "note" : "notes") picked in Statistics with Choose Notes. The range and accidentals don't apply."
         }
+    }
+}
+
+private struct GeographySettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let naming = settings.value.octaveNaming
+        let geography = settings.value.geography
+        Form {
+            Section {
+                Toggle("Include sharps and flats", isOn: $settings.value.geography.includeAccidentals)
+                Toggle("Include E♯, B♯, F♭ and C♭", isOn: $settings.value.geography.includeRareSpellings)
+                    .disabled(!geography.includeAccidentals)
+            } header: {
+                Text("Notes")
+            }
+
+            Section {
+                Picker("Octave", selection: $settings.value.geography.octaveMode) {
+                    ForEach(GeographySettings.OctaveMode.allCases, id: \.self) { Text($0.title) }
+                }
+                .pickerStyle(.radioGroup)
+                Picker("Lowest octave", selection: $settings.value.geography.lowestOctave) {
+                    ForEach(GeographySettings.octaveChoices, id: \.self) { octave in
+                        Text(Self.octaveName(octave, naming)).tag(octave)
+                    }
+                }
+                .disabled(geography.octaveMode == .any)
+                Picker("Highest octave", selection: $settings.value.geography.highestOctave) {
+                    ForEach(GeographySettings.octaveChoices, id: \.self) { octave in
+                        Text(Self.octaveName(octave, naming)).tag(octave)
+                    }
+                }
+                .disabled(geography.octaveMode == .any)
+            } header: {
+                Text("Answers")
+            } footer: {
+                Text(geography.octaveMode == .any
+                     ? "Any Octave: the note name is shown without an octave; play it anywhere."
+                     : "Given Octave: the name includes the octave (\(SpelledPitch(.f, .sharp, octave: 3).name(naming))), and only that key counts. Octave numbers follow the convention in General.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// "C2–B2" for octave 2, in the chosen naming.
+    private static func octaveName(_ octave: Int, _ naming: OctaveNaming) -> String {
+        "\(SpelledPitch(.c, octave: octave).name(naming))–\(SpelledPitch(.b, octave: octave).name(naming))"
     }
 }
 

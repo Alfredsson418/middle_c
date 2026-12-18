@@ -4,6 +4,7 @@ import SwiftUI
 /// (intervals, chords, rhythm, …) slot in as another section without disturbing the others.
 enum SidebarItem: String, CaseIterable, Identifiable {
     case noteIDPractice, noteIDStatistics
+    case geographyPractice, geographyStatistics
     case piano
     case inputMonitor
 
@@ -13,6 +14,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .noteIDPractice: "Practice"
         case .noteIDStatistics: "Statistics"
+        case .geographyPractice: "Practice"
+        case .geographyStatistics: "Statistics"
         case .piano: "Piano"
         case .inputMonitor: "Input Monitor"
         }
@@ -22,6 +25,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         switch self {
         case .noteIDPractice: "music.note"
         case .noteIDStatistics: "chart.bar.xaxis"
+        case .geographyPractice: "hand.point.up.left"
+        case .geographyStatistics: "chart.bar.xaxis"
         case .piano: "pianokeys"
         case .inputMonitor: "waveform.badge.magnifyingglass"
         }
@@ -36,6 +41,7 @@ struct SidebarSection: Identifiable {
     static let all: [SidebarSection] = [
         SidebarSection(title: "Piano", items: [.piano]),
         SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
+        SidebarSection(title: "Keyboard Geography", items: [.geographyPractice, .geographyStatistics]),
         SidebarSection(title: "Tools", items: [.inputMonitor]),
     ]
 }
@@ -60,6 +66,8 @@ struct ContentView: View {
             switch selection {
             case .noteIDPractice: PracticeView()
             case .noteIDStatistics: StatisticsView()
+            case .geographyPractice: GeographyPracticeView()
+            case .geographyStatistics: GeographyStatisticsView()
             case .piano: PianoView()
             case .inputMonitor: InputMonitorView()
             }

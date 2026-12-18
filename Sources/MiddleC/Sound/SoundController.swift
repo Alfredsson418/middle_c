@@ -77,7 +77,7 @@ final class SoundController {
 
     /// Plays the correct note after an answer, if the settings ask for it. Delayed slightly so it doesn't
     /// collide with the echo of the key just played.
-    func playTargetIfNeeded(after attempt: QuizSession.Attempt) {
+    func playTargetIfNeeded<Item>(after attempt: Quiz<Item>.Attempt) {
         guard PlaybackPolicy.shouldPlayTarget(after: attempt, settings: settings.value),
               let note = attempt.item.pitch.midiNote else { return }
         play(note, after: .milliseconds(attempt.isCorrect ? 0 : 350))

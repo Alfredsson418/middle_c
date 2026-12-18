@@ -18,7 +18,7 @@ public struct WeightedSelector: Sendable {
 
     public init() {}
 
-    public func weights(for candidates: [PracticeItem], stats: StatsBook, excluding previous: PracticeItem?) -> [Double] {
+    public func weights<Item: QuizItem>(for candidates: [Item], stats: StatsBook, excluding previous: Item?) -> [Double] {
         let times = candidates.compactMap { stats[$0]?.averageResponseTime }.sorted()
         let median = times.isEmpty ? nil : times[times.count / 2]
 
@@ -34,12 +34,12 @@ public struct WeightedSelector: Sendable {
         }
     }
 
-    public func select(
-        from candidates: [PracticeItem],
+    public func select<Item: QuizItem>(
+        from candidates: [Item],
         stats: StatsBook,
-        excluding previous: PracticeItem?,
+        excluding previous: Item?,
         using rng: inout some RandomNumberGenerator
-    ) -> PracticeItem? {
+    ) -> Item? {
         let weights = weights(for: candidates, stats: stats, excluding: previous)
         let total = weights.reduce(0, +)
         guard total > 0 else { return candidates.first }

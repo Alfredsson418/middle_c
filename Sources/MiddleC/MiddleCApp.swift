@@ -28,6 +28,7 @@ struct MiddleCApp: App {
     @State private var settings: SettingsStore
     @State private var input: InputHub
     @State private var quiz: QuizController
+    @State private var geography: GeographyController
     @State private var stats: StatsController
     @State private var sound: SoundController
 
@@ -43,6 +44,7 @@ struct MiddleCApp: App {
         let sound = SoundController(settings: settings, input: input)
         _sound = State(initialValue: sound)
         _quiz = State(initialValue: QuizController(settings: settings, stats: stats, sound: sound, input: input))
+        _geography = State(initialValue: GeographyController(settings: settings, stats: stats, sound: sound, input: input))
         appDelegate.onTerminate = { sound.saveState() }
     }
 
@@ -52,6 +54,7 @@ struct MiddleCApp: App {
                 .environment(settings)
                 .environment(input)
                 .environment(quiz)
+                .environment(geography)
                 .environment(stats)
                 .environment(sound)
                 .task { input.start() }

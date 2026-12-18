@@ -37,7 +37,7 @@ public struct NoteStats: Codable, Sendable, Equatable {
     }
 }
 
-/// All stats, keyed by `PracticeItem.id`. This is the file format, so it carries a version for migrations.
+/// All stats, keyed by `QuizItem.statsKey`. This is the file format, so it carries a version for migrations.
 ///
 /// Decoding defaults missing keys, so a file from before a field existed still loads (a decode failure would
 /// move the file aside as corrupt).
@@ -68,12 +68,12 @@ public struct StatsBook: Codable, Sendable, Equatable {
         return previous
     }
 
-    public subscript(item: PracticeItem) -> NoteStats? {
-        entries[item.id]
+    public subscript(item: some QuizItem) -> NoteStats? {
+        entries[item.statsKey]
     }
 
-    public mutating func record(_ item: PracticeItem, isCorrect: Bool, responseTime: Duration, at date: Date) {
-        entries[item.id, default: NoteStats()].record(isCorrect: isCorrect, responseTime: responseTime, at: date)
+    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date) {
+        entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect, responseTime: responseTime, at: date)
     }
 }
 

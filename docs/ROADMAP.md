@@ -20,17 +20,21 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 |---|---|
 | Piano (free play, note/interval/chord naming) | Done |
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
+| Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
-What's specific to Note Identification today, so the first new mode has to generalise it:
+What's still single-note today, so G1 has to generalise it. Keyboard Geography already made `Quiz` (formerly
+`QuizSession`), `WeightedSelector` and `StatsBook` generic over a `QuizItem` with a namespaced `statsKey`
+(`geography:F#`); Note Identification's keys stay unprefixed until G1's migration.
+
 
 | Piece | Today | Limitation |
 |---|---|---|
 | `PracticeItem` | spelled pitch + clef | one note only |
 | `QuizSession` / `AnswerMatcher` | the first note-on is the answer | can't collect a chord or a sequence |
-| `StatsBook` keys | `"bass:C#3"` | no mode namespace; other modes' keys would collide |
+| `StatsBook` keys | `"bass:C#3"` for Note Identification | unprefixed; G1 migrates them to `noteID:` |
 | `StaffView` | one note, no key signature | no chords, scales or phrases |
-| `WeightedSelector`, `Mastery`, `HeatmapGrid` | keyed by `PracticeItem` | the heatmap layout is note-shaped |
+| `HeatmapGrid` | built from `PracticeItem`s | each mode lays out its own grid (`HeatmapCell` is shared) |
 
 ## Plan
 
@@ -40,7 +44,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 |---|---|---|---|
 | 1.1 | ✓ **Note sets** in Note Identification: landmark notes (C2, C3, F3, middle C, G4, C5, C6), lines only, spaces only, a custom pick from the heatmap | Anchors to read from | S |
 | 1.2 | ✓ **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
-| 1.3 | **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
+| 1.3 | ✓ **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
 | 1.4 | **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
 | 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
@@ -120,7 +124,6 @@ Possible additions once the plan above has been used for a while. None are speci
 
 ## Open questions
 
-1. **Keyboard Geography:** its own section, or a variant within Note Identification?
-2. **Chord Identification:** triads only at first, or sevenths from day one?
-3. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
-4. **Scale Identification:** major only around the circle of fifths, or major and natural minor together?
+1. **Chord Identification:** triads only at first, or sevenths from day one?
+2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
+3. **Scale Identification:** major only around the circle of fifths, or major and natural minor together?

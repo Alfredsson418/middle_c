@@ -30,7 +30,7 @@ struct StatisticsView: View {
                         if picking {
                             PickingBar(weakItems: weakItems)
                         } else {
-                            SessionSummary(session: quiz.session, lifetime: stats.book)
+                            SessionSummary(session: quiz.session, lifetimeAttempts: lifetimeAttempts)
                         }
                         ForEach(grids, id: \.clef) { grid in heatmap(grid) }
                         MasteryLegend()
@@ -69,6 +69,11 @@ struct StatisticsView: View {
         return HeatmapSection(grid: grid, book: stats.book, naming: value.octaveNaming,
                               isPractised: value.clefSetting.clefs.contains(grid.clef),
                               picked: picked, onToggle: onToggle)
+    }
+
+    /// Note Identification's keys are the unprefixed ones (they predate other modes).
+    private var lifetimeAttempts: Int {
+        stats.book.entries.filter { !$0.key.hasPrefix(GeographyItem.statsPrefix) }.values.reduce(0) { $0 + $1.attempts }
     }
 
     /// Show the pick while editing it, and whenever it's what Practice draws from.
@@ -125,9 +130,9 @@ private struct PickingBar: View {
 
 // MARK: - Session tiles
 
-private struct SessionSummary: View {
-    let session: QuizSession
-    let lifetime: StatsBook
+struct SessionSummary<Item: QuizItem>: View {
+    let session: Quiz<Item>
+    let lifetimeAttempts: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -137,18 +142,17 @@ private struct SessionSummary: View {
                          value: session.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
                          detail: session.attempts.isEmpty ? "No answers yet" : "\(session.correctCount) of \(session.attempts.count) correct")
                 StatTile(title: "Average Time",
-                         value: session.averageCorrectResponseTime.map(Self.seconds) ?? "—",
+                         value: session.averageCorrectResponseTime.map(SessionSummaryFormat.seconds) ?? "—",
                          detail: "Correct answers only")
-                StatTile(title: "Answered", value: "\(session.attempts.count)", detail: lifetimeDetail)
+                StatTile(title: "Answered", value: "\(session.attempts.count)",
+                         detail: "\(lifetimeAttempts.formatted()) all time")
             }
         }
     }
 
-    private var lifetimeDetail: String {
-        let attempts = lifetime.entries.values.reduce(0) { $0 + $1.attempts }
-        return "\(attempts.formatted()) all time"
-    }
+}
 
+enum SessionSummaryFormat {
     static func seconds(_ duration: Duration) -> String {
         duration.seconds.formatted(.number.precision(.fractionLength(1))) + " s"
     }
@@ -216,8 +220,7 @@ struct HeatmapSection: View {
                                 .accessibilityHidden(true)
                             ForEach(Array(grid.cells[rowIndex].enumerated()), id: \.offset) { _, item in
                                 if let item {
-                                    HeatmapCell(item: item, stats: book[item], naming: naming,
-                                                isPicked: picked?.contains(item), onToggle: onToggle)
+                                    heatmapCell(for: item)
                                         .frame(width: cell, height: cell)
                                 } else {
                                     Color.clear.frame(width: cell, height: cell)
@@ -233,6 +236,14 @@ struct HeatmapSection: View {
         }
     }
 
+    private func heatmapCell(for item: PracticeItem) -> HeatmapCell {
+        let label = item.pitch.name(naming)
+        var action: (() -> Void)?
+        if let onToggle { action = { onToggle(item) } }
+        return HeatmapCell(label: label, stats: book[item], name: "\(label), \(item.clef.title.lowercased()) clef",
+                           isPicked: picked?.contains(item), onToggle: action)
+    }
+
     @ViewBuilder
     private func horizontalScroll(@ViewBuilder _ content: () -> some View) -> some View {
         if scrollable {
@@ -243,18 +254,20 @@ struct HeatmapSection: View {
     }
 }
 
-private struct HeatmapCell: View {
-    let item: PracticeItem
+/// One heatmap cell: a note's mastery as a fill, with its name and accuracy. Shared by every mode's heatmap.
+struct HeatmapCell: View {
+    let label: String
     let stats: NoteStats?
-    let naming: OctaveNaming
+    /// Full name for help and VoiceOver, e.g. "C♯3, bass clef".
+    let name: String
     /// nil when no pick is shown.
     var isPicked: Bool? = nil
-    var onToggle: ((PracticeItem) -> Void)? = nil
+    var onToggle: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let onToggle {
-            Button { onToggle(item) } label: { content }
+            Button(action: onToggle) { content }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isPicked == true ? .isSelected : [])
         } else {
@@ -267,7 +280,7 @@ private struct HeatmapCell: View {
         let tier = score.map(Mastery.tier(for:))
         let shape = RoundedRectangle(cornerRadius: 4)
         VStack(spacing: 1) {
-            Text(item.pitch.name(naming))
+            Text(label)
                 .font(.system(size: 11, weight: .semibold))
             Text(stats?.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—")
                 .font(.system(size: 9))
@@ -307,7 +320,6 @@ private struct HeatmapCell: View {
     }
 
     private func description(tier: Int?) -> String {
-        let name = "\(item.pitch.name(naming)), \(item.clef.title.lowercased()) clef"
         guard let stats, let accuracy = stats.accuracy, let tier else { return "\(name): not practised yet" }
         var parts = [name,
                      "\(stats.correct) of \(stats.attempts) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]

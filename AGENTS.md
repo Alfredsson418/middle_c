@@ -72,9 +72,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
 - **App structure**: the sidebar is grouped by mode (`SidebarSection` in `Views/ContentView.swift`): Piano (free
-  play, always first), Note Identification (Practice, Statistics), Tools (Input Monitor), with further practice
-  modes between Note Identification and Tools. See `docs/ROADMAP.md`. A new practice mode is a new
-  section plus its own Settings tab; keep modes independent (own state, own stats keys).
+  play, always first), Note Identification (Practice, Statistics), Keyboard Geography (Practice, Statistics), Tools
+  (Input Monitor), with further practice modes before Tools. See `docs/ROADMAP.md`. A new practice mode is
+  a new section plus its own Settings tab, controller (`Quiz<Item>` over its own `QuizItem`) and nested
+  settings struct; keep modes independent (own state, stats keys prefixed with the mode, e.g. `geography:`).
 - Randomness is injected (`some RandomNumberGenerator`) so tests can use a seeded RNG.
 
 ## Process

@@ -179,6 +179,6 @@ struct WeightedSelectorTests {
 
     @Test func emptyCandidates() {
         var rng = SeededRandomNumberGenerator(seed: 1)
-        #expect(selector.select(from: [], stats: StatsBook(), excluding: nil, using: &rng) == nil)
+        #expect(selector.select(from: [PracticeItem](), stats: StatsBook(), excluding: nil, using: &rng) == nil)
     }
 }

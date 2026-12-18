@@ -36,7 +36,7 @@ public struct Sprint: Sendable, Equatable {
     }
 
     /// Counts an answer given within the sprint window; answers outside it are ignored.
-    public mutating func record(_ attempt: QuizSession.Attempt) {
+    public mutating func record<Item>(_ attempt: Quiz<Item>.Attempt) {
         guard attempt.answeredAt >= startsAt, attempt.answeredAt < endsAt else { return }
         if attempt.isCorrect { correct += 1 } else { wrong += 1 }
     }
