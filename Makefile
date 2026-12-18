@@ -3,6 +3,7 @@ BUNDLE_ID ?= com.middlec.app
 CONFIG    ?= debug
 APP       := build/$(APP_NAME).app
 ARGS      ?=
+INSTALL_DIR ?= /Applications
 
 # With Command Line Tools only (no Xcode), Swift Testing is installed but SwiftPM doesn't search its
 # directory: add the framework and runtime search paths for tests. Has no effect when Xcode is selected.
@@ -16,7 +17,7 @@ ifneq (,$(findstring CommandLineTools,$(DEVELOPER_DIR)))
                 -Xlinker -rpath -Xlinker $(CLT_LIBS)
 endif
 
-.PHONY: build run test clean bundle snapshot sound-check
+.PHONY: build run test clean bundle snapshot sound-check install
 
 build:
 	swift build -c $(CONFIG)
@@ -39,6 +40,14 @@ snapshot: build
 # Loads the built-in piano, every installed Audio Unit instrument and the MIDI virtual port; plays nothing.
 sound-check: bundle
 	$(APP)/Contents/MacOS/$(APP_NAME) --sound-check
+
+# Builds a release bundle and copies it to $(INSTALL_DIR) as "Middle C.app", replacing an older copy.
+# Stats and settings live outside the bundle, so they carry over.
+install:
+	$(MAKE) bundle CONFIG=release
+	rm -rf "$(INSTALL_DIR)/Middle C.app"
+	ditto $(APP) "$(INSTALL_DIR)/Middle C.app"
+	@echo "Installed $(INSTALL_DIR)/Middle C.app"
 
 clean:
 	swift package clean

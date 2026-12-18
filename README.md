@@ -51,6 +51,7 @@ make run                # build, bundle into build/MiddleC.app, launch
 make run ARGS=--debug   # with a fake input source for testing without hardware
 make test
 make bundle CONFIG=release
+make install            # release build into /Applications/Middle C.app (rerun to update)
 make clean
 ```
 

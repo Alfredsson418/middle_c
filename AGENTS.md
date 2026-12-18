@@ -24,6 +24,7 @@ make run                # bundle + launch; logs go to this terminal
 make run ARGS=--debug   # also enables the fake input source
 make test               # swift test (adds the CLT Testing.framework paths, see below)
 make bundle             # build/MiddleC.app
+make install            # release build, copied to /Applications/Middle C.app (INSTALL_DIR=... to change)
 make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png
 make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port; plays nothing
 make clean
