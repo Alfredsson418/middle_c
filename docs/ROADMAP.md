@@ -8,8 +8,11 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 
 - **Order follows the learner.** Read single notes fluently in both clefs, then shapes (intervals, chords,
   scales), then keys and continuous reading. Each step uses skills the previous one trained.
-- **Every mode is a sidebar section with the same parts:** a practice screen, a statistics screen, a Settings
-  tab, and adaptive selection over its own items. Modes don't share state or stats.
+- **Every mode is a sidebar section with the same parts:** a lesson (once written), a practice screen, a
+  statistics screen, a Settings tab, and adaptive selection over its own items. Modes don't share state or
+  stats.
+- **Lessons and practice are independent.** A lesson explains; it never unlocks or changes practice. Its last
+  step can offer a "Practise this" button that opens the section's Practice screen.
 - **Build shared groundwork once, right before the first mode that needs it,** not upfront.
 - **Every answer is played on the keyboard** (MIDI, Musical Typing or on-screen). No multiple-choice buttons:
   the point is linking the page to the hands.
@@ -47,6 +50,8 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.2 | ✓ **Timed sprint**: 60 s, as many as possible, best score kept | Speed once accuracy is there | S |
 | 1.3 | ✓ **Keyboard Geography** (new section): a note *name* is shown, play it anywhere or in a given octave | Finding keys without looking | S |
 | 1.4 | ✓ **Play It Back** (new section): hear a note, play it back (any octave at first) | Linking sound to keys | S |
+| 1.5 | **Lessons** (below): the lesson player, plus Note Identification's lessons | Understanding before drilling | M |
+| 1.6 | Lessons for Keyboard Geography and Play It Back | Same | S |
 | 2.1 | **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | **Scale Identification**: the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
@@ -54,10 +59,9 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
 
-Step 1 needs no groundwork: it's settings and session variants on the existing engine. 1.3 reuses
-`QuizSession` with an "any octave" answer and a text prompt in place of the staff; 1.4 does the same with the
-target played through `SoundController` (a Replay button, no notation). Ear training beyond single notes is
-under Future work; until then, musictheory.net's ear trainers cover intervals and chords.
+1.1–1.4 needed no new groundwork: Keyboard Geography and Play It Back share `ModeController<Item>`, a
+single-key quiz over their own `QuizItem`. Ear training beyond single notes is under Future work; until then,
+musictheory.net's ear trainers cover intervals and chords.
 
 **Interval Reading** comes right after G2 because it costs little once several notes can be drawn, and it
 trains the shapes that Chord Identification and sight-reading rely on. Stats are keyed by interval and
@@ -76,6 +80,33 @@ an inversion is asked for. Stats are keyed `chords:Am7`; the heatmap becomes roo
 version: one clef, quarter notes only, no rhythm judged, in C major plus the keys you've enabled in Key
 Signatures. Phrases are generated from steps and small leaps within the selected range and key, biased towards
 weak notes from Note Identification's stats.
+
+### Lessons
+
+Short interactive lessons, in the spirit of musictheory.net's: one idea per step, a drawing that changes from
+step to step, and occasional "try it" steps answered on the keyboard. The wording, examples and drawings are
+our own.
+
+- **Placement:** a **Lesson** item at the top of each practice section in the sidebar (Lesson, Practice,
+  Statistics). A section with several lessons lists them on its Lesson screen, each with a checkmark once done.
+- **Player:** one screen shared by every section. Text and a staff or keyboard illustration (the existing
+  `StaffView` and `PianoKeyboardView`, with highlighted lines, spaces, keys and labels); Next and Back with
+  → and ←; a progress indicator.
+- **"Try it" steps:** a prompt ("Play the note on the middle line", "Play every C") judged from input. A wrong
+  note shows what was played and lets you try again; nothing is recorded in the statistics.
+- **Content as data in Core:** `Lesson { id, title, steps }` and `LessonStep` (explanation or try-it, with an
+  illustration description). Pure and tested: every try-it step has a playable answer, every illustration
+  fits its staff. Progress (completed lessons, last step) is stored in UserDefaults.
+- **First lessons:**
+
+| Section | Lessons |
+|---|---|
+| Note Identification | The staff · Treble clef · Bass clef · Ledger lines · Grand staff and landmarks · Sharps and flats |
+| Keyboard Geography | Groups of black keys · Finding C and F · Sharps and flats on the keys · Octaves and octave numbers |
+| Play It Back | High and low · Steps up from C |
+
+Each new mode adds its lessons when it's built (Interval Reading: what an interval is, counting steps; Scale
+Identification: whole and half steps, the major scale pattern; and so on).
 
 ### G1: Generic exercise engine
 
@@ -117,10 +148,30 @@ Possible additions once the plan above has been used for a while. None are speci
 - **Daily practice:** a short mixed session across modes, weighted by weakness.
 - **Statistics overview** with trends over time, and **export** as CSV or JSON.
 
+### Songs
+
+Learn real pieces: import a MIDI file, see it on the grand staff, hear it, and play it with feedback. Feasible
+without third-party code, but it's the largest item here, because it needs everything else first: multi-note
+notation (G2), key signatures (G3), real rhythm notation and a timing engine (both under Time). Possible steps:
+
+1. **Import and listen (M):** parse Standard MIDI Files in Core (the format is small; a hand-written parser is
+   testable, where `MusicSequence` isn't). Choose tracks or a split point for the two hands. Play it through
+   the sound engine at any tempo, with the keys lighting up on the on-screen piano. No notation yet.
+2. **Wait mode (L):** the score on a grand staff with a cursor; the app waits until you play the right notes
+   (chords included), then moves on. Self-paced, so no timing engine needed. Loop a passage, hands separately.
+3. **Notation from MIDI (L):** quantise onsets and durations to a grid, then draw durations, rests, ties,
+   beams and bar lines. Spell accidentals from the key signature (from the file if it has one, otherwise
+   estimated). Files exported from notation software come out clean; recorded performances won't.
+4. **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
+   wrong or missed; per-passage accuracy and timing, with your best run kept per song.
+
+MusicXML import is the alternative worth weighing: it carries the notation itself (spelling, rhythm,
+fingering, hands), so step 3 mostly disappears, and notation programs export it. Songs are the user's own
+files; none are bundled.
+
 ## Not planned
 
 - **Fingering feedback:** a MIDI keyboard can't tell which finger played a note.
-- **Score import (MusicXML, MIDI files):** a different product. Reconsider after Sight-Reading Phrases.
 - **Accounts and sync:** everything stays local.
 
 ## Open questions
@@ -128,3 +179,4 @@ Possible additions once the plan above has been used for a while. None are speci
 1. **Chord Identification:** triads only at first, or sevenths from day one?
 2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
 3. **Scale Identification:** major only around the circle of fifths, or major and natural minor together?
+4. **Songs:** MIDI files only, or MusicXML too (much better notation, less guessing)?
