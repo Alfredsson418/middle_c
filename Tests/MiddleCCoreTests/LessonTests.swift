@@ -1,0 +1,74 @@
+import Testing
+@testable import MiddleCCore
+
+@Suite("Lessons")
+struct LessonTests {
+    @Test("Lines and spaces are named from the bottom")
+    func names() {
+        #expect(StaffPositionName.name(of: 0) == "1st line")
+        #expect(StaffPositionName.name(of: 8) == "5th line")
+        #expect(StaffPositionName.name(of: 1) == "1st space")
+        #expect(StaffPositionName.name(of: 5) == "3rd space")
+        #expect(StaffPositionName.name(of: -1) == "space below the staff")
+        #expect(StaffPositionName.name(of: 10) == "ledger line above the staff")
+        #expect(StaffPositionName.line(2) == 2)
+        #expect(StaffPositionName.space(3) == 5)
+    }
+
+    @Test("Click tasks need the exact position")
+    func clickTask() {
+        let task = LessonTask.clickStaff(position: 2)
+        #expect(task.isSolved(byClicking: 2))
+        #expect(!task.isSolved(byClicking: 3))
+    }
+
+    @Test("Every lesson is well formed", arguments: NoteIdentificationLessons.all)
+    func wellFormed(_ lesson: Lesson) {
+        #expect(!lesson.steps.isEmpty)
+        for step in lesson.steps {
+            #expect(!step.text.isEmpty)
+            switch step.task {
+            case .clickStaff(let position):
+                #expect(StaffPositionName.clickable.contains(position), "unclickable task in \(lesson.id)")
+                #expect(step.staff != nil, "a click task needs a staff")
+            case nil: break
+            }
+            // Illustrations stay within two ledger lines, so they fit the drawing.
+            for position in step.staff?.positions ?? [] {
+                #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")
+            }
+            for note in step.staff?.sound ?? [] {
+                #expect((21...108).contains(note))
+            }
+        }
+    }
+
+    @Test("Lesson ids are unique")
+    func uniqueIDs() {
+        let ids = NoteIdentificationLessons.all.map(\.id)
+        #expect(Set(ids).count == ids.count)
+    }
+}
+
+@Suite("Lesson progress")
+struct LessonProgressTests {
+    let lesson = NoteIdentificationLessons.theStaff
+
+    @Test("Resumes where it was left; finishing clears the bookmark")
+    func resume() {
+        var progress = LessonProgress()
+        #expect(progress.startStep(for: lesson) == 0)
+        progress.reached(step: 4, of: lesson)
+        #expect(progress.startStep(for: lesson) == 4)
+        progress.complete(lesson)
+        #expect(progress.completed.contains(lesson.id))
+        #expect(progress.startStep(for: lesson) == 0)
+    }
+
+    @Test("A bookmark past the end (a lesson got shorter) is clamped")
+    func clamp() {
+        var progress = LessonProgress()
+        progress.resumeStep[lesson.id] = 999
+        #expect(progress.startStep(for: lesson) == lesson.steps.count - 1)
+    }
+}

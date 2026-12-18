@@ -1,9 +1,10 @@
+import MiddleCCore
 import SwiftUI
 
 /// Sidebar destinations, grouped into sections. Each practice mode is its own section, so new modes
 /// (intervals, chords, rhythm, …) slot in as another section without disturbing the others.
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case noteIDPractice, noteIDStatistics
+    case noteIDLessons, noteIDPractice, noteIDStatistics
     case geographyPractice, geographyStatistics
     case playBackPractice, playBackStatistics
     case piano
@@ -13,6 +14,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .noteIDLessons: "Lessons"
         case .noteIDPractice: "Practice"
         case .noteIDStatistics: "Statistics"
         case .geographyPractice: "Practice"
@@ -26,6 +28,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .noteIDLessons: "book"
         case .noteIDPractice: "music.note"
         case .noteIDStatistics: "chart.bar.xaxis"
         case .geographyPractice: "hand.point.up.left"
@@ -45,7 +48,7 @@ struct SidebarSection: Identifiable {
 
     static let all: [SidebarSection] = [
         SidebarSection(title: "Piano", items: [.piano]),
-        SidebarSection(title: "Note Identification", items: [.noteIDPractice, .noteIDStatistics]),
+        SidebarSection(title: "Note Identification", items: [.noteIDLessons, .noteIDPractice, .noteIDStatistics]),
         SidebarSection(title: "Keyboard Geography", items: [.geographyPractice, .geographyStatistics]),
         SidebarSection(title: "Play It Back", items: [.playBackPractice, .playBackStatistics]),
         SidebarSection(title: "Tools", items: [.inputMonitor]),
@@ -70,6 +73,7 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             switch selection {
+            case .noteIDLessons: LessonsView(section: "Note Identification", lessons: NoteIdentificationLessons.all)
             case .noteIDPractice: PracticeView()
             case .noteIDStatistics: StatisticsView()
             case .geographyPractice: GeographyPracticeView()

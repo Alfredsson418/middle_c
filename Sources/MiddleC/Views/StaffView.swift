@@ -73,7 +73,7 @@ private struct StaffRenderer {
                 lines.addLine(to: CGPoint(x: right, y: y))
             }
             context.stroke(lines, with: ink, lineWidth: lineWidth)
-            context.fill(clefPath(staff.clef, geometry: staff.geometry, x: left + 0.5 * s), with: ink)
+            context.fill(NotationDrawing.clefPath(staff.clef, geometry: staff.geometry, x: left + 0.5 * s), with: ink)
         }
 
         if isGrand, let treble = staves.first?.geometry, let bass = staves.last?.geometry {
@@ -88,16 +88,46 @@ private struct StaffRenderer {
 
         guard let note, let staff = staves.first(where: { $0.clef == note.clef }) else { return }
         let noteX = left + 4.2 * s + (right - left - 4.2 * s) * 0.42
-        drawNote(note, geometry: staff.geometry, x: noteX, in: &context)
+        NotationDrawing.drawNote(position: note.clef.staffPosition(of: note.pitch), accidental: note.pitch.accidental,
+                                 geometry: staff.geometry, x: noteX, color: noteColor, in: &context)
     }
 
-    // MARK: Note
+    // MARK: Brace
 
-    private func drawNote(_ note: PracticeItem, geometry g: StaffGeometry, x: CGFloat, in context: inout GraphicsContext) {
+    /// A curly brace drawn as a filled shape between two curves: thin at the tips, thick in the arms.
+    private func bracePath(in rect: CGRect) -> Path {
+        let (x, y, w, h) = (rect.minX, rect.minY, rect.width, rect.height)
+        let mid = y + h / 2
+        var path = Path()
+        path.move(to: CGPoint(x: x + w, y: y))
+        // Upper half, outer edge, to the middle point.
+        path.addCurve(to: CGPoint(x: x, y: mid),
+                      control1: CGPoint(x: x - 0.1 * w, y: y + 0.15 * h),
+                      control2: CGPoint(x: x + 0.9 * w, y: mid - 0.1 * h))
+        // Lower half, outer edge, to the bottom tip.
+        path.addCurve(to: CGPoint(x: x + w, y: y + h),
+                      control1: CGPoint(x: x + 0.9 * w, y: mid + 0.1 * h),
+                      control2: CGPoint(x: x - 0.1 * w, y: y + h - 0.15 * h))
+        // Back up along the inner edge, which bows less, so the arms have thickness.
+        path.addCurve(to: CGPoint(x: x + 0.12 * w, y: mid),
+                      control1: CGPoint(x: x + 0.75 * w, y: y + h - 0.12 * h),
+                      control2: CGPoint(x: x + 0.95 * w, y: mid + 0.08 * h))
+        path.addCurve(to: CGPoint(x: x + w, y: y),
+                      control1: CGPoint(x: x + 0.95 * w, y: mid - 0.08 * h),
+                      control2: CGPoint(x: x + 0.75 * w, y: y + 0.12 * h))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Note and clef drawing shared by every staff (practice, lessons). Sizes are in staff spaces.
+enum NotationDrawing {
+    /// A quarter note (filled head, stem) with its ledger lines and accidental, centred at `x`.
+    static func drawNote(position: Int, accidental: Accidental, geometry g: StaffGeometry, x: CGFloat,
+                         color: Color, in context: inout GraphicsContext) {
         let s = g.spacing
-        let position = note.clef.staffPosition(of: note.pitch)
         let y = g.y(forPosition: position)
-        let ink = GraphicsContext.Shading.color(noteColor)
+        let ink = GraphicsContext.Shading.color(color)
 
         // Ledger lines in the note's colour: they belong to the note, not the staff.
         let headHalfWidth = 0.7 * s
@@ -134,7 +164,7 @@ private struct StaffRenderer {
         context.stroke(stem, with: ink, lineWidth: stemWidth)
 
         // Accidental to the left of the head.
-        switch note.pitch.accidental {
+        switch accidental {
         case .natural:
             break
         case .sharp:
@@ -152,9 +182,7 @@ private struct StaffRenderer {
         }
     }
 
-    // MARK: Clefs and brace
-
-    private func clefPath(_ clef: Clef, geometry g: StaffGeometry, x: CGFloat) -> Path {
+    static func clefPath(_ clef: Clef, geometry g: StaffGeometry, x: CGFloat) -> Path {
         switch clef {
         case .treble:
             // Spans from about 1.5 spaces below the staff to 1.75 above; the curl wraps the G line.
@@ -167,30 +195,5 @@ private struct StaffRenderer {
             let bottom = g.y(forPosition: 1.6)
             return MusicGlyph.bassClef.path(height: bottom - top, origin: CGPoint(x: x, y: top))
         }
-    }
-
-    /// A curly brace drawn as a filled shape between two curves: thin at the tips, thick in the arms.
-    private func bracePath(in rect: CGRect) -> Path {
-        let (x, y, w, h) = (rect.minX, rect.minY, rect.width, rect.height)
-        let mid = y + h / 2
-        var path = Path()
-        path.move(to: CGPoint(x: x + w, y: y))
-        // Upper half, outer edge, to the middle point.
-        path.addCurve(to: CGPoint(x: x, y: mid),
-                      control1: CGPoint(x: x - 0.1 * w, y: y + 0.15 * h),
-                      control2: CGPoint(x: x + 0.9 * w, y: mid - 0.1 * h))
-        // Lower half, outer edge, to the bottom tip.
-        path.addCurve(to: CGPoint(x: x + w, y: y + h),
-                      control1: CGPoint(x: x + 0.9 * w, y: mid + 0.1 * h),
-                      control2: CGPoint(x: x - 0.1 * w, y: y + h - 0.15 * h))
-        // Back up along the inner edge, which bows less, so the arms have thickness.
-        path.addCurve(to: CGPoint(x: x + 0.12 * w, y: mid),
-                      control1: CGPoint(x: x + 0.75 * w, y: y + h - 0.12 * h),
-                      control2: CGPoint(x: x + 0.95 * w, y: mid + 0.08 * h))
-        path.addCurve(to: CGPoint(x: x + w, y: y),
-                      control1: CGPoint(x: x + 0.95 * w, y: mid - 0.08 * h),
-                      control2: CGPoint(x: x + 0.75 * w, y: y + 0.12 * h))
-        path.closeSubpath()
-        return path
     }
 }

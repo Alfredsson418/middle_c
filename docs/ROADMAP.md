@@ -25,6 +25,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
+| Lessons: player, progress, Note Identification's first lesson (The Staff) | In progress |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 What's still single-note today, so G1 has to generalise it. Keyboard Geography already made `Quiz` (formerly
@@ -92,8 +93,9 @@ our own.
 - **Player:** one screen shared by every section. Text and a staff or keyboard illustration (the existing
   `StaffView` and `PianoKeyboardView`, with highlighted lines, spaces, keys and labels); Next and Back with
   → and ←; a progress indicator.
-- **"Try it" steps:** a prompt ("Play the note on the middle line", "Play every C") judged from input. A wrong
-  note shows what was played and lets you try again; nothing is recorded in the statistics.
+- **"Try it" steps:** a prompt judged from a click on the staff ("Click the 2nd line", done) or from the
+  keyboard ("Play the note on the middle line", "Play every C"; next, for the clef lessons). A wrong answer
+  says what it was and lets you try again; nothing is recorded in the statistics.
 - **Content as data in Core:** `Lesson { id, title, steps }` and `LessonStep` (explanation or try-it, with an
   illustration description). Pure and tested: every try-it step has a playable answer, every illustration
   fits its staff. Progress (completed lessons, last step) is stored in UserDefaults.
@@ -150,24 +152,24 @@ Possible additions once the plan above has been used for a while. None are speci
 
 ### Songs
 
-Learn real pieces: import a MIDI file, see it on the grand staff, hear it, and play it with feedback. Feasible
-without third-party code, but it's the largest item here, because it needs everything else first: multi-note
-notation (G2), key signatures (G3), real rhythm notation and a timing engine (both under Time). Possible steps:
+Learn real pieces: import a MusicXML file (exported from MuseScore or another notation program), see it on the
+grand staff, hear it, and play it with feedback. Feasible without third-party code, but it's the largest item
+here, because it needs everything else first: multi-note notation (G2), key signatures (G3), real rhythm
+notation and a timing engine (both under Time).
 
-1. **Import and listen (M):** parse Standard MIDI Files in Core (the format is small; a hand-written parser is
-   testable, where `MusicSequence` isn't). Choose tracks or a split point for the two hands. Play it through
-   the sound engine at any tempo, with the keys lighting up on the on-screen piano. No notation yet.
+**Decided: MusicXML, not MIDI.** MusicXML carries the notation itself (spelling, rhythm, ties, which hand,
+sometimes fingering), so nothing has to be guessed. MIDI only says when keys go down and up; turning that into
+readable notation means quantising and guessing, and would come later, if at all. Songs are the user's own
+files; none are bundled. Possible steps:
+
+1. **Import and listen (M):** parse a MusicXML subset in Core with Foundation's `XMLParser` (one or two
+   staves, notes, rests, chords, ties, key and time signatures; `.musicxml` and compressed `.mxl`). Play it
+   through the sound engine at any tempo, with the keys lighting up on the on-screen piano.
 2. **Wait mode (L):** the score on a grand staff with a cursor; the app waits until you play the right notes
-   (chords included), then moves on. Self-paced, so no timing engine needed. Loop a passage, hands separately.
-3. **Notation from MIDI (L):** quantise onsets and durations to a grid, then draw durations, rests, ties,
-   beams and bar lines. Spell accidentals from the key signature (from the file if it has one, otherwise
-   estimated). Files exported from notation software come out clean; recorded performances won't.
-4. **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
+   (chords included), then moves on. Self-paced, so no timing engine needed. Loop a passage, hands
+   separately. Needs rhythm notation: durations, rests, ties, beams, bar lines.
+3. **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
    wrong or missed; per-passage accuracy and timing, with your best run kept per song.
-
-MusicXML import is the alternative worth weighing: it carries the notation itself (spelling, rhythm,
-fingering, hands), so step 3 mostly disappears, and notation programs export it. Songs are the user's own
-files; none are bundled.
 
 ## Not planned
 
@@ -179,4 +181,3 @@ files; none are bundled.
 1. **Chord Identification:** triads only at first, or sevenths from day one?
 2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
 3. **Scale Identification:** major only around the circle of fifths, or major and natural minor together?
-4. **Songs:** MIDI files only, or MusicXML too (much better notation, less guessing)?

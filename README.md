@@ -2,6 +2,8 @@
 
 A native macOS app for piano practice.
 
+- **Lessons**: short interactive lessons in each section, a step at a time, with try-it steps (so far: The
+  Staff, in Note Identification).
 - **Note Identification**: a note appears on the staff and you answer by playing it on a MIDI keyboard, on the
   Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano. Adapts to your weak notes;
   statistics show a mastery heatmap per clef. Practise all notes, landmark notes, lines or spaces only, or

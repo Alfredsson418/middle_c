@@ -8,7 +8,8 @@ enum Snapshots {
     static func render(to directory: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
-                                           ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet))]
+                                           ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
+                                           ("lesson", AnyView(lessonSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -28,6 +29,24 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Every step of the first lesson, plus a correctly clicked line.
+    private static var lessonSheet: some View {
+        let steps = NoteIdentificationLessons.theStaff.steps
+        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                VStack(spacing: 4) {
+                    Text(LessonPlayerView.markdown("\(index + 1). " + step.text)).font(.caption)
+                        .frame(height: 44, alignment: .top)
+                    LessonStaffView(illustration: step.staff ?? StaffIllustration(),
+                                    mark: index == 3 ? (2, .green) : nil)
+                        .frame(height: 150)
+                }
+                .padding(8)
+                .background(.background, in: .rect(cornerRadius: 8))
+            }
         }
     }
 

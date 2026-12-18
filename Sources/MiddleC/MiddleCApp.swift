@@ -30,6 +30,7 @@ struct MiddleCApp: App {
     @State private var quiz: QuizController
     @State private var geography: GeographyController
     @State private var playBack: PlayBackController
+    @State private var lessons = LessonStore()
     @State private var stats: StatsController
     @State private var sound: SoundController
 
@@ -58,6 +59,7 @@ struct MiddleCApp: App {
                 .environment(quiz)
                 .environment(geography)
                 .environment(playBack)
+                .environment(lessons)
                 .environment(stats)
                 .environment(sound)
                 .task { input.start() }
