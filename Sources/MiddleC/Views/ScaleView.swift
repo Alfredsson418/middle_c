@@ -19,6 +19,8 @@ struct ScalePracticeView: View {
             VStack(spacing: 8) {
                 Text(quiz.session.currentItem?.scale.name ?? " ")
                     .font(.system(size: 64, weight: .semibold, design: .rounded))
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
                     .foregroundStyle(promptColor)
                     .contentTransition(.opacity)
                     .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.scale.name)" } ?? "")
@@ -49,6 +51,9 @@ struct ScalePracticeView: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 .help("Up an Octave: tonic to tonic, in order. Any Order: each note once.")
+            }
+            ToolbarItem {
+                ScaleTypeMenu(types: $settings.value.scales.types)
             }
             ToolbarItem {
                 Picker("Keys", systemImage: "key", selection: $settings.value.scales.maxAccidentals) {
@@ -102,10 +107,40 @@ struct ScalePracticeView: View {
     }
 }
 
+/// Scale types to practise, grouped by family. At least one stays on.
+struct ScaleTypeMenu: View {
+    @Binding var types: Set<ScaleType>
+
+    var body: some View {
+        Menu("Scales", systemImage: "stairs") {
+            ForEach(ScaleType.Family.allCases, id: \.self) { family in
+                Section(family.title) {
+                    ForEach(family.types, id: \.self) { type in
+                        Toggle(type.title.capitalizedFirst, isOn: ScaleTypeMenu.binding(type, in: $types))
+                    }
+                }
+            }
+        }
+        .help("Choose which kinds of scale to practise")
+    }
+
+    static func binding(_ type: ScaleType, in types: Binding<Set<ScaleType>>) -> Binding<Bool> {
+        Binding {
+            types.wrappedValue.contains(type)
+        } set: { on in
+            if on {
+                types.wrappedValue.insert(type)
+            } else if types.wrappedValue.count > 1 {
+                types.wrappedValue.remove(type)
+            }
+        }
+    }
+}
+
 enum ScaleKeysLabel {
     static func text(_ count: Int) -> String {
         switch count {
-        case 0: "C Major Only"
+        case 0: "No ♯ or ♭"
         case 1: "Up to 1 ♯ or ♭"
         case 7: "All Keys (up to 7 ♯ or ♭)"
         default: "Up to \(count) ♯ or ♭"
@@ -146,7 +181,7 @@ private struct ScaleProgress {
     /// Indices whose degree was missed (in-order answers only).
     var missed: Set<Int> {
         guard let attempt, let results = item.degreeResults(played: attempt.playedNotes.map(Int.init)) else { return [] }
-        return Set(item.pitches.indices.filter { !results[$0 % 7] })
+        return Set(item.pitches.indices.filter { !results[$0 % item.degreeCount] })
     }
 
     func color(_ index: Int) -> Color {
@@ -278,48 +313,70 @@ struct ScaleStatisticsView: View {
     }
 }
 
-/// One row per key around the circle of fifths: the whole scale, then each degree, labelled with its spelled
-/// note. Degree cells fill in from in-order answers.
+/// One grid per scale type (those being practised, and any with results): a row per tonic in practice order,
+/// the whole scale, then each degree labelled with its spelled note. Degree cells fill in from in-order answers.
 struct ScaleHeatmap: View {
     let settings: ScaleSettings
     let book: StatsBook
 
     private let cellSize: CGFloat = 42
 
+    private var shownTypes: [ScaleType] {
+        ScaleType.allCases.filter { type in
+            settings.types.contains(type)
+                || Scale.tonics(for: type).contains { book.entries[ScaleItem.statsKey(Scale(tonic: $0, type: type))] != nil }
+        }
+    }
+
     var body: some View {
         let practised = Set(settings.scales)
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Major Scales").font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
-                GridRow {
-                    Color.clear.frame(width: 1, height: 1)
-                    Text("Scale").font(.caption).foregroundStyle(.secondary).frame(width: 64)
-                    ForEach(1...7, id: \.self) { degree in
-                        Text("\(degree)").font(.caption).foregroundStyle(.secondary).frame(width: cellSize)
-                    }
-                }
-                ForEach(Scale.majorTonics, id: \.self) { tonic in
-                    let scale = Scale(tonic: tonic, type: .major)
-                    GridRow {
-                        Text(scale.name.capitalizedFirst)
-                            .font(.callout)
-                            .foregroundStyle(practised.contains(scale) ? .primary : .tertiary)
-                            .frame(minWidth: 96, alignment: .leading)
-                        HeatmapCell(label: tonic.description, stats: book.entries[ScaleItem.statsKey(scale)],
-                                    name: scale.name)
-                            .frame(width: 64, height: cellSize)
-                        ForEach(Array((scale.notes ?? []).enumerated()), id: \.offset) { index, note in
-                            HeatmapCell(label: note.description,
-                                        stats: book.entries[ScaleItem.degreeKey(scale, degree: index + 1)],
-                                        name: "\(scale.name), degree \(index + 1), \(note)")
-                                .frame(width: cellSize, height: cellSize)
-                        }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 28) {
+            ForEach(shownTypes, id: \.self) { type in
+                grid(type, practised: practised)
             }
             Text("Degree cells count in-order answers: a wrong note before a degree counts against it.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private func grid(_ type: ScaleType, practised: Set<Scale>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(type.title.capitalizedFirst).font(.headline)
+                if !settings.types.contains(type) {
+                    Text("Not in current practice").font(.caption).foregroundStyle(.tertiary)
+                }
+            }
+            Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
+                GridRow {
+                    Color.clear.frame(width: 1, height: 1)
+                    Text("Scale").font(.caption).foregroundStyle(.secondary).frame(width: 64)
+                    ForEach(1...type.semitones.count, id: \.self) { degree in
+                        Text("\(degree)").font(.caption).foregroundStyle(.secondary).frame(width: cellSize)
+                    }
+                }
+                ForEach(Scale.tonics(for: type), id: \.self) { tonic in
+                    row(Scale(tonic: tonic, type: type), practised: practised.contains(Scale(tonic: tonic, type: type)))
+                }
+            }
+        }
+    }
+
+    private func row(_ scale: Scale, practised: Bool) -> some View {
+        GridRow {
+            Text(scale.tonic.description)
+                .font(.callout)
+                .foregroundStyle(practised ? .primary : .tertiary)
+                .frame(minWidth: 36, alignment: .leading)
+            HeatmapCell(label: scale.tonic.description, stats: book.entries[ScaleItem.statsKey(scale)], name: scale.name)
+                .frame(width: 64, height: cellSize)
+            ForEach(Array((scale.notes ?? []).enumerated()), id: \.offset) { index, note in
+                HeatmapCell(label: note.description,
+                            stats: book.entries[ScaleItem.degreeKey(scale, degree: index + 1)],
+                            name: "\(scale.name), degree \(index + 1), \(note)")
+                    .frame(width: cellSize, height: cellSize)
+            }
         }
     }
 }

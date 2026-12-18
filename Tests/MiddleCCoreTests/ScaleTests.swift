@@ -105,3 +105,80 @@ import Testing
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).scales == ScaleSettings())
     }
 }
+
+@Suite struct ScaleTypeTests {
+    private func names(_ tonic: String, _ type: ScaleType) -> String {
+        (Scale(tonic: PitchName(tonic)!, type: type).notes ?? []).map(\.description).joined(separator: " ")
+    }
+
+    @Test func spellings() {
+        #expect(names("A", .naturalMinor) == "A B C D E F G")
+        #expect(names("A", .harmonicMinor) == "A B C D E F G♯")
+        #expect(names("C", .majorPentatonic) == "C D E G A")
+        #expect(names("A", .minorPentatonic) == "A C D E G")
+        #expect(names("A", .blues) == "A C D E♭ E G")
+        #expect(names("C", .blues) == "C E♭ F G♭ G B♭")
+        #expect(names("D", .dorian) == "D E F G A B C")
+        #expect(names("E", .phrygian) == "E F G A B C D")
+        #expect(names("F", .lydian) == "F G A B C D E")
+        #expect(names("G", .mixolydian) == "G A B C D E F")
+        // The black keys, both ways.
+        #expect(names("Gb", .majorPentatonic) == "G♭ A♭ B♭ D♭ E♭")
+        #expect(names("Eb", .minorPentatonic) == "E♭ G♭ A♭ B♭ D♭")
+        #expect(names("C", .naturalMinor) == "C D E♭ F G A♭ B♭")
+    }
+
+    @Test func patterns() {
+        #expect(ScaleType.naturalMinor.stepPattern == [2, 1, 2, 2, 1, 2, 2])
+        #expect(ScaleType.harmonicMinor.stepPattern == [2, 1, 2, 2, 1, 3, 1])
+        #expect(ScaleType.majorPentatonic.stepPattern == [2, 2, 3, 2, 3])
+        #expect(ScaleType.minorPentatonic.stepPattern == [3, 2, 2, 3, 2])
+        #expect(ScaleType.blues.stepPattern == [3, 2, 1, 1, 3, 2])
+    }
+
+    @Test("Templates are consistent", arguments: ScaleType.allCases)
+    func templates(_ type: ScaleType) {
+        #expect(type.semitones.count == type.letterSteps.count)
+        #expect(type.semitones.first == 0 && type.letterSteps.first == 0)
+        #expect(type.stepPattern.reduce(0, +) == 12)
+        #expect(type.family.types.contains(type))
+    }
+
+    @Test("Every tonic offered spells right", arguments: ScaleType.allCases)
+    func everyTonic(_ type: ScaleType) throws {
+        let tonics = Scale.tonics(for: type)
+        #expect(tonics.count >= 12, "\(type): only \(tonics.count) tonics")
+        // Every sounding tonic is covered by at least one spelling.
+        #expect(Set(tonics.map(\.pitchClass)).count == 12, "\(type)")
+        for tonic in tonics {
+            let notes = try #require(Scale(tonic: tonic, type: type).notes)
+            let semitones = notes.map { (($0.pitchClass - tonic.pitchClass) % 12 + 12) % 12 }
+            #expect(semitones == type.semitones, "\(tonic) \(type)")
+            if type != .blues { #expect(Set(notes.map(\.letter)).count == notes.count, "\(tonic) \(type)") }
+        }
+    }
+
+    @Test func practiceOrderStartsWithFewestAccidentals() {
+        #expect(Scale.tonics(for: .naturalMinor).prefix(5).map(\.description) == ["A", "E", "D", "B", "G"])
+        #expect(Scale.tonics(for: .dorian).first?.description == "D")
+        #expect(Scale.tonics(for: .mixolydian).first?.description == "G")
+    }
+
+    @Test func pentatonicPitchesAndDegrees() {
+        let item = ScaleItem(scale: Scale(tonic: PitchName("A")!, type: .minorPentatonic), answerMode: .ascending)
+        #expect(item.pitches.map(\.id) == ["A4", "C5", "D5", "E5", "G5", "A5"])
+        #expect(item.degreeCount == 5)
+        // A C D, a wrong D♯, then E G A: degree 4 (E) missed.
+        #expect(item.degreeResults(played: [69, 72, 74, 75, 76, 79, 81]) == [true, true, true, false, true])
+        let blues = ScaleItem(scale: Scale(tonic: PitchName("C")!, type: .blues), answerMode: .anyOrder)
+        #expect(blues.expectation(acceptAnyOctave: false) == .pitchClasses([0, 3, 5, 6, 7, 10]))
+        #expect(blues.statsKey == "scales:C-blues")
+    }
+
+    @Test func settingsMixTypes() {
+        var settings = ScaleSettings()
+        settings.types = [.naturalMinor, .minorPentatonic]
+        settings.maxAccidentals = 0
+        #expect(settings.scales.map(\.name) == ["A natural minor", "A minor pentatonic", "E minor pentatonic", "D minor pentatonic"])
+    }
+}

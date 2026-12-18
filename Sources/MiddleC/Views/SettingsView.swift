@@ -222,14 +222,22 @@ private struct ScaleSettingsForm: View {
         @Bindable var settings = settings
         let scales = settings.value.scales.scales
         Form {
+            ForEach(ScaleType.Family.allCases, id: \.self) { family in
+                Section(family.title) {
+                    ForEach(family.types, id: \.self) { type in
+                        Toggle(type.title.capitalizedFirst, isOn: ScaleTypeMenu.binding(type, in: $settings.value.scales.types))
+                    }
+                }
+            }
+
             Section {
                 Picker("Keys", selection: $settings.value.scales.maxAccidentals) {
                     ForEach(Array(ScaleSettings.accidentalChoices), id: \.self) { Text(ScaleKeysLabel.text($0)).tag($0) }
                 }
             } header: {
-                Text("Major Scales")
+                Text("Keys")
             } footer: {
-                Text(scales.map(\.tonic.description).joined(separator: ", ") + ". Keys are added around the circle of fifths, a sharp key and a flat key at a time.")
+                Text("\(scales.count) scales. Counts the sharps or flats in each scale's own notes; keys are added round the circle of fifths, a sharp key and a flat key at a time.")
             }
 
             Section {

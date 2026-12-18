@@ -178,12 +178,13 @@ enum Snapshots {
         var book = StatsBook()
         var settings = ScaleSettings()
         settings.maxAccidentals = 3
+        settings.types = [.major, .minorPentatonic]
         for scale in settings.scales {
             var stats = NoteStats()
             stats.attempts = Int.random(in: 3...20, using: &rng)
             stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
             book.entries[ScaleItem.statsKey(scale)] = stats
-            for degree in 1...7 where Int.random(in: 0..<5, using: &rng) > 0 {
+            for degree in 1...scale.type.semitones.count where Int.random(in: 0..<5, using: &rng) > 0 {
                 var degreeStats = NoteStats()
                 degreeStats.attempts = stats.attempts
                 degreeStats.correct = Int.random(in: (stats.attempts / 2)...stats.attempts, using: &rng)

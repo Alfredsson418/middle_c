@@ -77,6 +77,17 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
+- **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players
+  who improvise, and people producing music in a DAW (Logic, piano rolls, MIDI). For every lesson, new or
+  revised:
+  - Fundamentals first, in plain words. Then, where it's genuinely useful (not in every lesson), a step on what
+    the skill means when improvising (playing by ear, which notes fit, chord tones, jamming) or producing (piano
+    roll semitones, MIDI note numbers, DAW conventions such as Logic's C3, scale snapping, keys of samples).
+  - Tag lessons with that material: `audiences: [.sheetMusic | .improvising | .production]` (`LessonAudience`).
+    Untagged means fundamentals for everyone. Tags are labels in the lesson list, never a filter.
+  - Keep facts checkable and general: describe sounds and uses ("power chord", "blue note") rather than
+    naming songs; name DAW features only when sure they exist. Wording, examples and drawings are our own.
+  - Every try-it step must be playable and match what's drawn; `LessonTests` checks lessons in `.all`.
 - **App structure**: the sidebar is Piano (free play, always first), one section per practice mode (Lessons,
   Practice, Statistics), then Tools (Input Monitor). Modes are registered in `PracticeMode.all`
   (`Views/ContentView.swift`); the sidebar and detail view are built from it. See `docs/ROADMAP.md`. A new

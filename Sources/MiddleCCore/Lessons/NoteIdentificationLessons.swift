@@ -97,7 +97,7 @@ public enum NoteIdentificationLessons {
                 task: .play([key("C4")])
             ),
             LessonStep(
-                "That's the bass clef. Practice draws notes on it at random; start with **Landmarks** or **Lines Only** under Notes if all of them at once is too much.",
+                "That's the bass clef: the left hand's staff in piano music, and where bass lines are written. Practice draws notes on it at random; start with **Landmarks** or **Lines Only** under Notes if all of them at once is too much.",
                 staff: StaffIllustration(clef: .bass, notes: ["C2", "C3", "F3", "C4"].map { note($0, .bass, letter($0)) })
             ),
         ]

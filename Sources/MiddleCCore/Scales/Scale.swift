@@ -1,23 +1,90 @@
 /// A kind of scale, as a template: for each degree, how many semitones and how many letters above the tonic.
-/// Letters step once per degree, so every scale is spelled with each letter once (F major has B♭, not A♯).
-/// Natural minor (and others) slot in as more cases.
+/// Seven-note scales step one letter per degree, so they use each letter once (F major has B♭, not A♯);
+/// pentatonic scales skip letters, and the blues scale's ♭5 shares a letter with the 5th (C E♭ F G♭ G B♭).
 public enum ScaleType: String, CaseIterable, Codable, Sendable {
-    case major
+    case major, naturalMinor, harmonicMinor
+    case majorPentatonic, minorPentatonic, blues
+    case dorian, phrygian, lydian, mixolydian
 
-    /// Semitones above the tonic for degrees 1–7.
+    /// Groups for menus and statistics.
+    public enum Family: String, CaseIterable, Sendable {
+        case majorMinor, pentatonicBlues, modes
+
+        public var title: String {
+            switch self {
+            case .majorMinor: "Major and Minor"
+            case .pentatonicBlues: "Pentatonic and Blues"
+            case .modes: "Modes"
+            }
+        }
+
+        public var types: [ScaleType] { ScaleType.allCases.filter { $0.family == self } }
+    }
+
+    public var family: Family {
+        switch self {
+        case .major, .naturalMinor, .harmonicMinor: .majorMinor
+        case .majorPentatonic, .minorPentatonic, .blues: .pentatonicBlues
+        case .dorian, .phrygian, .lydian, .mixolydian: .modes
+        }
+    }
+
+    /// Semitones above the tonic, one per degree.
     public var semitones: [Int] {
         switch self {
         case .major: [0, 2, 4, 5, 7, 9, 11]
+        case .naturalMinor: [0, 2, 3, 5, 7, 8, 10]
+        case .harmonicMinor: [0, 2, 3, 5, 7, 8, 11]
+        case .majorPentatonic: [0, 2, 4, 7, 9]
+        case .minorPentatonic: [0, 3, 5, 7, 10]
+        case .blues: [0, 3, 5, 6, 7, 10]
+        case .dorian: [0, 2, 3, 5, 7, 9, 10]
+        case .phrygian: [0, 1, 3, 5, 7, 8, 10]
+        case .lydian: [0, 2, 4, 6, 7, 9, 11]
+        case .mixolydian: [0, 2, 4, 5, 7, 9, 10]
         }
     }
 
+    /// Letters above the tonic, one per degree.
+    public var letterSteps: [Int] {
+        switch self {
+        case .majorPentatonic: [0, 1, 2, 4, 5]
+        case .minorPentatonic: [0, 2, 3, 4, 6]
+        case .blues: [0, 2, 3, 4, 4, 6]
+        default: Array(0..<7)
+        }
+    }
+
+    /// "major", "natural minor", "minor pentatonic", "dorian".
     public var title: String {
         switch self {
         case .major: "major"
+        case .naturalMinor: "natural minor"
+        case .harmonicMinor: "harmonic minor"
+        case .majorPentatonic: "major pentatonic"
+        case .minorPentatonic: "minor pentatonic"
+        case .blues: "blues"
+        case .dorian: "dorian"
+        case .phrygian: "phrygian"
+        case .lydian: "lydian"
+        case .mixolydian: "mixolydian"
         }
     }
 
-    /// "W W H W W W H": the steps between neighbouring degrees, up to the octave.
+    /// Line-of-fifths position of the tonic that needs no sharps or flats (C major, A minor, D dorian …):
+    /// tonics are ordered outward from here.
+    var homeFifths: Int {
+        switch self {
+        case .major, .majorPentatonic: 0
+        case .naturalMinor, .harmonicMinor, .minorPentatonic, .blues: 3
+        case .dorian: 2
+        case .phrygian: 4
+        case .lydian: -1
+        case .mixolydian: 1
+        }
+    }
+
+    /// The steps between neighbouring degrees, up to the octave, in semitones: major is 2 2 1 2 2 2 1.
     public var stepPattern: [Int] {
         zip(semitones, semitones.dropFirst() + [12]).map { $1 - $0 }
     }
@@ -33,12 +100,12 @@ public struct Scale: Hashable, Sendable {
         self.type = type
     }
 
-    /// Degrees 1–7, spelled. Nil-free for every tonic in `Scale.majorTonics`; other tonics may need double
-    /// accidentals, which aren't modelled, so they're never offered.
+    /// The degrees, spelled. Nil when a note would need a double sharp or flat (not modelled); such scales are
+    /// never offered (`tonics(for:)` leaves them out).
     public var notes: [PitchName]? {
         var names: [PitchName] = []
-        for (degree, semitones) in type.semitones.enumerated() {
-            let letter = Letter(rawValue: (tonic.letter.rawValue + degree) % 7)!
+        for (semitones, letters) in zip(type.semitones, type.letterSteps) {
+            let letter = Letter(rawValue: (tonic.letter.rawValue + letters) % 7)!
             var offset = ((tonic.pitchClass + semitones - letter.semitone) % 12 + 12) % 12
             if offset > 6 { offset -= 12 }
             guard let accidental = Accidental(rawValue: offset) else { return nil }
@@ -47,21 +114,32 @@ public struct Scale: Hashable, Sendable {
         return names
     }
 
-    /// "E♭ major".
+    /// "E♭ major", "A minor pentatonic".
     public var name: String { "\(tonic) \(type.title)" }
 
-    /// Number of sharps (positive) or flats (negative) in the scale.
+    /// Number of sharps (positive) or flats (negative) among the scale's notes.
     public var accidentalCount: Int {
         (notes ?? []).reduce(0) { $0 + $1.accidental.offset }
     }
 
-    /// The 15 major keys, ordered as practised: C, then outward around the circle of fifths, one sharp before
-    /// one flat (G, F, D, B♭ …), ending with the enharmonic pairs (F♯/G♭, C♯/D♭, B/C♭ sit at 5–7).
-    public static let majorTonics: [PitchName] = {
-        let sharps: [PitchName] = ["G", "D", "A", "E", "B", "F#", "C#"].map { PitchName($0)! }
-        let flats: [PitchName] = ["F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"].map { PitchName($0)! }
-        return [PitchName("C")!] + zip(sharps, flats).flatMap { [$0, $1] }
-    }()
+    /// Every tonic that spells this type with single accidentals and at most 7 of them, in practice order:
+    /// fewest accidentals first, a sharp key before a flat one, then outward round the circle of fifths from the
+    /// type's home key (C for major, A for minor; this orders pentatonic scales, where several have none). For
+    /// major: C, G, F, D, B♭ … F♯, G♭, C♯, C♭. E♯, B♯ and F♭ never start a scale.
+    public static func tonics(for type: ScaleType) -> [PitchName] {
+        let all = Letter.allCases.flatMap { letter in Accidental.allCases.map { PitchName(letter: letter, accidental: $0) } }
+            .filter { !["E#", "B#", "Fb"].contains($0.ascii) }
+        let valid = all.map { Scale(tonic: $0, type: type) }.filter { $0.notes != nil && abs($0.accidentalCount) <= 7 }
+        let home = type.homeFifths
+        func key(_ scale: Scale) -> (Int, Int, Int, Int) {
+            let distance = scale.tonic.fifths - home
+            return (abs(scale.accidentalCount), scale.accidentalCount < 0 ? 1 : 0, abs(distance), distance < 0 ? 1 : 0)
+        }
+        return valid.sorted { key($0) < key($1) }.map(\.tonic)
+    }
+
+    /// The 15 major keys, in practice order.
+    public static let majorTonics: [PitchName] = tonics(for: .major)
 }
 
 extension PitchName {
@@ -80,6 +158,12 @@ extension PitchName {
     }
 
     public var pitchClass: Int { ((letter.semitone + accidental.offset) % 12 + 12) % 12 }
+
+    /// Position on the line of fifths: C 0, G 1, D 2 … F −1, B♭ −2; a sharp adds 7, a flat subtracts 7.
+    public var fifths: Int {
+        let natural: [Letter: Int] = [.f: -1, .c: 0, .g: 1, .d: 2, .a: 3, .e: 4, .b: 5]
+        return natural[letter]! + 7 * accidental.offset
+    }
 
     /// "Eb", for stats keys.
     public var ascii: String { "\(letter.name)\(accidental.ascii)" }
@@ -104,7 +188,7 @@ public enum ScaleAnswerMode: String, CaseIterable, Codable, Sendable {
 }
 
 /// Scale Identification: the app names a scale and you play its notes. Stats are keyed per scale
-/// (`scales:Eb-major`), and per degree (`scales:Eb-major:4`) when the scale is played in order, so a
+/// (`scales:Eb-major`, `scales:A-minorPentatonic`), and per degree (`scales:Eb-major:4`) when the scale is played in order, so a
 /// forgotten A♭ shows up as exactly that.
 public struct ScaleItem: QuizItem {
     public var scale: Scale
@@ -123,7 +207,7 @@ public struct ScaleItem: QuizItem {
         "\(statsPrefix)\(scale.tonic.ascii)-\(scale.type.rawValue)"
     }
 
-    /// Degree 1–7.
+    /// Degree from 1.
     public static func degreeKey(_ scale: Scale, degree: Int) -> String {
         "\(statsKey(scale)):\(degree)"
     }
@@ -131,15 +215,18 @@ public struct ScaleItem: QuizItem {
     /// Octave the scale is written and sounded in: from the tonic in octave 4.
     public static let octave = 4
 
-    /// The written notes from the tonic up to its octave (8 pitches).
+    /// The written notes from the tonic up to its octave (degrees plus the top tonic).
     public var pitches: [SpelledPitch] {
         let names = scale.notes ?? []
         let tonic = scale.tonic.pitch(octave: Self.octave)
-        return names.enumerated().map { degree, name in
-            let natural = tonic.natural(offsetBy: degree)
+        return zip(names, scale.type.letterSteps).map { name, letters in
+            let natural = tonic.natural(offsetBy: letters)
             return SpelledPitch(name.letter, name.accidental, octave: natural.octave)
         } + [scale.tonic.pitch(octave: Self.octave + 1)]
     }
+
+    /// Number of degrees (7, or 5 or 6 for pentatonic and blues).
+    public var degreeCount: Int { scale.type.semitones.count }
 
     public var pitch: SpelledPitch { pitches[0] }
 
@@ -150,18 +237,18 @@ public struct ScaleItem: QuizItem {
         }
     }
 
-    /// For an in-order answer: whether each degree 1–7 was played without a wrong note before it (the octave
+    /// For an in-order answer: whether each degree was played without a wrong note before it (the octave
     /// counts towards degree 1). Nil for any-order answers, where a wrong note can't be pinned to a degree.
     public func degreeResults(played: [Int]) -> [Bool]? {
         guard answerMode == .ascending else { return nil }
         let targets = pitches.map { (($0.midiNumber % 12) + 12) % 12 }
-        var results = Array(repeating: true, count: 7)
+        var results = Array(repeating: true, count: degreeCount)
         var position = 0
         for note in played where position < targets.count {
             if ((note % 12) + 12) % 12 == targets[position] {
                 position += 1
             } else {
-                results[position % 7] = false
+                results[position % degreeCount] = false
             }
         }
         return results
@@ -170,7 +257,7 @@ public struct ScaleItem: QuizItem {
 
 /// Scale Identification's settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct ScaleSettings: Codable, Sendable, Equatable {
-    /// Keys with up to this many sharps or flats. Default 2: C, G, F, D, B♭.
+    /// Scales with up to this many sharps or flats in their notes. Default 2: for major, C, G, F, D, B♭.
     public var maxAccidentals = 2
     public var answerMode: ScaleAnswerMode = .ascending
     public var types: Set<ScaleType> = [.major]
@@ -179,10 +266,11 @@ public struct ScaleSettings: Codable, Sendable, Equatable {
 
     public init() {}
 
+    /// Scales of the chosen types whose notes have at most `maxAccidentals` sharps or flats.
     public var scales: [Scale] {
         ScaleType.allCases.filter(types.contains).flatMap { type in
-            Scale.majorTonics.map { Scale(tonic: $0, type: type) }
-                .filter { $0.notes != nil && abs($0.accidentalCount) <= maxAccidentals }
+            Scale.tonics(for: type).map { Scale(tonic: $0, type: type) }
+                .filter { abs($0.accidentalCount) <= maxAccidentals }
         }
     }
 

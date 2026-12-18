@@ -1,3 +1,22 @@
+/// Who a lesson has particular material for. Lessons without any are fundamentals, for everyone; a tag says
+/// the lesson goes on to something specific to that group (not that others should skip it).
+public enum LessonAudience: String, CaseIterable, Sendable, Hashable {
+    /// Reading and playing written piano music, classical or otherwise.
+    case sheetMusic
+    /// Playing by ear, jamming, improvising.
+    case improvising
+    /// Making music in a DAW: piano rolls, MIDI, keys of samples.
+    case production
+
+    public var title: String {
+        switch self {
+        case .sheetMusic: "Sheet Music"
+        case .improvising: "Improvising"
+        case .production: "Production"
+        }
+    }
+}
+
 /// An interactive lesson: a sequence of short steps, each with a sentence or two, an optional staff
 /// illustration and an optional task to complete before moving on.
 ///
@@ -12,12 +31,16 @@ public struct Lesson: Identifiable, Sendable, Equatable {
     /// Show a "Practise This" button at the end, which opens the section's Practice screen (and changes
     /// nothing else: lessons stay independent of practice).
     public let offersPractice: Bool
+    /// Groups the lesson has particular material for; empty for fundamentals.
+    public let audiences: Set<LessonAudience>
 
-    public init(id: String, title: String, summary: String, offersPractice: Bool = true, steps: [LessonStep]) {
+    public init(id: String, title: String, summary: String, offersPractice: Bool = true,
+                audiences: Set<LessonAudience> = [], steps: [LessonStep]) {
         self.id = id
         self.title = title
         self.summary = summary
         self.offersPractice = offersPractice
+        self.audiences = audiences
         self.steps = steps
     }
 

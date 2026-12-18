@@ -45,7 +45,17 @@ private struct LessonRow: View {
             .font(.title2)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(lesson.title).font(.headline)
+                HStack(spacing: 6) {
+                    Text(lesson.title).font(.headline)
+                    ForEach(LessonAudience.allCases.filter(lesson.audiences.contains), id: \.self) { audience in
+                        Text(audience.title)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(.quaternary, in: .capsule)
+                    }
+                }
                 Text(lesson.summary).foregroundStyle(.secondary)
             }
             Spacer()

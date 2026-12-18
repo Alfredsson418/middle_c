@@ -25,6 +25,7 @@ public enum IntervalLessons {
         id: "intervals.counting",
         title: "What Is an Interval?",
         summary: "Counting the distance between two notes.",
+        audiences: [.production],
         steps: [
             LessonStep(
                 "An **interval** is the distance between two notes. Count the letter names from one to the other, **including both**: C, D, E is three letters, so C to E is a **3rd**.",
@@ -58,6 +59,9 @@ public enum IntervalLessons {
                 staff: treble(n(-2, "C"), n(0, "E♭", .flat)),
                 sound: [60, 63]
             ),
+            LessonStep(
+                "In a **piano roll** there's a row for every key, so intervals are counted in **semitones** there: a 2nd is 1 or 2, a 3rd 3 or 4, a 4th 5, a 5th 7, a 6th 8 or 9, a 7th 10 or 11, and an octave 12."
+            ),
         ]
     )
 
@@ -65,6 +69,7 @@ public enum IntervalLessons {
         id: "intervals.small",
         title: "Seconds and Thirds",
         summary: "Neighbours, and line to line.",
+        audiences: [.improvising],
         steps: [
             LessonStep(
                 "A **2nd** always goes from a line to the space touching it (or the reverse). Stacked, the two heads can't share a side of the stem, so they sit **either side of it**: that sideways step is how you spot a 2nd at a glance.",
@@ -94,6 +99,11 @@ public enum IntervalLessons {
                 sound: [45, 48],
                 task: .playEach([45, 48])
             ),
+            LessonStep(
+                "How they sound: **3rds** are sweet. Add a 3rd below a melody note and you've harmonised it, a trick used from hymns to pop vocals. **2nds** rub; inside a chord that rub is colour, the crunch of a sus2 or add9 chord.",
+                staff: treble(n(4), on(6), n(3), on(5), n(2), on(4)),
+                sound: [71, 74, 69, 72, 67, 71]
+            ),
         ]
     )
 
@@ -101,6 +111,7 @@ public enum IntervalLessons {
         id: "intervals.middle",
         title: "Fourths and Fifths",
         summary: "The two shapes to tell apart.",
+        audiences: [.improvising],
         steps: [
             LessonStep(
                 "A **5th** is like a 3rd, but further: **line to line** or **space to space**, with one line (or space) in between. Here: G to D.",
@@ -135,6 +146,9 @@ public enum IntervalLessons {
                 sound: [45, 52],
                 task: .playEach([45, 52])
             ),
+            LessonStep(
+                "A bare **5th** sounds open and strong: it's the **power chord** of rock, and a classic left-hand pattern under a melody (the chord's root and 5th, without the 3rd)."
+            ),
         ]
     )
 
@@ -142,6 +156,7 @@ public enum IntervalLessons {
         id: "intervals.large",
         title: "Sixths, Sevenths and Octaves",
         summary: "Wide shapes, and the same letter an octave up.",
+        audiences: [.improvising],
         steps: [
             LessonStep(
                 "An **octave** (8th) is the same letter, eight notes up: a line to a space (or the reverse), with three lines between. On the keyboard it's the same key in the next group.",
@@ -170,6 +185,9 @@ public enum IntervalLessons {
                 staff: bass(n(0), on(6)),
                 sound: [43, 53],
                 task: .playEach([43, 53])
+            ),
+            LessonStep(
+                "Using them: **6ths** harmonise a melody as sweetly as 3rds, with more space between the notes. **Octaves** in the left hand make a bass line heavier; in the right hand they make a melody cut through."
             ),
         ]
     )

@@ -93,7 +93,8 @@ public enum KeyboardGeographyLessons {
     public static let octaves = Lesson(
         id: "geography.octaves",
         title: "Octaves and Octave Numbers",
-        summary: "Which C is which.",
+        summary: "Which C is which, and MIDI note numbers.",
+        audiences: [.production],
         steps: [
             LessonStep(
                 "From one C to the next is an **octave**. A note's number says which octave it's in, and the number goes up at every C. **Middle C**, near the middle of the piano, is **C4**.",
@@ -112,6 +113,11 @@ public enum KeyboardGeographyLessons {
                 "Logic Pro and some keyboards call middle C **C3** instead, numbering every octave one lower. Same keys, different labels. Middle C uses C4 unless you change it in Settings → General.",
                 keyboard: KeyboardIllustration(highlighted: [60], labels: [60: "C4\nC3"])
             ),
+            LessonStep(
+                "MIDI numbers the keys instead of naming them: middle C is note **60**, and each key up adds one (C♯ is 61, D is 62). You'll meet these numbers in MIDI editors, drum maps and plugin settings.",
+                keyboard: KeyboardIllustration(highlighted: [60], labels: [59: "59", 60: "60", 61: "61", 62: "62"])
+            ),
+            LessonStep("Play note **67**. Count up from middle C, black keys included.", task: .play([67])),
         ]
     )
 }
@@ -145,6 +151,7 @@ public enum PlayBackLessons {
         id: "playBack.stepsFromC",
         title: "Steps Up from C",
         summary: "Hearing each white key against C.",
+        audiences: [.improvising, .production],
         steps: [
             LessonStep(
                 "In Play It Back, **C** plays first as a reference, then the note. Each white key above C has its own sound against it. Listen to the white keys from C up to the next C.",
@@ -179,6 +186,9 @@ public enum PlayBackLessons {
                 "No hint this time: C, then a mystery note.",
                 sound: [60, 65],
                 task: .play(LessonTask.allKeys(pitchClass: 5))
+            ),
+            LessonStep(
+                "This is the skill behind **playing by ear**: working out a melody or bass line from a recording a note at a time, by hearing each note against one you know. It's also how to find the key of a sample or loop: play along until one note sounds like home."
             ),
         ]
     )

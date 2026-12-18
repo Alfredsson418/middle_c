@@ -22,9 +22,14 @@ A native macOS app for piano practice.
 - **Interval Reading**: two notes on the staff, stacked (play them together) or one after the other (play
   them in order); the interval is named after you answer. 2nds to 5ths, naturals, treble clef to start;
   6ths to octaves, sharps and flats, bass or grand staff in Settings. Statistics per interval and direction.
-- **Scale Identification**: a major scale is named ("E♭ major"); play it up an octave from the tonic (any
-  octave), or each note once in any order. Notes appear on the staff, spelled, as you find them. Keys are
-  added around the circle of fifths (C, G, F, D, B♭ to start). Statistics per scale and per degree.
+- **Scale Identification**: a scale is named ("E♭ major", "A minor pentatonic", "D dorian"); play it up an
+  octave from the tonic (any octave), or each note once in any order. Notes appear on the staff, spelled, as you
+  find them. Major to start; natural and harmonic minor, major and minor pentatonic, blues, and the Dorian,
+  Phrygian, Lydian and Mixolydian modes in the Scales menu. Keys are added around the circle of fifths.
+  Statistics per scale and per degree.
+- Lessons are written for pianists who read music, improvise or produce in a DAW: fundamentals first, then where
+  it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
+  MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings).
 

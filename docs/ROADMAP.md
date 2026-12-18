@@ -13,6 +13,11 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
   stats.
 - **Lessons and practice are independent.** A lesson explains; it never unlocks or changes practice. Its last
   step can offer a "Practise this" button that opens the section's Practice screen.
+- **Three kinds of player.** Middle C is for pianists who read sheet music, and equally for those who
+  improvise and who make music in a DAW. Fundamentals come first and serve everyone; then each mode and lesson
+  shows where its skill matters for improvising (playing by ear, jamming, which notes fit) and for production
+  (piano rolls, MIDI, keys and scales in a DAW), wherever that's genuinely useful. Lessons with such material
+  carry audience tags (`LessonAudience`: Sheet Music, Improvising, Production), shown as labels, not filters.
 - **Build shared groundwork once, right before the first mode that needs it,** not upfront.
 - **Every answer is played on the keyboard** (MIDI, Musical Typing or on-screen). No multiple-choice buttons:
   the point is linking the page to the hands.
@@ -26,8 +31,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
-| Scale Identification, major keys (in order or any order; stats per scale and degree) | Done |
-| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 4 for Scale Identification | Done |
+| Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
+| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification; audience tags | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -55,7 +60,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 1.6 | ✓ Lessons for Keyboard Geography and Play It Back | Same | S |
 | 2.1 | ✓ **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | ✓ **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
-| 3.1 | ✓ **Scale Identification** (major; natural minor next): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
+| 3.1 | ✓ **Scale Identification** (major, minor, pentatonic, blues, modes): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | **Chord Identification**: a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
@@ -74,8 +79,10 @@ tritone are asked: other augmented and diminished intervals are spellings, not n
 show their *spelled* name (E♭ F G A♭ B♭ C D); a wrong note flashes red and you carry on. Start with major
 scales around the circle of fifths, then natural minor. Stats are keyed `scales:Eb-major`, and per degree
 (`scales:Eb-major:4`) from in-order answers (a wrong note before a degree counts against it). `ScaleType` in
-Core gives semitones per degree; letters step once per degree, so spelling follows. Tested over all 15 major keys.
-Natural minor is one more `ScaleType` case plus its tonics.
+Core gives semitones and letter steps per degree, so spelling follows (pentatonic scales skip letters; the blues
+scale's ♭5 shares a letter with the 5th). Each type offers every tonic it can spell with single accidentals,
+ordered by accidentals, then round the circle of fifths from its home key; tested over every type and tonic.
+More types (melodic minor, locrian, …) are one case each.
 
 **Chord Identification.** Judge answers with `ChordAnalyzer`: compare pitch-class sets, plus the bass note when
 an inversion is asked for. Stats are keyed `chords:Am7`; the heatmap becomes roots × chord types.
@@ -112,7 +119,7 @@ our own.
 | Keyboard Geography | Groups of black keys · Finding C and F · Sharps and flats on the keys · Octaves and octave numbers |
 | Play It Back | High and low · Steps up from C |
 | Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
-| Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major |
+| Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 
 Each new mode adds its lessons when it's built.
 
