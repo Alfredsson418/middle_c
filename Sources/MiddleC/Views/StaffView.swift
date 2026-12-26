@@ -37,31 +37,36 @@ struct StaffView: View {
     var kind: StaffKind
     var events: [StaffEvent]
     var cursor: Int?
+    /// Drawn after the clef on every staff. Notes then show only the signs the key doesn't give them
+    /// (a natural sign where they leave it).
+    var key: KeySignature
 
-    init(kind: StaffKind, events: [StaffEvent], cursor: Int? = nil) {
+    init(kind: StaffKind, events: [StaffEvent], cursor: Int? = nil, key: KeySignature = .none) {
         self.kind = kind
         self.events = events
         self.cursor = cursor
+        self.key = key
     }
 
     /// One note, as in Note Identification.
-    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary) {
-        self.init(kind: kind, events: note.map { [StaffEvent($0, color: noteColor)] } ?? [])
+    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary, key: KeySignature = .none) {
+        self.init(kind: kind, events: note.map { [StaffEvent($0, color: noteColor)] } ?? [], key: key)
     }
 
     var body: some View {
         Canvas { context, size in
-            StaffRenderer(kind: kind, events: events, cursor: cursor).draw(in: &context, size: size)
+            StaffRenderer(kind: kind, events: events, cursor: cursor, key: key).draw(in: &context, size: size)
         }
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
     }
 
     private var accessibilityText: String {
-        let staff = switch kind {
+        var staff = switch kind {
         case .single(let clef): "\(clef.title) staff"
         case .grand: "Grand staff"
         }
+        if key != .none { staff += ", key signature \(key.name.lowercased())" }
         switch events.count {
         case 0: return staff
         case 1 where events[0].notes.count == 1:
@@ -76,6 +81,7 @@ private struct StaffRenderer {
     let kind: StaffKind
     let events: [StaffEvent]
     let cursor: Int?
+    let key: KeySignature
 
     /// Spaces between the treble staff's bottom line and the bass staff's top line. Enough room for two
     /// ledger lines on each side without the staves crowding each other.
@@ -86,11 +92,12 @@ private struct StaffRenderer {
         // Height budget in spaces: the staves plus room for ±4 ledger lines and stems.
         let spacesTall: CGFloat = isGrand ? 4 + Self.grandStaffGap + 4 + 9 : 4 + 9
         let layouts = events.map { event in
-            ChordLayout(notes: event.notes.map { (event.clef.staffPosition(of: $0.pitch), $0.pitch.accidental) })
+            ChordLayout(signs: event.notes.map { (event.clef.staffPosition(of: $0.pitch), key.sign(for: $0.pitch)) })
         }
         let extents = layouts.map(NotationDrawing.extents)
+        let leadIn = NotationDrawing.leadIn(key: key)
         // Staff length in spaces: 16 by default, longer when the events need more room.
-        let neededSpaces = Self.leadIn + Self.trail + extents.reduce(0) { $0 + $1.left + $1.right + Self.minGap }
+        let neededSpaces = leadIn + Self.trail + extents.reduce(0) { $0 + $1.left + $1.right + Self.minGap }
         let staffSpaces = max(16, neededSpaces)
         let s = max(2, min(size.height / spacesTall, size.width / (staffSpaces + 1)))
 
@@ -113,7 +120,7 @@ private struct StaffRenderer {
         let ink = GraphicsContext.Shading.color(.primary)
         let lineWidth = max(1, 0.09 * s)
 
-        let xs = Self.eventXs(extents: extents, left: left, right: right, s: s)
+        let xs = Self.eventXs(extents: extents, left: left, right: right, s: s, leadIn: leadIn)
         if let cursor, xs.indices.contains(cursor) {
             drawCursor(at: xs[cursor], extent: extents[cursor], staves: staves.map(\.geometry), s: s, in: &context)
         }
@@ -126,6 +133,8 @@ private struct StaffRenderer {
             }
             context.stroke(lines, with: ink, lineWidth: lineWidth)
             context.fill(NotationDrawing.clefPath(staff.clef, geometry: staff.geometry, x: left + 0.5 * s), with: ink)
+            NotationDrawing.drawKeySignature(key, clef: staff.clef, geometry: staff.geometry,
+                                             x: left + NotationDrawing.keySignatureStart * s, in: &context)
         }
 
         if isGrand, let treble = staves.first?.geometry, let bass = staves.last?.geometry {
@@ -145,15 +154,15 @@ private struct StaffRenderer {
         }
     }
 
-    /// Spaces from the staff's left end to where notes may start (clef), and kept free at the right end.
-    static let leadIn: CGFloat = 4.2
+    /// Spaces kept free at the staff's right end.
     static let trail: CGFloat = 0.8
     /// Minimum space between one event's right edge and the next one's leftmost accidental.
     static let minGap: CGFloat = 1.2
 
     /// Centres of the events. A single note sits where Note Identification always drew it. Several are laid
     /// out by their real widths (accidentals, flipped heads), with the spare room shared out evenly.
-    static func eventXs(extents: [NotationDrawing.Extent], left: CGFloat, right: CGFloat, s: CGFloat) -> [CGFloat] {
+    static func eventXs(extents: [NotationDrawing.Extent], left: CGFloat, right: CGFloat, s: CGFloat,
+                        leadIn: CGFloat) -> [CGFloat] {
         let start = left + leadIn * s
         if extents.count == 1 {
             let x = start + (right - start) * 0.42
@@ -274,6 +283,7 @@ enum NotationDrawing {
 
     private static let sharpHeight: CGFloat = 2.8
     private static let flatHeight: CGFloat = 2.5
+    private static let naturalHeight: CGFloat = 2.8
     private static let accidentalGap: CGFloat = 0.3
     private static let accidentalColumnGap: CGFloat = 0.15
     private static let ledgerOverhang: CGFloat = 0.4
@@ -298,18 +308,75 @@ enum NotationDrawing {
         return Extent(left: left, right: right)
     }
 
-    private static func accidentalWidth(_ accidental: Accidental, s: CGFloat) -> CGFloat {
-        switch accidental {
-        case .natural: 0
+    private static func signWidth(_ sign: AccidentalSign?, s: CGFloat) -> CGFloat {
+        switch sign {
+        case nil: 0
         case .sharp: MusicGlyph.sharp.width(forHeight: sharpHeight * s)
         case .flat: MusicGlyph.flat.width(forHeight: flatHeight * s)
+        case .natural: MusicGlyph.natural.width(forHeight: naturalHeight * s)
+        }
+    }
+
+    /// A sign with its right edge at `right`, placed on the line or space at `y`.
+    private static func signPath(_ sign: AccidentalSign, right: CGFloat, y: CGFloat, s: CGFloat) -> Path {
+        let width = signWidth(sign, s: s)
+        switch sign {
+        case .sharp:
+            // About 2.8 spaces tall, centred on the note.
+            let height = sharpHeight * s
+            return MusicGlyph.sharp.path(height: height, origin: CGPoint(x: right - width, y: y - height / 2))
+        case .flat:
+            // The bowl sits on the note: the glyph extends about 2 spaces above and half a space below.
+            let height = flatHeight * s
+            return MusicGlyph.flat.path(height: height, origin: CGPoint(x: right - width, y: y + 0.5 * s - height))
+        case .natural:
+            // Centred on the note, like the sharp.
+            let height = naturalHeight * s
+            return MusicGlyph.natural.path(height: height, origin: CGPoint(x: right - width, y: y - height / 2))
+        }
+    }
+
+    // MARK: Key signatures
+
+    /// Where a key signature starts, in spaces from the staff's left end: past the wider clef glyph (drawn
+    /// half a space in, at the heights `clefPath` uses), plus a gap, so both staves of a grand staff line up.
+    static let keySignatureStart: CGFloat = {
+        let treble = MusicGlyph.trebleClef.width(forHeight: (11.5 + 3) / 2)
+        let bass = MusicGlyph.bassClef.width(forHeight: (8.15 - 1.6) / 2)
+        return 0.5 + max(treble, bass) + 0.7
+    }()
+    /// Horizontal distance between neighbouring sharps or flats of a signature, in spaces.
+    private static let keySignatureGap: CGFloat = 0.12
+
+    /// Width of a key signature, in spaces.
+    static func keySignatureWidth(_ key: KeySignature) -> CGFloat {
+        guard let sign = AccidentalSign(key.accidental) else { return 0 }
+        let one = signWidth(sign, s: 1)
+        return CGFloat(key.letters.count) * one + CGFloat(max(0, key.letters.count - 1)) * keySignatureGap
+    }
+
+    /// Spaces from the staff's left end to where notes may start: past the clef, and the key signature if any.
+    /// Without a signature this is where notes have always started.
+    static func leadIn(key: KeySignature) -> CGFloat {
+        key == .none ? 4.2 : keySignatureStart + keySignatureWidth(key) + 1.0
+    }
+
+    /// The key signature's sharps or flats, left to right from `x`, at their standard positions for the clef.
+    static func drawKeySignature(_ key: KeySignature, clef: Clef, geometry g: StaffGeometry, x: CGFloat,
+                                 color: Color = .primary, in context: inout GraphicsContext) {
+        guard let sign = AccidentalSign(key.accidental) else { return }
+        let s = g.spacing
+        let width = signWidth(sign, s: s)
+        for (index, position) in key.staffPositions(clef: clef).enumerated() {
+            let right = x + CGFloat(index) * (width + keySignatureGap * s) + width
+            context.fill(signPath(sign, right: right, y: g.y(forPosition: position), s: s), with: .color(color))
         }
     }
 
     /// Width of each accidental column (its widest accidental), column 0 first.
     private static func accidentalColumnWidths(_ layout: ChordLayout, s: CGFloat) -> [CGFloat] {
         (0..<layout.accidentalColumnCount).map { column in
-            layout.heads.filter { $0.accidentalColumn == column }.map { accidentalWidth($0.accidental, s: s) }.max() ?? 0
+            layout.heads.filter { $0.accidentalColumn == column }.map { signWidth($0.sign, s: s) }.max() ?? 0
         }
     }
 
@@ -319,7 +386,6 @@ enum NotationDrawing {
                                         in context: inout GraphicsContext) {
         let s = g.spacing
         let headsLeft = x - headHalfWidth * s + (layout.stem == .down && layout.hasFlippedHeads ? flipOffset : 0)
-        func width(_ accidental: Accidental) -> CGFloat { accidentalWidth(accidental, s: s) }
         // Right edge of each column: column 0 next to the heads, each further column left of the widest
         // accidental in the one before.
         var columnRight: [CGFloat] = []
@@ -330,24 +396,11 @@ enum NotationDrawing {
         }
 
         for head in layout.heads {
-            guard let column = head.accidentalColumn else { continue }
+            guard let column = head.accidentalColumn, let sign = head.sign else { continue }
             let y = g.y(forPosition: head.position)
-            let shading = GraphicsContext.Shading.color(noteColor(head.sourceIndex))
-            let right = columnRight[column]
-            switch head.accidental {
-            case .natural:
-                break
-            case .sharp:
-                // About 2.8 spaces tall, centred on the note.
-                let height = sharpHeight * s
-                let origin = CGPoint(x: right - 0.05 * s - width(.sharp), y: y - height / 2)
-                context.fill(MusicGlyph.sharp.path(height: height, origin: origin), with: shading)
-            case .flat:
-                // The bowl sits on the note: the glyph extends about 2 spaces above and half a space below.
-                let height = flatHeight * s
-                let origin = CGPoint(x: right - width(.flat), y: y + 0.5 * s - height)
-                context.fill(MusicGlyph.flat.path(height: height, origin: origin), with: shading)
-            }
+            // Sharps sit a hair further from the head than flats, as before.
+            let right = columnRight[column] - (sign == .flat ? 0 : 0.05 * s)
+            context.fill(signPath(sign, right: right, y: y, s: s), with: .color(noteColor(head.sourceIndex)))
         }
     }
 

@@ -27,7 +27,7 @@ import Testing
         let chord = layout([(6, .natural), (2, .sharp), (2, .natural), (4, .natural)])
         #expect(chord.heads.map(\.position) == [2, 4, 6])
         #expect(chord.heads.map(\.sourceIndex) == [1, 3, 0])
-        #expect(chord.heads[0].accidental == .sharp)
+        #expect(chord.heads[0].sign == .sharp)
     }
 
     @Test func triadHasNoFlippedHeads() {

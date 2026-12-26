@@ -13,7 +13,8 @@ enum Snapshots {
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
-                                           ("cheatsheets", AnyView(cheatSheetSheet))]
+                                           ("cheatsheets", AnyView(cheatSheetSheet)),
+                                           ("keys", AnyView(keySignatureSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -38,6 +39,57 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Every major key's signature in both clefs (sharps, then flats), and notes written in a key: signs only
+    /// where the key doesn't supply them, naturals where a note leaves it.
+    private static var keySignatureSheet: some View {
+        let keys = (0...7).map { KeySignature(fifths: $0)! } + (1...7).map { KeySignature(fifths: -$0)! }
+        func pitches(_ names: String...) -> [StaffNote] { names.map { StaffNote(pitch: SpelledPitch($0)!) } }
+        let g = KeySignature(fifths: 1)!, eFlat = KeySignature(fifths: -3)!
+        return VStack(spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 6) {
+                ForEach(keys, id: \.fifths) { key in
+                    VStack(spacing: 0) {
+                        Text(verbatim: "\(key.majorTonic) major · \(key.minorTonic) minor").font(.caption2).foregroundStyle(.secondary)
+                        StaffView(kind: .single(.treble), events: [], key: key).frame(height: 70)
+                        StaffView(kind: .single(.bass), events: [], key: key).frame(height: 70)
+                    }
+                    .padding(4)
+                    .background(.background, in: .rect(cornerRadius: 6))
+                }
+            }
+            HStack(spacing: 12) {
+                VStack(spacing: 2) {
+                    Text("G major: F♯ (no sign), F (♮), C♯, G").font(.caption2).foregroundStyle(.secondary)
+                    StaffView(kind: .single(.treble),
+                              events: [StaffEvent(clef: .treble, notes: pitches("F#5")), StaffEvent(clef: .treble, notes: pitches("F5")),
+                                       StaffEvent(clef: .treble, notes: pitches("C#5")), StaffEvent(clef: .treble, notes: pitches("G4"))],
+                              key: g)
+                }
+                VStack(spacing: 2) {
+                    Text("E♭ major: E♭ G B♭, then B♮ D F in the bass").font(.caption2).foregroundStyle(.secondary)
+                    StaffView(kind: .single(.bass),
+                              events: [StaffEvent(clef: .bass, notes: pitches("Eb3", "G3", "Bb3")),
+                                       StaffEvent(clef: .bass, notes: pitches("B2", "D3", "F3"))],
+                              key: eFlat)
+                }
+            }
+            .frame(height: 150)
+            HStack(spacing: 12) {
+                VStack(spacing: 2) {
+                    Text("Grand staff, D major, F♯ middle C area").font(.caption2).foregroundStyle(.secondary)
+                    StaffView(kind: .grand, note: PracticeItem(pitch: SpelledPitch("F#4")!, clef: .treble),
+                              key: KeySignature(fifths: 2)!)
+                }
+                VStack(spacing: 2) {
+                    Text("Grand staff, C♭ major (7 flats)").font(.caption2).foregroundStyle(.secondary)
+                    StaffView(kind: .grand, note: PracticeItem(pitch: SpelledPitch("Cb3")!, clef: .bass),
+                              key: KeySignature(fifths: -7)!)
+                }
+            }
+            .frame(height: 260)
         }
     }
 

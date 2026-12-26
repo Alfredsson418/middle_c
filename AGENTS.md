@@ -73,6 +73,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   the sheet; add cases there for new notation; `chords` covers multi-note layout). Multi-note layout (stems, seconds, accidental columns) is
   `ChordLayout` in Core; `NotationDrawing.drawChord` only turns it into points. Clefs and accidentals are glyph outlines from Apple Symbols
   (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.
+  Key signatures are `KeySignature` in Core (positions, and which sign each note needs); `StaffView(…, key:)`
+  draws them, and the `keys` sheet shows every one.
 - **Sound** (`Sources/MiddleC/Sound/`): one `NoteSink` interface; `AudioEngineSink` (AVAudioEngine with the GM
   piano from gs_instruments.dls, or an Audio Unit instrument loaded in-process so plugin editors work; plugin
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0

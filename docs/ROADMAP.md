@@ -44,7 +44,7 @@ and left-to-right sequences. What's left is below:
 | Piece | Today | Limitation |
 |---|---|---|
 | `PracticeItem` | spelled pitch + clef | one note only |
-| `StaffView` | chords and sequences, no key signature | no rhythm, no signature (G3) |
+| `StaffView` | chords, sequences and key signatures | no rhythm |
 | `HeatmapGrid` | built from `PracticeItem`s | each mode lays out its own grid (`HeatmapCell` is shared) |
 
 ## Plan
@@ -153,11 +153,20 @@ Each new mode adds its lessons when it's built.
   note is a quarter note.
 - Snapshot sheet `chords` (`make snapshot`), light and dark.
 
-### G3: Key signatures
+### G3: Key signatures ✓
 
-- Draw sharps and flats in the standard order and positions for both clefs (glyphs as for accidentals today).
-- A `KeySignature` in Core derived from 3.1's scale model, tested over every major and minor key. Answers are
-  still compared by MIDI number; only what's drawn changes.
+- `KeySignature` in Core (a line-of-fifths position, −7…7), derived from a `Scale`'s spelled notes: major,
+  natural minor and modes use their own notes, harmonic minor uses natural minor's (the raised 7th is written
+  as an accidental), pentatonic and blues have none of their own. It gives the letters in written order
+  (sharps F C G D A E B, flats reversed), their standard staff positions in both clefs, the pitch a position
+  is read as in the key, and the sign a note needs: none when the key supplies it, a natural sign when it
+  leaves the key. Tested over every major and minor key.
+- Written signs (`AccidentalSign`: sharp, flat, natural) are separate from what a pitch is (`Accidental`), so
+  `ChordLayout` gives natural signs accidental columns like any other sign.
+- `StaffView(…, key:)` draws the signature after the clef on every staff and moves the notes along to make
+  room; without a key nothing changes. Answers are still compared by MIDI number; only what's drawn changes.
+  No carrying of accidentals through a bar yet (there are no bars).
+- Snapshot sheet `keys` (`make snapshot`): all 15 signatures in both clefs, and notes and chords in a key.
 
 ## Future work
 

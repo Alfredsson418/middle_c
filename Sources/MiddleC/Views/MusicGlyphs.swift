@@ -10,6 +10,7 @@ enum MusicGlyph: UInt32, CaseIterable {
     case bassClef = 0x1D122
     case sharp = 0x266F
     case flat = 0x266D
+    case natural = 0x266E
 
     private static let outlines: [MusicGlyph: Path] = {
         let font = CTFontCreateWithName("Apple Symbols" as CFString, 100, nil)

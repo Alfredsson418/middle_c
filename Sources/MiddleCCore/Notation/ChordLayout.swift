@@ -19,9 +19,10 @@ public struct ChordLayout: Sendable, Equatable {
 
     public struct Head: Sendable, Equatable {
         public var position: Int
-        public var accidental: Accidental
+        /// The sign drawn in front of the head, if any (a natural sign only where a key signature needs one).
+        public var sign: AccidentalSign?
         public var side: Side
-        /// Accidental column, 0 nearest the heads; nil when there's no accidental.
+        /// Accidental column, 0 nearest the heads; nil when there's no sign.
         public var accidentalColumn: Int?
         /// Index of this note in the array the layout was made from (for per-note colours).
         public var sourceIndex: Int
@@ -36,11 +37,17 @@ public struct ChordLayout: Sendable, Equatable {
     /// Ledger line positions needed by any head, bottom to top.
     public let ledgerLines: [Int]
 
+    /// Notes with no key signature: each accidental is written as it is, naturals get no sign.
     public init(notes: [(position: Int, accidental: Accidental)]) {
+        self.init(signs: notes.map { ($0.position, AccidentalSign($0.accidental)) })
+    }
+
+    /// Notes with the signs to write in front of them (from `KeySignature.sign(for:)` when there's a key).
+    public init(signs notes: [(position: Int, sign: AccidentalSign?)]) {
         var seen = Set<Int>()
         var heads: [Head] = []
         for (index, note) in notes.enumerated() where seen.insert(note.position).inserted {
-            heads.append(Head(position: note.position, accidental: note.accidental, side: .normal,
+            heads.append(Head(position: note.position, sign: note.sign, side: .normal,
                               accidentalColumn: nil, sourceIndex: index))
         }
         heads.sort { $0.position < $1.position }
@@ -65,7 +72,7 @@ public struct ChordLayout: Sendable, Equatable {
 
         // Accidental columns, top down.
         var columns: [[Int]] = []
-        for i in heads.indices.reversed() where heads[i].accidental != .natural {
+        for i in heads.indices.reversed() where heads[i].sign != nil {
             let position = heads[i].position
             let column = columns.firstIndex { taken in
                 taken.allSatisfy { abs($0 - position) >= Self.accidentalClearance }
