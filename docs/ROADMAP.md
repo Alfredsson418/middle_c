@@ -170,6 +170,7 @@ Possible additions once the plan above has been used for a while. None are speci
 - **Grand-staff sight-reading:** hands together.
 - **More ear training:** extend Play It Back to intervals, chords and short melodies, with a tonic reference.
 - **Time:** a metronome with latency calibration, rhythm reading, and sight-reading and scales at a tempo.
+  Finger Drumming (below) needs the same timing engine; build it once for both.
 - **Daily practice:** a short mixed session across modes, weighted by weakness.
 - **Statistics overview** with trends over time, and **export** as CSV or JSON.
 
@@ -194,6 +195,44 @@ files; none are bundled. Possible steps:
 3. **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
    wrong or missed; per-passage accuracy and timing, with your best run kept per song.
 
+### Finger Drumming
+
+Playing beats on a pad controller (an MPC-style 4×4 grid, or the pads on a MIDI keyboard), the way
+producers program drums. It serves the production audience above all. The input layer already works for it:
+pads send ordinary MIDI notes, so a pad controller works as any other `NoteInputSource`. The sound is close
+too: gs_instruments.dls, already used for the piano, includes a General MIDI drum kit (the percussion bank).
+What's new is timing: in drumming, *when* a hit lands matters as much as *which* pad it's on, and today
+nothing is judged in time.
+
+**Decided:**
+
+- **General MIDI drum map first:** 36 kick, 38 snare, 42 closed hi-hat, 46 open hi-hat, 49 crash, 51 ride,
+  and so on. Which pad sends which note depends on the controller and the DAW's drum kit, so a **pad layout**
+  setting maps pads to kit pieces (GM by default; a 4×4 grid from note 36 up is a common default on pad
+  controllers). Answers compare kit pieces, so a different layout doesn't change the exercises.
+- **A step grid before drum notation.** Beats are shown as a step-sequencer grid (16 steps, a row per kit
+  piece), which producers already read. Drum notation (percussion clef, x noteheads for cymbals, a line or
+  space per instrument) comes later, if at all.
+- **An on-screen pad grid** replaces the piano keyboard in this section, and Musical Typing gets a 4×4 block of
+  Mac keys for it (by `keyCode`, as for the piano).
+- Its own sidebar section, stats keys prefixed `drums:`, lessons tagged `.production` (and `.improvising`
+  where they're about jamming).
+
+**Possible steps:**
+
+1. **Pad Geography (S–M, no timing):** a kit piece is named ("snare", "open hi-hat"); hit its pad. Needs the
+   pad grid, the drum-kit sound in `AudioEngineSink`, the layout setting, and lessons: the kit, the GM drum
+   map, pad layouts and how DAW drum kits use them. Useful on its own and waits on nothing.
+2. **Timing engine (M–L), shared with Time and Songs:** a metronome and count-in on the audio clock, latency
+   calibration (tap along to a click, keep the average offset), and a judge in Core that scores each hit as
+   on time, early, late, wrong or missed against a window in milliseconds. Pure and tested with synthetic
+   timestamps. `NoteEvent` timestamps need to be accurate enough for this; check CoreMIDI's host time first.
+3. **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
+   variations, simple fills), looped; every hit judged. Stats per pattern and per kit piece, including whether
+   a pad tends to land early or late. Tempo goes up as accuracy holds.
+4. **Later:** velocity and dynamics (accents, ghost notes), swing, rudiments split between two hands, and
+   reading drum notation.
+
 ## Not planned
 
 - **Fingering feedback:** a MIDI keyboard can't tell which finger played a note.
@@ -205,3 +244,6 @@ files; none are bundled. Possible steps:
 2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
 3. ~~Scale Identification~~: decided, major first around the circle of fifths; natural minor later (a new
    `ScaleType` case).
+4. **Finger Drumming and the app's scope:** Middle C is a piano app by name and by its lessons. A drumming
+   section makes it a practice app for producers more broadly. Keep it inside Middle C, or make it a separate
+   app that shares Core?
