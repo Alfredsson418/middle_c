@@ -63,6 +63,36 @@ public struct PianoLayout: Sendable, Equatable {
 }
 
 extension PianoLayout {
+    /// A tight range for an illustration: from the lowest to the highest of `keys`, one white key beyond each
+    /// end, widened (alternately up and down) to at least `minimumWhiteKeys`, inside the 88 keys. Starts and
+    /// ends on white keys.
+    public static func snugRange(around keys: Set<Int>, minimumWhiteKeys: Int = 10) -> ClosedRange<Int> {
+        guard var low = keys.min(), var high = keys.max() else { return 60...76 }
+        low = max(21, low)
+        high = min(108, max(low, high))
+        if isBlack(low) { low -= 1 }
+        if isBlack(high) { high += 1 }
+        func whiteBelow(_ key: Int) -> Int? {
+            var key = key - 1
+            while key >= 21, isBlack(key) { key -= 1 }
+            return key >= 21 ? key : nil
+        }
+        func whiteAbove(_ key: Int) -> Int? {
+            var key = key + 1
+            while key <= 108, isBlack(key) { key += 1 }
+            return key <= 108 ? key : nil
+        }
+        if let below = whiteBelow(low) { low = below }
+        if let above = whiteAbove(high) { high = above }
+        var upNext = true
+        while (low...high).filter({ !isBlack($0) }).count < minimumWhiteKeys {
+            let above = whiteAbove(high), below = whiteBelow(low)
+            if upNext, let above { high = above } else if let below { low = below } else if let above { high = above } else { break }
+            upNext.toggle()
+        }
+        return low...high
+    }
+
     /// A display range covering all of `ranges`, widened to whole octaves (C to B), at least `minimumOctaves`
     /// wide, and inside the 88 keys.
     public static func displayRange(covering ranges: [ClosedRange<Int>], minimumOctaves: Int = 3) -> ClosedRange<Int> {

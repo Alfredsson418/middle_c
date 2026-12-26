@@ -71,10 +71,8 @@ private struct CheatSheetKeyboard: View {
     let illustration: KeyboardIllustration
 
     var body: some View {
-        let keys = illustration.highlighted.union(illustration.labels.keys)
-        let covered = keys.min().flatMap { low in keys.max().map { [low...$0] } } ?? []
         PianoKeyboardView(
-            range: PianoLayout.displayRange(covering: covered, minimumOctaves: 2),
+            range: PianoLayout.snugRange(around: illustration.highlighted.union(illustration.labels.keys)),
             marks: Dictionary(uniqueKeysWithValues: illustration.highlighted.compactMap { UInt8(exactly: $0) }
                 .map { ($0, Color.accentColor.opacity(0.6)) }),
             keyLabels: Dictionary(uniqueKeysWithValues: illustration.labels.compactMap { key, text in
