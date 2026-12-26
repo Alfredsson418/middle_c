@@ -91,7 +91,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every try-it step must be playable and match what's drawn; `LessonTests` checks lessons in `.all`.
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff or keyboard drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
-    renders them all in `cheatsheets-*.png`.
+    renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
 - **App structure**: the sidebar is Piano (free play, always first), one section per practice mode (Lessons,
   Practice, Statistics), then Tools (Input Monitor). Modes are registered in `PracticeMode.all`
   (`Views/ContentView.swift`); the sidebar and detail view are built from it. See `docs/ROADMAP.md`. A new

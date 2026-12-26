@@ -21,6 +21,7 @@ struct LessonsView: View {
                     Button("Open Lesson", systemImage: "play") { path.append(lesson.id) }
                     if lesson.cheatSheet != nil {
                         Button("Show Cheat Sheet", systemImage: "list.bullet.rectangle") { cheatSheet = lesson }
+                        Button("Print Cheat Sheet…", systemImage: "printer") { CheatSheetPrinter.print(lesson) }
                     }
                 }
             }
@@ -160,6 +161,7 @@ struct LessonPlayerView: View {
             }
         }
         .sheet(isPresented: $showsCheatSheet) { CheatSheetSheet(lesson: lesson) }
+        .focusedSceneValue(\.cheatSheetLesson, lesson)
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
             lessonInput.handler = { event in handle(event) }

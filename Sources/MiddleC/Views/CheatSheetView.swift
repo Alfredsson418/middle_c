@@ -53,6 +53,9 @@ struct CheatSheetSheet: View {
             }
             Divider()
             HStack {
+                Button("Print…", systemImage: "printer") { CheatSheetPrinter.print(lesson) }
+                    .keyboardShortcut("p")
+                    .help("Print this cheat sheet (⌘P)")
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)

@@ -14,6 +14,11 @@ enum Snapshots {
                                            ("scales", AnyView(scaleSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet))]
+        // The printed page, US Letter, for checking the print layout.
+        if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
+            let url = directory.appendingPathComponent("cheatsheet-print.pdf")
+            do { try pdf.write(to: url); print("Wrote \(url.path)") } catch { print("cheatsheet-print.pdf: \(error)") }
+        }
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"

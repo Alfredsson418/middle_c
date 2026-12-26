@@ -85,6 +85,9 @@ struct MiddleCApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About Middle C") { AboutPanel.show() }
             }
+            CommandGroup(replacing: .printItem) {
+                PrintCheatSheetCommand()
+            }
         }
 
         Settings {
