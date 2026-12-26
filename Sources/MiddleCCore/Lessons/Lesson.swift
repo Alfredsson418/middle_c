@@ -33,15 +33,18 @@ public struct Lesson: Identifiable, Sendable, Equatable {
     public let offersPractice: Bool
     /// Groups the lesson has particular material for; empty for fundamentals.
     public let audiences: Set<LessonAudience>
+    /// The lesson on one page, to look things up without stepping through it again.
+    public let cheatSheet: CheatSheet?
 
     public init(id: String, title: String, summary: String, offersPractice: Bool = true,
-                audiences: Set<LessonAudience> = [], steps: [LessonStep]) {
+                audiences: Set<LessonAudience> = [], steps: [LessonStep], cheatSheet: CheatSheet? = nil) {
         self.id = id
         self.title = title
         self.summary = summary
         self.offersPractice = offersPractice
         self.audiences = audiences
         self.steps = steps
+        self.cheatSheet = cheatSheet
     }
 
     /// Every key the lesson asks for or plays, for checking that it fits a piano.
@@ -49,6 +52,32 @@ public struct Lesson: Identifiable, Sendable, Equatable {
         steps.flatMap { step in
             step.sound + (step.task?.targets.map(Array.init) ?? []) + (step.keyboard.map { Array($0.highlighted) } ?? [])
         }
+    }
+}
+
+/// A lesson's essentials on one page: a few terms, each with a line or two, and at most one drawing.
+public struct CheatSheet: Sendable, Equatable {
+    public struct Row: Sendable, Equatable {
+        /// A short heading, e.g. "Lines".
+        public var term: String
+        /// Uses **bold** like lesson text.
+        public var detail: String
+
+        public init(_ term: String, _ detail: String) {
+            self.term = term
+            self.detail = detail
+        }
+    }
+
+    public var rows: [Row]
+    public var staff: StaffIllustration?
+    public var keyboard: KeyboardIllustration?
+
+    /// Rows in order, written as `["Term": "Detail", …]`.
+    public init(staff: StaffIllustration? = nil, keyboard: KeyboardIllustration? = nil, _ rows: KeyValuePairs<String, String>) {
+        self.rows = rows.map { Row($0.key, $0.value) }
+        self.staff = staff
+        self.keyboard = keyboard
     }
 }
 

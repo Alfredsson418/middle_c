@@ -12,7 +12,8 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("chord-mode", AnyView(chordModeSheet))]
+                                           ("chord-mode", AnyView(chordModeSheet)),
+                                           ("cheatsheets", AnyView(cheatSheetSheet))]
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
@@ -32,6 +33,21 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Every lesson's cheat sheet, two to a row.
+    private static var cheatSheetSheet: some View {
+        let lessons = (NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
+            + IntervalLessons.all + ScaleLessons.all + ChordLessons.all).filter { $0.cheatSheet != nil }
+        return LazyVGrid(columns: [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 12) {
+            ForEach(lessons) { lesson in
+                CheatSheetCard(lesson: lesson, sheet: lesson.cheatSheet!)
+                    .font(.callout)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .background(.background, in: .rect(cornerRadius: 8))
+            }
         }
     }
 

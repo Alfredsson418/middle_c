@@ -32,7 +32,15 @@ public enum KeyboardGeographyLessons {
                 "Without looking at the screen: play the **middle key of a group of three**.",
                 task: .play(every(8))
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: twos.union(threes).filter { (48...83).contains($0) }),
+            [
+                "Pattern": "Black keys come in **groups of two** and **groups of three**, alternating all along the keyboard.",
+                "Why it matters": "Every key is found from these groups, without counting from the end.",
+                "Without looking": "Feel for the gaps between groups: two keys, then three.",
+            ]
+        )
     )
 
     public static let findingCAndF = Lesson(
@@ -61,7 +69,17 @@ public enum KeyboardGeographyLessons {
             LessonStep("Any G.", task: .play(every(7))),
             LessonStep("Any E.", task: .play(every(4))),
             LessonStep("And any A.", task: .play(every(9))),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60, 65], labels: [60: "C", 62: "D", 64: "E", 65: "F", 67: "G", 69: "A", 71: "B"]),
+            [
+                "C": "Just left of each **group of two** black keys.",
+                "F": "Just left of each **group of three**.",
+                "White keys": "**C D E F G A B**, then C again.",
+                "Around the two": "**D** between them, **E** just right of them.",
+                "Around the three": "**G** and **A** inside the group, **B** just right of it.",
+            ]
+        )
     )
 
     public static let blackKeyNames = Lesson(
@@ -87,7 +105,16 @@ public enum KeyboardGeographyLessons {
                 keyboard: KeyboardIllustration(labels: [64: "E", 65: "F"]),
                 task: .play(every(5))
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [61, 63, 66, 68, 70],
+                                           labels: [61: "C♯\nD♭", 63: "D♯\nE♭", 66: "F♯\nG♭", 68: "G♯\nA♭", 70: "A♯\nB♭"]),
+            [
+                "Naming": "A black key is named after a white neighbour: right of C is **C♯**, and the same key seen from D is **D♭**.",
+                "Five black keys": "**C♯/D♭, D♯/E♭, F♯/G♭, G♯/A♭, A♯/B♭**: each has two names.",
+                "No black key": "Between E–F and B–C. So **E♯** is the white key F, and **F♭** is E.",
+            ]
+        )
     )
 
     public static let octaves = Lesson(
@@ -118,7 +145,17 @@ public enum KeyboardGeographyLessons {
                 keyboard: KeyboardIllustration(highlighted: [60], labels: [59: "59", 60: "60", 61: "61", 62: "62"])
             ),
             LessonStep("Play note **67**. Count up from middle C, black keys included.", task: .play([67])),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [48, 60, 72], labels: [48: "C3\n48", 60: "C4\n60", 72: "C5\n72"]),
+            [
+                "Octave": "From one C to the next C.",
+                "Octave numbers": "Go up by one at **every C**. Middle C is **C4**; the B just below it is **B3**.",
+                "Logic's numbering": "Logic Pro and some keyboards call middle C **C3**: same keys, every octave labelled one lower. Choose in Settings → General.",
+                "MIDI numbers": "Middle C is **60**. Each key up adds 1, black keys included; each octave adds 12.",
+                "Converting": "MIDI number = 12 × (octave + 1) + semitones above C. G4: 12 × 5 + 7 = **67**.",
+            ]
+        )
     )
 }
 
@@ -144,7 +181,15 @@ public enum PlayBackLessons {
                 task: .play([60])
             ),
             LessonStep("Now find the second one, E. It went up.", sound: [60, 64], task: .play([64])),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [36, 84]),
+            [
+                "Direction": "**Low** notes are on the **left**, **high** notes on the **right**.",
+                "Higher or lower": "Compare the second note with the first: did it go up or down?",
+                "Finding a note": "Play the first note again, then move the way the second one went.",
+            ]
+        )
     )
 
     public static let stepsFromC = Lesson(
@@ -190,6 +235,17 @@ public enum PlayBackLessons {
             LessonStep(
                 "This is the skill behind **playing by ear**: working out a melody or bass line from a recording a note at a time, by hearing each note against one you know. It's also how to find the key of a sample or loop: play along until one note sounds like home."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60], labels: [60: "C", 62: "D", 64: "E", 65: "F", 67: "G", 69: "A", 71: "B", 72: "C"]),
+            [
+                "Reference": "In Play It Back, **C** plays first, then the note. Hear the note **against C**.",
+                "C → D": "Just one step up.",
+                "C → E": "Bright: the middle of a major chord.",
+                "C → G": "Strong and open: the sound that opens many tunes.",
+                "C → C": "The same note, higher: an **octave**.",
+                "By ear": "Work out a melody a note at a time against one you know. For a sample's key, find the note that sounds like home.",
+            ]
+        )
     )
 }

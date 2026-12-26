@@ -62,7 +62,17 @@ public enum IntervalLessons {
             LessonStep(
                 "In a **piano roll** there's a row for every key, so intervals are counted in **semitones** there: a 2nd is 1 or 2, a 3rd 3 or 4, a 4th 5, a 5th 7, a 6th 8 or 9, a 7th 10 or 11, and an octave 12."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(n(-2, "C"), n(0, "E"), Note(-2, label: "3rd"), on(0)),
+            [
+                "Interval": "The distance between two notes. Count the letters **including both**: C D E is three, so C–E is a **3rd**.",
+                "On the staff": "Every line and space is one letter. Line to next space: **2nd**. Line to next line: **3rd**.",
+                "Melodic, harmonic": "One after the other (read left to right), or **stacked** on one stem (played together).",
+                "Accidentals": "Don't change the number: C–E♭ is still a 3rd, a **minor** one; C–E is **major**.",
+                "Semitones": "As counted in a piano roll: 2nd 1–2, 3rd 3–4, 4th 5, 5th 7, 6th 8–9, 7th 10–11, octave 12.",
+            ]
+        )
     )
 
     public static let secondsAndThirds = Lesson(
@@ -104,7 +114,16 @@ public enum IntervalLessons {
                 staff: treble(n(4), on(6), n(3), on(5), n(2), on(4)),
                 sound: [71, 74, 69, 72, 67, 71]
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(Note(1, label: "2nd"), on(2), Note(0, label: "3rd"), on(2)),
+            [
+                "2nd": "A line to the space touching it. Stacked, the heads sit **either side of the stem**.",
+                "3rd": "**Line to line** or **space to space**, skipping one. Stacked, the heads sit on top of each other like a snowman.",
+                "On the keys": "A 2nd is the **next white key**; a 3rd **skips one**.",
+                "Sound": "3rds are **sweet**: add one below a melody to harmonise it. 2nds **rub**: the crunch in sus2 and add9 chords.",
+            ]
+        )
     )
 
     public static let fourthsAndFifths = Lesson(
@@ -149,7 +168,16 @@ public enum IntervalLessons {
             LessonStep(
                 "A bare **5th** sounds open and strong: it's the **power chord** of rock, and a classic left-hand pattern under a melody (the chord's root and 5th, without the 3rd)."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(Note(2, label: "4th"), on(5), Note(2, label: "5th"), on(6)),
+            [
+                "4th": "A **line to a space** (or space to line), one step short of a 5th. G–C.",
+                "5th": "**Line to line** or **space to space**, with one line (or space) between. G–D.",
+                "Quick test": "Both on lines or both in spaces: **odd** (3rd, 5th, 7th). One of each: **even** (2nd, 4th, 6th, octave).",
+                "Sound": "A bare 5th is open and strong: the **power chord**, and a left-hand root-and-5th under a melody.",
+            ]
+        )
     )
 
     public static let sixthsToOctaves = Lesson(
@@ -189,6 +217,15 @@ public enum IntervalLessons {
             LessonStep(
                 "Using them: **6ths** harmonise a melody as sweetly as 3rds, with more space between the notes. **Octaves** in the left hand make a bass line heavier; in the right hand they make a melody cut through."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(Note(-2, label: "6th"), on(3), Note(-2, label: "7th"), on(4), Note(-2, label: "8ve"), on(5)),
+            [
+                "6th": "A line to a space. C–A.",
+                "7th": "Line to line or space to space, with **two** lines (or spaces) between. One short of an octave. C–B.",
+                "Octave": "The **same letter**, eight notes up: line to space with three lines between. The same key in the next group.",
+                "Using them": "6ths harmonise like 3rds, with more room. Octaves make a bass line heavier and a melody cut through.",
+            ]
+        )
     )
 }

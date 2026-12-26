@@ -75,6 +75,26 @@ struct LessonTests {
         #expect(each.isSolved)
     }
 
+    @Test("Every lesson has a cheat sheet that fits its drawing", arguments: allLessons)
+    func cheatSheet(_ lesson: Lesson) throws {
+        let sheet = try #require(lesson.cheatSheet, "\(lesson.id) has no cheat sheet")
+        #expect(sheet.rows.count >= 3, "\(lesson.id): a cheat sheet needs a few points")
+        #expect(sheet.rows.count <= 7, "\(lesson.id): a cheat sheet should fit on one page")
+        for row in sheet.rows {
+            #expect(!row.term.isEmpty && !row.detail.isEmpty, "\(lesson.id): empty row")
+        }
+        let terms = sheet.rows.map(\.term)
+        #expect(Set(terms).count == terms.count, "\(lesson.id): repeated term")
+        #expect(sheet.staff == nil || sheet.keyboard == nil, "\(lesson.id): one drawing per cheat sheet")
+        for position in sheet.staff?.positions ?? [] {
+            #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")
+        }
+        let keys = Array(sheet.keyboard?.highlighted ?? []) + Array(sheet.keyboard?.labels.keys ?? [:].keys)
+        for key in keys {
+            #expect((21...108).contains(key), "\(lesson.id): key \(key) isn't on an 88-key piano")
+        }
+    }
+
     @Test("Lesson ids are unique")
     func uniqueIDs() {
         let ids = Self.allLessons.map(\.id)

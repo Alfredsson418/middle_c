@@ -9,14 +9,22 @@ struct LessonsView: View {
     var onPractise: (() -> Void)?
     @Environment(LessonStore.self) private var store
     @State private var path: [String] = []
+    @State private var cheatSheet: Lesson?
 
     var body: some View {
         NavigationStack(path: $path) {
             List(Array(lessons.enumerated()), id: \.element.id) { index, lesson in
                 NavigationLink(value: lesson.id) {
-                    LessonRow(number: index + 1, lesson: lesson, progress: store.progress)
+                    LessonRow(number: index + 1, lesson: lesson, progress: store.progress) { cheatSheet = lesson }
+                }
+                .contextMenu {
+                    Button("Open Lesson", systemImage: "play") { path.append(lesson.id) }
+                    if lesson.cheatSheet != nil {
+                        Button("Show Cheat Sheet", systemImage: "list.bullet.rectangle") { cheatSheet = lesson }
+                    }
                 }
             }
+            .sheet(item: $cheatSheet) { lesson in CheatSheetSheet(lesson: lesson) }
             .navigationDestination(for: String.self) { id in
                 if let lesson = lessons.first(where: { $0.id == id }) {
                     LessonPlayerView(lesson: lesson, onPractise: onPractise)
@@ -32,6 +40,7 @@ private struct LessonRow: View {
     let number: Int
     let lesson: Lesson
     let progress: LessonProgress
+    let showCheatSheet: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -62,10 +71,19 @@ private struct LessonRow: View {
             if let step = progress.resumeStep[lesson.id] {
                 Text("Step \(step + 1) of \(lesson.steps.count)").font(.callout).foregroundStyle(.secondary)
             }
+            if lesson.cheatSheet != nil {
+                Button("Cheat Sheet", systemImage: "list.bullet.rectangle", action: showCheatSheet)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .help("Show the cheat sheet")
+            }
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityValue(progress.completed.contains(lesson.id) ? "Completed" : "")
+        .accessibilityAction(named: "Show Cheat Sheet", showCheatSheet)
     }
 }
 
@@ -86,6 +104,7 @@ struct LessonPlayerView: View {
     @State private var feedback: Feedback?
     @State private var wrongKey: Int?
     @State private var loaded = false
+    @State private var showsCheatSheet = false
 
     enum Feedback: Equatable {
         case right
@@ -134,6 +153,13 @@ struct LessonPlayerView: View {
             navigation
         }
         .navigationTitle(lesson.title)
+        .toolbar {
+            if lesson.cheatSheet != nil {
+                Button("Cheat Sheet", systemImage: "list.bullet.rectangle") { showsCheatSheet = true }
+                    .help("Show the lesson's cheat sheet")
+            }
+        }
+        .sheet(isPresented: $showsCheatSheet) { CheatSheetSheet(lesson: lesson) }
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
             lessonInput.handler = { event in handle(event) }

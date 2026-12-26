@@ -48,7 +48,19 @@ public enum NoteIdentificationLessons {
                 "So far the notes have no names. A **clef** at the start of the staff fixes which note each line and space stands for. That's the next lesson: the bass clef.",
                 staff: StaffIllustration(clef: .bass)
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: StaffIllustration(notes: [Note(line(2), label: "Line"), Note(space(3), label: "Space")],
+                                     positionLabels: Dictionary(uniqueKeysWithValues: (1...5).map { (line($0), "\($0)") })),
+            [
+                "Staff": "**Five lines** and **four spaces**.",
+                "Counting": "From the **bottom** up: the 1st line is at the bottom, the 5th at the top. Spaces go from the 1st to the 4th.",
+                "Notes": "**On a line** (the line runs through it) or **in a space** (between two lines).",
+                "Pitch": "Higher on the staff sounds **higher**. Each step, line to space or space to line, is the next note.",
+                "Ledger lines": "Short extra lines for notes above or below the staff.",
+                "Clef": "Says which note each line and space stands for.",
+            ]
+        )
     )
 
     // MARK: Clefs
@@ -100,7 +112,18 @@ public enum NoteIdentificationLessons {
                 "That's the bass clef: the left hand's staff in piano music, and where bass lines are written. Practice draws notes on it at random; start with **Landmarks** or **Lines Only** under Notes if all of them at once is too much.",
                 staff: StaffIllustration(clef: .bass, notes: ["C2", "C3", "F3", "C4"].map { note($0, .bass, letter($0)) })
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: StaffIllustration(clef: .bass, notes: ["G2", "A2", "B2", "C3", "D3", "E3", "F3", "G3", "A3"].map { note($0, .bass, letter($0)) },
+                                     highlighted: [line(4)]),
+            [
+                "Bass clef": "The **F clef**: its dots sit either side of the 4th line, and that line is **F3**, the F below middle C.",
+                "Lines": "**G B D F A**, from the bottom: \"**G**ood **B**oys **D**o **F**ine **A**lways\".",
+                "Spaces": "**A C E G**: \"**A**ll **C**ows **E**at **G**rass\".",
+                "Middle C": "On the first ledger line **above** the bass staff.",
+                "Used for": "The left hand in piano music, and bass lines.",
+            ]
+        )
     )
 
     public static let trebleClef = Lesson(
@@ -136,7 +159,18 @@ public enum NoteIdentificationLessons {
                 staff: StaffIllustration(clef: .treble, notes: [note("E4", .treble, "E"), note("D4", .treble, "D"), note("C4", .treble, "Middle C")]),
                 task: .play([key("C4")])
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: StaffIllustration(clef: .treble, notes: ["E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5"].map { note($0, .treble, letter($0)) },
+                                     highlighted: [line(2)]),
+            [
+                "Treble clef": "The **G clef**: its curl wraps around the 2nd line, and that line is **G4**, the G above middle C.",
+                "Lines": "**E G B D F**, from the bottom: \"**E**very **G**ood **B**oy **D**oes **F**ine\".",
+                "Spaces": "**F A C E**, from the bottom.",
+                "Below": "**D** hangs below the bottom line; **middle C** sits on the ledger line under it.",
+                "Middle C": "The same key as the C above the bass staff.",
+            ]
+        )
     )
 
     // MARK: Beyond the staff
@@ -171,7 +205,17 @@ public enum NoteIdentificationLessons {
                        task: .play([key("A5")])),
             LessonStep("And one below the treble staff: two ledger lines down.", staff: StaffIllustration(clef: .treble, notes: [note("A3", .treble)]),
                        task: .play([key("A3")])),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: StaffIllustration(clef: .treble, notes: ["A3", "C4", "A5", "C6"].map { note($0, .treble, $0) }),
+            [
+                "Rule": "Ledger lines carry on the staff's pattern: line, space, line. Every step is still the **next letter**.",
+                "Above bass": "B in the space, **C4** (middle C) on the 1st ledger line, D, **E4** on the 2nd.",
+                "Below bass": "F hangs below, **E2** on the 1st ledger line, D, **C2** on the 2nd.",
+                "Above treble": "G above the top line, **A5** on the 1st ledger line, B, **C6** on the 2nd.",
+                "Below treble": "D hangs below, **C4** (middle C) on the 1st ledger line, B, **A3** on the 2nd.",
+            ]
+        )
     )
 
     public static let grandStaff = Lesson(
@@ -218,7 +262,17 @@ public enum NoteIdentificationLessons {
                 "Practice can ask only the landmarks: choose **Landmarks** in the Notes menu on the Practice screen. Once they're instant, switch back to All Notes.",
                 grandStaff: GrandStaffIllustration(note: SpelledPitch(.f, octave: 3), clef: .bass)
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: StaffIllustration(clef: .bass, notes: ["C2", "C3", "F3", "C4"].map { note($0, .bass, $0) }),
+            [
+                "Grand staff": "Treble staff (right hand) above bass staff (left hand), joined by a brace.",
+                "Middle C": "Between the two staves, on a ledger line of either one.",
+                "Bass landmarks": "**C2** two ledger lines below, **C3** in the 2nd space, **F3** on the F line, **C4** above.",
+                "Treble landmarks": "**C4** below, **G4** on the G line, **C5** in the 3rd space, **C6** two ledger lines above.",
+                "Reading": "Find the nearest landmark, then count steps from it.",
+            ]
+        )
     )
 
     public static let sharpsAndFlats = Lesson(
@@ -265,7 +319,18 @@ public enum NoteIdentificationLessons {
                 "To practise them, switch on **Accidentals** in the Practice toolbar.",
                 staff: StaffIllustration(clef: .bass, notes: [note("F#3", .bass, "F♯"), note("Bb2", .bass, "B♭"), note("C#3", .bass, "C♯"), note("Ab2", .bass, "A♭")])
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [key("F#4"), key("Bb4")],
+                                           labels: [key("E4"): "E", key("F4"): "F", key("F#4"): "F♯\nG♭", key("Bb4"): "B♭\nA♯", key("B4"): "B"]),
+            [
+                "Sharp ♯": "Raises a note to the **next key up** (to the right), usually a black key.",
+                "Flat ♭": "Lowers a note to the **next key down** (to the left).",
+                "On the staff": "Written just in front of the note, on the same line or space. Read the note, then move one key.",
+                "Two names": "One key, two spellings: **F♯ = G♭**. The music around it decides which is used.",
+                "No black key": "Between E–F and B–C a sharp or flat lands on a white key: **E♯ = F**, **C♭ = B**.",
+            ]
+        )
     )
 }
 

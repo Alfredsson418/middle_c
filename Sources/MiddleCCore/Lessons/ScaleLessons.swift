@@ -57,7 +57,15 @@ public enum ScaleLessons {
                 "And a whole step above any **B**. Skip C: **C♯**.",
                 task: .play(every(1))
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [64, 65, 71, 72], labels: [60: "C", 62: "D", 64: "E", 65: "F", 71: "B", 72: "C"]),
+            [
+                "Half step": "The **very next key**, black or white, with nothing in between.",
+                "White-key half steps": "**E–F** and **B–C**: no black key between them.",
+                "Whole step": "Two half steps: **skip one key**. C–D, with C♯ between.",
+            ]
+        )
     )
 
     public static let majorPattern = Lesson(
@@ -83,7 +91,15 @@ public enum ScaleLessons {
             LessonStep(
                 "A scale uses **every letter once**, in order: C D E F G A B. That rule decides whether a black key is spelled as a sharp or a flat, as the next lessons show."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("C", from: 60),
+            [
+                "Pattern": "**W W H W W W H** (whole, whole, half, whole, whole, whole, half).",
+                "C major": "All white keys: the half steps fall at **E–F** and **B–C**. No sharps or flats.",
+                "Spelling": "A scale uses **every letter once**, in order. That decides sharp or flat.",
+            ]
+        )
     )
 
     public static let oneAccidental = Lesson(
@@ -113,7 +129,15 @@ public enum ScaleLessons {
                 sound: majorScale(from: 53),
                 task: .playEach(Set(majorScale(from: 53)))
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("G", from: 55),
+            [
+                "G major": "G A B C D E **F♯**: one sharp.",
+                "F major": "F G A **B♭** C D E: one flat.",
+                "Why B♭, not A♯": "A is already used; every letter once, so the next one is B.",
+            ]
+        )
     )
 
     public static let twoAccidentals = Lesson(
@@ -146,7 +170,17 @@ public enum ScaleLessons {
             LessonStep(
                 "C, G, F, D and B♭ major are what Practice asks for first. Add keys in Settings as these become easy."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("D", from: 62),
+            [
+                "D major": "D E **F♯** G A B **C♯**: two sharps.",
+                "B♭ major": "**B♭** C D **E♭** F G A: two flats.",
+                "Sharp keys": "Each key a 5th up adds a sharp: C, G, D, A …",
+                "Flat keys": "Each key a 5th down adds a flat: C, F, B♭, E♭ …",
+                "Practice": "Asks C, G, F, D and B♭ major first. Add keys in Settings.",
+            ]
+        )
     )
 
     // MARK: Beyond major
@@ -176,7 +210,16 @@ public enum ScaleLessons {
             LessonStep(
                 "Pop, film and electronic music mostly use **natural minor**; harmonic minor turns up for drama or a classical touch. Turn either on in Practice's **Scales** menu."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("A", .harmonicMinor, from: 57),
+            [
+                "Relative minor": "Same notes as a major scale, from its **6th** degree. A minor ↔ C major.",
+                "Natural minor": "**W H W W H W W**. A B C D E F G.",
+                "Harmonic minor": "Natural minor with a **raised 7th**: A B C D E F **G♯**. The F–G♯ gap gives its exotic sound.",
+                "Where": "Natural minor in pop, film and electronic music; harmonic minor for drama or a classical touch.",
+            ]
+        )
     )
 
     public static let pentatonic = Lesson(
@@ -205,7 +248,16 @@ public enum ScaleLessons {
                 sound: [63, 66, 68, 70, 73],
                 task: .playEach([61, 63, 66, 68, 70])
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("A", .minorPentatonic, from: 57),
+            [
+                "Major pentatonic": "Major without its 4th and 7th: **C D E G A**.",
+                "No clashes": "No half steps, so no two notes rub: the first scale for improvising.",
+                "Minor pentatonic": "The same five notes from the relative minor: **A C D E G**. Rock, blues and pop solos.",
+                "Black keys": "All five form one: G♭ major or E♭ minor pentatonic.",
+            ]
+        )
     )
 
     public static let blues = Lesson(
@@ -229,7 +281,16 @@ public enum ScaleLessons {
                 "In a 12-bar blues in A, the chords are A, D and E, and A blues fits over all three. That makes it the scale to jam with first, in blues, rock, funk and soul."
             ),
             playStep("Now **C blues**, from middle C: C E♭ F G♭ G B♭ C.", "C", .blues, from: 60),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("A", .blues, from: 57),
+            [
+                "Blues scale": "Minor pentatonic plus the **♭5**: A C D **E♭** E G.",
+                "Blue note": "Use it **in passing**: slide 4 → ♭5 → 5 (D, E♭, E) rather than resting on it.",
+                "12-bar blues": "In A the chords are A, D and E; A blues fits over all three.",
+                "C blues": "C E♭ F G♭ G B♭.",
+            ]
+        )
     )
 
     public static let modes = Lesson(
@@ -268,7 +329,18 @@ public enum ScaleLessons {
             LessonStep(
                 "Every mode works from any note: **C Dorian** is C D E♭ F G A B♭. Turn modes on in Practice's **Scales** menu to learn them in every key."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("D", .dorian, from: 62),
+            [
+                "Mode": "A major scale's notes played from a **different starting note**.",
+                "Dorian": "Minor with a **natural 6th**. White keys D to D. Jazz, funk, soul, house.",
+                "Phrygian": "Minor with a **flat 2nd**. White keys E to E. Dark, Spanish flavour, metal.",
+                "Lydian": "Major with a **sharp 4th**. White keys F to F. Bright and floating.",
+                "Mixolydian": "Major with a **flat 7th**. White keys G to G. Rock, blues and funk riffs.",
+                "Any note": "Every mode works from any note: **C Dorian** is C D E♭ F G A B♭.",
+            ]
+        )
     )
 
     public static let improvising = Lesson(
@@ -302,6 +374,17 @@ public enum ScaleLessons {
             LessonStep(
                 "**A rough mood guide.** Major and Lydian: bright. Mixolydian: bright with an edge. Dorian: minor but hopeful. Natural minor: sad or serious. Phrygian and harmonic minor: dark and tense. Pentatonic: open, and nothing clashes. Blues: gritty."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [57, 60, 64], labels: [57: "A", 60: "C", 64: "E"]),
+            [
+                "Pick the scale": "From the key: in A minor, A natural minor or A minor pentatonic.",
+                "Relative keys": "Share their notes: C major and A minor, with a different home.",
+                "Chord tones": "End phrases on a note of the chord underneath. Over Am (A C E), C or E sounds settled.",
+                "Chords of a key": "Stack every other note of the scale: C–E–G, D–F–A, E–G–B …",
+                "In a DAW": "Piano rolls can snap notes to a scale, such as Logic's **Scale Quantize**.",
+                "Moods": "Major, Lydian: bright. Mixolydian: bright, with an edge. Dorian: hopeful minor. Natural minor: sad, serious. Phrygian, harmonic minor: dark. Pentatonic: open. Blues: gritty.",
+            ]
+        )
     )
 }

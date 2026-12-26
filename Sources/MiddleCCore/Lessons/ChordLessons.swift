@@ -58,7 +58,16 @@ public enum ChordLessons {
                 sound: [67, 71, 74],
                 task: .playEach([67, 71, 74])
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2], "C E G") + triad([1, 3, 5], "F A C")),
+            [
+                "Chord": "Three or more notes played together.",
+                "Triad": "A **root**, a **3rd** above it and a **5th** above the root. C E G.",
+                "On the staff": "A **snowman**: three lines in a row, or three spaces.",
+                "On the keys": "On white keys, **every other key**: play one, skip one, play one, skip one, play one.",
+            ]
+        )
     )
 
     public static let majorAndMinor = Lesson(
@@ -98,7 +107,16 @@ public enum ChordLessons {
                 sound: [62, 66, 69],
                 task: .playEach([62, 66, 69])
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60, 63, 64, 67], labels: [60: "C", 63: "E♭", 64: "E", 67: "G"]),
+            [
+                "Major": "**4 + 3** half steps: C E G. Bright and settled.",
+                "Minor": "**3 + 4** half steps: C E♭ G. Darker. Only the 3rd changes.",
+                "Symbols": "A letter alone is major (**C**); **m** is minor (**Cm**, also Cmin or C−).",
+                "Voicing": "With a symbol, any order and octave counts.",
+            ]
+        )
     )
 
     public static let diminishedAndAugmented = Lesson(
@@ -131,7 +149,15 @@ public enum ChordLessons {
             LessonStep(
                 "Major and minor are the everyday chords; diminished and augmented are passing colours. Practice starts with major and minor; turn the others on in the **Chords** menu."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([4, 6, 8], "B°") + triad([-2, 0, 2], "C+", accidentals: [.natural, .natural, .sharp])),
+            [
+                "Diminished": "Two minor 3rds (**3 + 3**): B D F. Tense; wants to move on. **B°** or Bdim.",
+                "Augmented": "Two major 3rds (**4 + 4**): C E G♯. Dreamy, unresolved. **C+** or Caug.",
+                "Use": "Passing colours; major and minor are the everyday chords.",
+            ]
+        )
     )
 
     public static let chordsInAKey = Lesson(
@@ -175,7 +201,19 @@ public enum ChordLessons {
             LessonStep(
                 "For writing and jamming: choose a key, take chords from its list, and anything you play over them from the key's scale will fit. In a minor key the same idea gives **i ii° III iv v VI VII** (Am Bdim C Dm Em F G in A minor)."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2], "C") + triad([-1, 1, 3], "Dm") + triad([0, 2, 4], "Em")
+                          + triad([1, 3, 5], "F") + triad([2, 4, 6], "G") + triad([3, 5, 7], "Am")
+                          + triad([4, 6, 8], "B°")),
+            [
+                "In C major": "A triad on every scale note: **C Dm Em F G Am B°**.",
+                "Numerals": "**I ii iii IV V vi vii°**: upper case major, lower case minor. The same in every major key.",
+                "I IV V": "C, F and G in C: most blues, folk and rock.",
+                "I–V–vi–IV": "C G Am F: the four-chord pop loop.",
+                "Minor keys": "**i ii° III iv v VI VII**. In A minor: Am B° C Dm Em F G.",
+            ]
+        )
     )
 
     public static let inversions = Lesson(
@@ -214,6 +252,17 @@ public enum ChordLessons {
             LessonStep(
                 "Turn on **Inversions** in Practice's Chords menu to read them on the staff and as slash chords."
             ),
-        ]
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2], "C") + triad([0, 2, 5], "C/E") + triad([2, 5, 7], "C/G")),
+            [
+                "Root position": "Root at the bottom: C E G.",
+                "1st inversion": "3rd at the bottom: E G C, written **C/E**.",
+                "2nd inversion": "5th at the bottom: G C E, written **C/G**.",
+                "On the staff": "The snowman breaks: one gap is a 4th.",
+                "Slash chords": "Chord / bass note: **C/E** is C major with E at the bottom.",
+                "Why invert": "Smooth changes: C to **F/C** keeps C in place and moves two fingers.",
+            ]
+        )
     )
 }
