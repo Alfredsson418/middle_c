@@ -4,10 +4,10 @@ A native macOS app for piano practice.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img src="docs/images/screenshot-light.png" alt="Middle C practising Note Identification: a note on the bass staff, the sidebar with each mode's lessons, practice and statistics, and an on-screen piano with Musical Typing key caps." width="800">
+  <img src="docs/images/screenshot-light.png" alt="Middle C practising Note Identification: a note on the bass staff, the sidebar with the practice modes, a switch between lessons, practice and statistics, and an on-screen piano with Musical Typing key caps." width="800">
 </picture>
 
-- **Lessons**: short interactive lessons at the top of each section, a step at a time, with try-it steps
+- **Lessons**: short interactive lessons in every practice mode, a step at a time, with try-it steps
   answered on the staff or the keyboard: the staff, both clefs, ledger lines, landmarks and accidentals;
   finding keys and octave numbers; hearing high and low, and steps up from C.
 - **Note Identification**: a note appears on the staff and you answer by playing it on a MIDI keyboard, on the
@@ -51,6 +51,8 @@ A native macOS app for piano practice.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings). With a metronome (⌘K): 40 to 208 BPM, an accent
   every 2 to 6 beats or none.
+- **Input Monitor** (Window menu, ⌥⌘I): every note that comes in, to check that a keyboard works. Practice is paused while
+  its window is in front.
 
 Planned practice modes: see [docs/ROADMAP.md](docs/ROADMAP.md).
 

@@ -1,8 +1,11 @@
 import MiddleCCore
 import SwiftUI
 
-/// Milestone 1 debug view: a live log of incoming notes, with device and Musical Typing status in the inspector.
+/// A window of its own, for checking that a keyboard works: a live log of incoming notes, with device and Musical Typing
+/// status in the inspector. Practice is paused while it's in front.
 struct InputMonitorView: View {
+    static let windowID = "inputMonitor"
+
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @State private var showInspector = true

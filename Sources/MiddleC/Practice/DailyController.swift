@@ -24,9 +24,14 @@ final class DailyController {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
 
-    init(settings: SettingsStore, stats: StatsController) {
+    @ObservationIgnored private let input: InputHub
+    @ObservationIgnored private var isOnScreen = false
+
+    init(settings: SettingsStore, stats: StatsController, input: InputHub) {
         self.settings = settings
         self.stats = stats
+        self.input = input
+        input.addPauseHandler { [weak self] _ in self?.updateClock() }
         stats.onAnswer = { [weak self] mode, isCorrect in
             self?.change { $0.record(mode: mode, isCorrect: isCorrect, at: .now) }
         }
@@ -88,8 +93,20 @@ final class DailyController {
     }
 
     /// The clock runs only while the session is on screen.
-    func appeared() { change { $0.resume(at: .now) } }
-    func disappeared() { change { $0.pause(at: .now) } }
+    func appeared() {
+        isOnScreen = true
+        updateClock()
+    }
+
+    func disappeared() {
+        isOnScreen = false
+        updateClock()
+    }
+
+    private func updateClock() {
+        let runs = isOnScreen && !input.isPracticePaused
+        change { if runs { $0.resume(at: .now) } else { $0.pause(at: .now) } }
+    }
 
     private func change(_ body: (inout DailySession) -> Void) {
         guard isRunning, var session = stats.book.dailySession else { return }

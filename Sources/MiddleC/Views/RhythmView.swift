@@ -368,8 +368,8 @@ struct RhythmStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Rhythm Reading")
+        .navigationTitle("Rhythm Reading")
+        .navigationSubtitle("Statistics")
     }
 
     private var lifetimeFigures: Int {

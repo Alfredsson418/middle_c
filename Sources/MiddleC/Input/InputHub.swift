@@ -27,7 +27,11 @@ final class InputHub {
     private(set) var log: [LogEntry] = []
     private(set) var startError: String?
 
+    /// True while the Input Monitor's window is in front: keys pressed to test a keyboard aren't answers.
+    private(set) var isPracticePaused = false
+
     @ObservationIgnored private var eventHandlers: [(NoteEvent) -> Void] = []
+    @ObservationIgnored private var pauseHandlers: [(Bool) -> Void] = []
     /// Every event that gets through, note-offs included (for echoing input as sound).
     @ObservationIgnored var onEvent: ((NoteEvent) -> Void)?
     /// Drops an event before anything sees it: our own MIDI output looping back in.
@@ -60,6 +64,17 @@ final class InputHub {
         eventHandlers.append(handler)
     }
 
+    /// Called with true when practice is paused, and false when it goes on.
+    func addPauseHandler(_ handler: @escaping (Bool) -> Void) {
+        pauseHandlers.append(handler)
+    }
+
+    func setPracticePaused(_ paused: Bool) {
+        guard paused != isPracticePaused else { return }
+        isPracticePaused = paused
+        pauseHandlers.forEach { $0(paused) }
+    }
+
     func clearLog() { log.removeAll() }
 
     func sourceName(for source: NoteSource) -> String {
@@ -83,6 +98,8 @@ final class InputHub {
         nextLogID += 1
         if log.count > logLimit { log.removeLast(log.count - logLimit) }
         onEvent?(event)
+        // Releases still get through, for keys that were held down when it paused.
+        if isPracticePaused, event.isNoteOn { return }
         eventHandlers.forEach { $0(event) }
     }
 }

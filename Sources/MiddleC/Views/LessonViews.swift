@@ -31,8 +31,8 @@ struct LessonsView: View {
                     LessonPlayerView(lesson: lesson, onPractise: onPractise)
                 }
             }
-            .navigationTitle("Lessons")
-            .navigationSubtitle(section)
+            .navigationTitle(section)
+            .navigationSubtitle("Lessons")
         }
     }
 }

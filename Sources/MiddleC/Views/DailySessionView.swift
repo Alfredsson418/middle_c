@@ -175,7 +175,7 @@ struct DailyBlockList: View {
 
     private func symbol(_ index: Int) -> String {
         if isDone(index) { return "checkmark.circle.fill" }
-        return PracticeMode.mode(id: blocks[index].mode)?.practiceSymbol ?? "music.note"
+        return PracticeMode.mode(id: blocks[index].mode)?.symbol ?? "music.note"
     }
 
     /// "3 min" ahead, "18 of 20 correct, 3 min" behind.

@@ -73,6 +73,8 @@ final class ModeController<Item: QuizItem> {
         self.stats = stats
         self.behaviour = behaviour
         input.addEventHandler { [weak self] event in self?.handle(event) }
+        // The time away doesn't count as thinking time.
+        input.addPauseHandler { [weak self] paused in if !paused { self?.repeatCurrent() } }
     }
 
     var lastAttempt: Attempt? {

@@ -190,8 +190,8 @@ struct PlayBackStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Play It Back")
+        .navigationTitle("Play It Back")
+        .navigationSubtitle("Statistics")
     }
 
     /// Sharps only: what's heard is a key, so each black key has one cell (E♯ and B♯ are white keys).

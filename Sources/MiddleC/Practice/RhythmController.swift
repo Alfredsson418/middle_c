@@ -38,6 +38,7 @@ final class RhythmController {
         self.settings = settings
         self.stats = stats
         input.addEventHandler { [weak self] event in self?.handle(event) }
+        input.addPauseHandler { [weak self] paused in if paused { self?.stopRunning() } }
         session.onFinish = { [weak self] in self?.finished($0) }
         calibrationClick.onInterruption = { [weak self] in
             self?.calibrationClick.stop()
@@ -57,6 +58,10 @@ final class RhythmController {
 
     func deactivate() {
         isActive = false
+        stopRunning()
+    }
+
+    private func stopRunning() {
         endCalibration()
         if session.isRunning { session.cancel() }
     }

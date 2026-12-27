@@ -442,7 +442,7 @@ private struct DailySettingsForm: View {
                 ForEach(PracticeMode.all) { mode in
                     Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
                            set: { settings.value.daily.setIncluded($0, mode.id) }) {
-                        Label(mode.title, systemImage: mode.practiceSymbol)
+                        Label(mode.title, systemImage: mode.symbol)
                     }
                 }
             } header: {
@@ -458,6 +458,7 @@ private struct DailySettingsForm: View {
 private struct GeneralSettingsForm: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(StatsController.self) private var stats
+    @Environment(\.openWindow) private var openWindow
     @State private var confirmingReset = false
 
     var body: some View {
@@ -484,6 +485,9 @@ private struct GeneralSettingsForm: View {
 
             Section {
                 Toggle("Musical Typing", isOn: $settings.value.musicalTypingEnabled)
+                LabeledContent("Check your keyboard") {
+                    Button("Open Input Monitor…") { openWindow(id: InputMonitorView.windowID) }
+                }
             } header: {
                 Text("Input")
             } footer: {

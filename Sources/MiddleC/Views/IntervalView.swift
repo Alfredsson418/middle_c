@@ -280,8 +280,8 @@ struct IntervalStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Interval Reading")
+        .navigationTitle("Interval Reading")
+        .navigationSubtitle("Statistics")
     }
 
     private var lifetimeAttempts: Int {

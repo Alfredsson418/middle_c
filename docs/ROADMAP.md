@@ -9,7 +9,7 @@ place in the order are under [Future work](#future-work).
 
 - **Order follows the learner.** Read single notes fluently in both clefs, then shapes (intervals, chords,
   scales), then keys and continuous reading. Each step uses skills the previous one trained.
-- **Every mode is a sidebar section with the same parts:** a lesson (once written), a practice screen, a
+- **Every mode is a sidebar row with the same parts:** a lesson (once written), a practice screen, a
   statistics screen, a Settings tab, and adaptive selection over its own items. Modes don't share state or
   stats.
 - **Lessons and practice are independent.** A lesson explains; it never unlocks or changes practice. Its last
@@ -147,8 +147,7 @@ Short interactive lessons, in the spirit of musictheory.net's: one idea per step
 step to step, and occasional "try it" steps answered on the keyboard. The wording, examples and drawings are
 our own.
 
-- **Placement:** a **Lesson** item at the top of each practice section in the sidebar (Lesson, Practice,
-  Statistics). A section with several lessons lists them on its Lesson screen, each with a checkmark once done.
+- **Placement:** a **Lessons** page in each practice mode, next to Practice and Statistics. A mode with several lessons lists them on its Lesson screen, each with a checkmark once done.
 - **Player:** one screen shared by every section. Text and a staff or keyboard illustration (the existing
   `StaffView` and `PianoKeyboardView`, with highlighted lines, spaces, keys and labels); Next and Back with
   → and ←; a progress indicator.
@@ -187,7 +186,7 @@ Each new mode adds its lessons when it's built.
 - **Stats namespaced by mode:** keys are `"<mode>:<item>"`. `StatsBook` is version 2; loading a version 1 file
   prefixes its keys with `noteID:` and keeps the old file as `stats.v1.json`.
 - **`WeightedSelector` and `Mastery` work on any `QuizItem`;** each mode owns its heatmap layout.
-- **Sidebar sections come from `PracticeMode.all`** (`Views/ContentView.swift`). Settings tabs stay hand-written
+- **Sidebar rows come from `PracticeMode.all`** (`Views/ContentView.swift`). Settings tabs stay hand-written
   in `SettingsView`: each mode's form is different enough that a registry wouldn't save anything.
 
 ### G2: Multi-note notation ✓
@@ -234,7 +233,7 @@ In order. Steps 1.1 to 6 of the plan above are done. A step is specified when it
 
 One short session a day, put together from what needs work, so there's no deciding what to practise.
 
-- **A Today page**, right after Piano in the sidebar: today's session, a Start button, and whether today is done.
+- **A Today page**, first in the sidebar: today's session, a Start button, and whether today is done.
 - **The session:** 5, 10 or 15 minutes, split into blocks of a few minutes, one mode each (switching mode at every question
   would be tiring). Blocks are picked by weakness and by how long ago a mode was practised, among the modes you've
   included. Each uses that mode's own screen, settings and stats, so modes stay independent.
@@ -307,7 +306,7 @@ nothing is judged in time.
   space per instrument) comes later, if at all.
 - **An on-screen pad grid** replaces the piano keyboard in this section, and Musical Typing gets a 4×4 block of
   Mac keys for it (by `keyCode`, as for the piano).
-- Its own sidebar section, stats keys prefixed `drums:`, lessons tagged `.production` (and `.improvising`
+- Its own sidebar row, stats keys prefixed `drums:`, lessons tagged `.production` (and `.improvising`
   where they're about jamming).
 
 **Possible steps:**

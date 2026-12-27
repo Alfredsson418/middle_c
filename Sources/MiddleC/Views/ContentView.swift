@@ -1,19 +1,25 @@
 import MiddleCCore
 import SwiftUI
 
-/// One practice mode as the sidebar sees it: a section with Lessons, Practice and Statistics.
+/// One practice mode: a row in the sidebar, with Lessons, Practice and Statistics as pages.
 /// Adding a mode means adding an entry to `PracticeMode.all`; the sidebar and detail view follow.
 struct PracticeMode: Identifiable {
+    /// The sidebar's headings, in order.
+    enum Group: String, CaseIterable {
+        case reading = "Reading", theory = "Theory", keyboard = "Keyboard & Ear"
+    }
+
     /// Stable id, used in the saved sidebar selection (and matching the mode's stats prefix).
     let id: String
     let title: String
-    let practiceSymbol: String
+    let group: Group
+    let symbol: String
     let lessons: [Lesson]
     let practice: @MainActor () -> AnyView
     /// Nil while the mode has no statistics page yet.
     let statistics: (@MainActor () -> AnyView)?
 
-    /// The pages in the sidebar: lessons and statistics only once the mode has them.
+    /// The pages it has: lessons and statistics only once the mode has them.
     var pages: [SidebarItem.Page] {
         SidebarItem.Page.allCases.filter { page in
             switch page {
@@ -24,52 +30,62 @@ struct PracticeMode: Identifiable {
         }
     }
 
+    /// In sidebar order.
     static let all: [PracticeMode] = [
-        PracticeMode(id: "noteID", title: "Note Identification", practiceSymbol: "music.note",
+        PracticeMode(id: "noteID", title: "Note Identification", group: .reading,
+                     symbol: "music.note",
                      lessons: NoteIdentificationLessons.all,
                      practice: { AnyView(PracticeView()) }, statistics: { AnyView(StatisticsView()) }),
-        PracticeMode(id: "geography", title: "Keyboard Geography", practiceSymbol: "hand.point.up.left",
-                     lessons: KeyboardGeographyLessons.all,
-                     practice: { AnyView(GeographyPracticeView()) }, statistics: { AnyView(GeographyStatisticsView()) }),
-        PracticeMode(id: "playBack", title: "Play It Back", practiceSymbol: "ear",
-                     lessons: PlayBackLessons.all,
-                     practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
-        PracticeMode(id: "intervals", title: "Interval Reading", practiceSymbol: "arrow.up.and.down",
+        PracticeMode(id: "intervals", title: "Interval Reading", group: .reading,
+                     symbol: "arrow.up.and.down",
                      lessons: IntervalLessons.all,
                      practice: { AnyView(IntervalPracticeView()) }, statistics: { AnyView(IntervalStatisticsView()) }),
-        PracticeMode(id: "scales", title: "Scale Identification", practiceSymbol: "stairs",
-                     lessons: ScaleLessons.all,
-                     practice: { AnyView(ScalePracticeView()) }, statistics: { AnyView(ScaleStatisticsView()) }),
-        PracticeMode(id: "chords", title: "Chord Identification", practiceSymbol: "pianokeys.inverse",
-                     lessons: ChordLessons.all,
-                     practice: { AnyView(ChordPracticeView()) }, statistics: { AnyView(ChordStatisticsView()) }),
-        PracticeMode(id: "keySignatures", title: "Key Signatures", practiceSymbol: "music.note.list",
-                     lessons: KeySignatureLessons.all,
-                     practice: { AnyView(KeySignaturePracticeView()) }, statistics: { AnyView(KeySignatureStatisticsView()) }),
-        PracticeMode(id: "sightReading", title: "Sight-Reading Phrases", practiceSymbol: "music.quarternote.3",
+        PracticeMode(id: "sightReading", title: "Sight-Reading Phrases", group: .reading,
+                     symbol: "music.quarternote.3",
                      lessons: SightReadingLessons.all,
                      practice: { AnyView(SightReadingPracticeView()) }, statistics: { AnyView(SightReadingStatisticsView()) }),
-        PracticeMode(id: "rhythm", title: "Rhythm Reading", practiceSymbol: "metronome",
+        PracticeMode(id: "rhythm", title: "Rhythm Reading", group: .reading,
+                     symbol: "metronome",
                      lessons: RhythmLessons.all,
                      practice: { AnyView(RhythmPracticeView()) }, statistics: { AnyView(RhythmStatisticsView()) }),
+        PracticeMode(id: "scales", title: "Scale Identification", group: .theory,
+                     symbol: "stairs",
+                     lessons: ScaleLessons.all,
+                     practice: { AnyView(ScalePracticeView()) }, statistics: { AnyView(ScaleStatisticsView()) }),
+        PracticeMode(id: "chords", title: "Chord Identification", group: .theory,
+                     symbol: "pianokeys.inverse",
+                     lessons: ChordLessons.all,
+                     practice: { AnyView(ChordPracticeView()) }, statistics: { AnyView(ChordStatisticsView()) }),
+        PracticeMode(id: "keySignatures", title: "Key Signatures", group: .theory,
+                     symbol: "music.note.list",
+                     lessons: KeySignatureLessons.all,
+                     practice: { AnyView(KeySignaturePracticeView()) }, statistics: { AnyView(KeySignatureStatisticsView()) }),
+        PracticeMode(id: "geography", title: "Keyboard Geography", group: .keyboard,
+                     symbol: "hand.point.up.left",
+                     lessons: KeyboardGeographyLessons.all,
+                     practice: { AnyView(GeographyPracticeView()) }, statistics: { AnyView(GeographyStatisticsView()) }),
+        PracticeMode(id: "playBack", title: "Play It Back", group: .keyboard,
+                     symbol: "ear",
+                     lessons: PlayBackLessons.all,
+                     practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
     static func title(of id: String) -> String { mode(id: id)?.title ?? id }
 }
 
-/// A sidebar destination: one of a mode's pages, or a standalone tool.
-enum SidebarItem: Hashable, Identifiable, RawRepresentable {
-    enum Page: String, CaseIterable { case lessons, practice, statistics }
+/// What the window shows: a page of a practice mode, or a page of its own.
+enum SidebarItem: Hashable, RawRepresentable {
+    enum Page: String, CaseIterable {
+        case lessons, practice, statistics
+        var title: String { rawValue.capitalized }
+    }
 
-    case mode(String, Page)
-    case piano
     case today
-    case inputMonitor
+    case piano
+    case mode(String, Page)
 
     static let defaultItem = SidebarItem.mode("noteID", .practice)
-
-    var id: Self { self }
 
     /// "noteID.practice", "piano", … (kept in `@SceneStorage`).
     var rawValue: String {
@@ -77,7 +93,6 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         case .mode(let id, let page): "\(id).\(page.rawValue)"
         case .piano: "piano"
         case .today: "today"
-        case .inputMonitor: "inputMonitor"
         }
     }
 
@@ -85,7 +100,6 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         switch rawValue {
         case "piano": self = .piano
         case "today": self = .today
-        case "inputMonitor": self = .inputMonitor
         default:
             let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
             guard parts.count == 2, let mode = PracticeMode.mode(id: parts[0]),
@@ -93,70 +107,102 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
             self = .mode(parts[0], page)
         }
     }
-
-    var title: String {
-        switch self {
-        case .mode(_, .lessons): "Lessons"
-        case .mode(_, .practice): "Practice"
-        case .mode(_, .statistics): "Statistics"
-        case .piano: "Piano"
-        case .today: "Today"
-        case .inputMonitor: "Input Monitor"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .mode(_, .lessons): "book"
-        case .mode(let id, .practice): PracticeMode.mode(id: id)?.practiceSymbol ?? "music.note"
-        case .mode(_, .statistics): "chart.bar.xaxis"
-        case .piano: "pianokeys"
-        case .today: "calendar"
-        case .inputMonitor: "waveform.badge.magnifyingglass"
-        }
-    }
 }
 
-struct SidebarSection: Identifiable {
-    let title: String
-    let items: [SidebarItem]
-    var id: String { title }
+/// The page each mode was last on, so its row in the sidebar goes back there. Practice until then.
+struct LastPages: RawRepresentable {
+    private var pages: [String: SidebarItem.Page] = [:]
 
-    /// Piano first, then Daily Practice, then one section per practice mode, then Tools.
-    static var all: [SidebarSection] {
-        [SidebarSection(title: "Piano", items: [.piano]), SidebarSection(title: "Daily Practice", items: [.today])]
-            + PracticeMode.all.map { mode in
-                SidebarSection(title: mode.title, items: mode.pages.map { .mode(mode.id, $0) })
-            }
-            + [SidebarSection(title: "Tools", items: [.inputMonitor])]
+    init() {}
+
+    /// "chords.statistics rhythm.lessons"
+    init?(rawValue: String) {
+        for word in rawValue.split(separator: " ") {
+            if case .mode(let id, let page) = SidebarItem(rawValue: String(word)) { pages[id] = page }
+        }
+    }
+
+    var rawValue: String {
+        pages.map { SidebarItem.mode($0.key, $0.value).rawValue }.sorted().joined(separator: " ")
+    }
+
+    subscript(id: String) -> SidebarItem.Page {
+        get { pages[id] ?? .practice }
+        set { pages[id] = newValue }
     }
 }
 
 struct ContentView: View {
     /// Remembered per window across launches.
     @SceneStorage("sidebarSelection") private var selection: SidebarItem = .defaultItem
+    @SceneStorage("lastPages") private var lastPages = LastPages()
     @Environment(SoundController.self) private var sound
     @Environment(DailyController.self) private var daily
+    @Environment(InputHub.self) private var input
+    @Environment(\.openWindow) private var openWindow
+
+    /// A row is Today, Piano or a mode, whichever of its pages is showing.
+    private enum Row: Hashable { case today, piano, mode(String) }
+
+    private var row: Binding<Row?> {
+        Binding {
+            switch selection {
+            case .today: .today
+            case .piano: .piano
+            case .mode(let id, _): .mode(id)
+            }
+        } set: { row in
+            switch row {
+            case .today: selection = .today
+            case .piano: selection = .piano
+            case .mode(let id): selection = .mode(id, lastPages[id])
+            case nil: break
+            }
+        }
+    }
+
+    /// Whether the page listens to what you play, beyond showing it.
+    private var takesAnswers: Bool {
+        switch selection {
+        case .mode(_, let page): page != .statistics
+        case .today: daily.isRunning
+        case .piano: false
+        }
+    }
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding<SidebarItem?>(get: { selection }, set: { if let item = $0 { selection = item } })) {
-                ForEach(SidebarSection.all) { section in
-                    Section(section.title) {
-                        ForEach(section.items) { item in
-                            Label(item.title, systemImage: item.symbol).tag(item)
+            List(selection: row) {
+                Label("Today", systemImage: "calendar").tag(Row.today)
+                Label("Piano", systemImage: "pianokeys").tag(Row.piano)
+                ForEach(PracticeMode.Group.allCases, id: \.self) { group in
+                    Section(group.rawValue) {
+                        ForEach(PracticeMode.all.filter { $0.group == group }) { mode in
+                            Label(mode.title, systemImage: mode.symbol).tag(Row.mode(mode.id))
                         }
                     }
                 }
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             detail
+                .overlay(alignment: .top) {
+                    if input.isPracticePaused, takesAnswers { PracticePausedNote() }
+                }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if sound.showsMIDIEchoHint { MIDIEchoHint() }
+                    VStack(spacing: 0) {
+                        if sound.showsMIDIEchoHint { MIDIEchoHint() }
+                        if case .mode(let id, let page) = selection, let mode = PracticeMode.mode(id: id) {
+                            PageBar(mode: mode, page: Binding { page } set: { selection = .mode(id, $0) })
+                        }
+                    }
                 }
         }
+        .onChange(of: selection) {
+            if case .mode(let id, let page) = selection { lastPages[id] = page }
+        }
         .onAppear {
+            if LaunchOptions.openPage == InputMonitorView.windowID { openWindow(id: InputMonitorView.windowID) }
             if let page = LaunchOptions.openPage.flatMap(SidebarItem.init(rawValue:)) { selection = page }
         }
     }
@@ -176,7 +222,39 @@ struct ContentView: View {
         case .piano: PianoView()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
-        case .inputMonitor: InputMonitorView()
         }
+    }
+}
+
+/// Switches between a mode's lessons, practice and statistics. Below the toolbar, which the modes' own controls fill.
+private struct PageBar: View {
+    let mode: PracticeMode
+    @Binding var page: SidebarItem.Page
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Page", selection: $page) {
+                ForEach(mode.pages, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            Divider()
+        }
+        .background(.bar)
+    }
+}
+
+/// Why nothing happens here while you play into the Input Monitor. Floats, so the page doesn't jump.
+private struct PracticePausedNote: View {
+    var body: some View {
+        Label("Practice is paused while you use the Input Monitor", systemImage: "pause.circle.fill")
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(.regularMaterial, in: .capsule)
+            .padding(.top, 10)
+            .allowsHitTesting(false)
     }
 }

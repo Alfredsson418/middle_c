@@ -52,7 +52,7 @@ struct MiddleCApp: App {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.middlec.app"
         let stats = StatsController(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID)
         _stats = State(initialValue: stats)
-        _daily = State(initialValue: DailyController(settings: settings, stats: stats))
+        _daily = State(initialValue: DailyController(settings: settings, stats: stats, input: input))
         let sound = SoundController(settings: settings, input: input)
         _sound = State(initialValue: sound)
         _quiz = State(initialValue: QuizController(settings: settings, stats: stats, sound: sound, input: input))
@@ -68,8 +68,10 @@ struct MiddleCApp: App {
         appDelegate.onTerminate = { sound.saveState() }
     }
 
+    private static let mainWindowID = "main"
+
     var body: some Scene {
-        Window("Middle C", id: "main") {
+        Window("Middle C", id: Self.mainWindowID) {
             ContentView()
                 .environment(settings)
                 .environment(input)
@@ -89,6 +91,17 @@ struct MiddleCApp: App {
                 .environment(sound)
                 .environment(metronome)
                 .task { input.start() }
+                // Paused from when the monitor comes to the front until this window does, or the monitor closes.
+                .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+                    switch (note.object as? NSWindow)?.identifier?.rawValue {
+                    case InputMonitorView.windowID: input.setPracticePaused(true)
+                    case Self.mainWindowID: input.setPracticePaused(false)
+                    default: break
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+                    if (note.object as? NSWindow)?.identifier?.rawValue == InputMonitorView.windowID { input.setPracticePaused(false) }
+                }
                 .onChange(of: settings.value.metronome, initial: true) { _, value in metronome.apply(value) }
                 .task(id: settings.value) { await sound.apply(settings.value) }
                 .onChange(of: settings.value.musicalTypingEnabled, initial: true) { _, enabled in
@@ -108,6 +121,17 @@ struct MiddleCApp: App {
             }
         }
 
+        // Listed in the Window menu by itself.
+        Window("Input Monitor", id: InputMonitorView.windowID) {
+            InputMonitorView()
+                .environment(settings)
+                .environment(input)
+        }
+        .defaultSize(width: 860, height: 520)
+        .keyboardShortcut("i", modifiers: [.command, .option])
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+
         Settings {
             SettingsView()
                 .environment(settings)
@@ -122,7 +146,8 @@ enum LaunchOptions {
     static let isDebug = CommandLine.arguments.contains("--debug")
         || ProcessInfo.processInfo.environment["MIDDLEC_DEBUG"] == "1"
 
-    /// `--open noteID.practice`: the sidebar page to show at launch (for screenshots); a `SidebarItem` raw value.
+    /// `--open noteID.practice`: the sidebar page to show at launch (for screenshots); a `SidebarItem` raw value,
+    /// or `inputMonitor` for that window.
     static let openPage: String? = {
         let args = CommandLine.arguments
         guard let flag = args.firstIndex(of: "--open"), args.indices.contains(flag + 1) else { return nil }

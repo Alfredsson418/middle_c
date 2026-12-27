@@ -42,8 +42,8 @@ struct StatisticsView: View {
                 NoteStatsTable(items: grids.flatMap(\.items), book: stats.book, naming: settings.value.octaveNaming)
             }
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Note Identification")
+        .navigationTitle("Note Identification")
+        .navigationSubtitle("Statistics")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $mode) {

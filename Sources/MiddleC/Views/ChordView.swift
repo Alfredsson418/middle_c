@@ -243,8 +243,8 @@ struct ChordStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Chord Identification")
+        .navigationTitle("Chord Identification")
+        .navigationSubtitle("Statistics")
     }
 
     private var lifetimeAttempts: Int {

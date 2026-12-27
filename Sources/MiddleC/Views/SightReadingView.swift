@@ -195,8 +195,8 @@ struct SightReadingStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Sight-Reading Phrases")
+        .navigationTitle("Sight-Reading Phrases")
+        .navigationSubtitle("Statistics")
     }
 
     private var lifetimeAttempts: Int {

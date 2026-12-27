@@ -302,8 +302,8 @@ struct ScaleStatisticsView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Statistics")
-        .navigationSubtitle("Scale Identification")
+        .navigationTitle("Scale Identification")
+        .navigationSubtitle("Statistics")
     }
 
     /// Whole-scale entries only (`scales:F-major`, not the per-degree `scales:F-major:4`).

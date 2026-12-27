@@ -112,9 +112,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
-- **App structure**: the sidebar is Piano (free play, always first), Daily Practice (Today), one section per practice mode (Lessons,
-  Practice, Statistics), then Tools (Input Monitor). Modes are registered in `PracticeMode.all`
-  (`Views/ContentView.swift`); the sidebar and detail view are built from it. See `docs/ROADMAP.md`. A new
+- **App structure**: the sidebar is Today (daily practice), Piano (free play), then one row per practice mode under the headings of
+  `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
+  each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
+  detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back
+  note-ons from the modes (`addPauseHandler` for what else has to stop). See `docs/ROADMAP.md`. A new
   practice mode is an entry there plus its own Settings tab, controller (`ModeController<Item>` for single-key
   answers, over its own `QuizItem`; multi-note answers use `QuizItem.expectation` and `AnswerJudge`), nested
   settings struct, and its lessons as data in `Sources/MiddleCCore/Lessons/`. Keep modes independent (own state,

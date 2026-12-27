@@ -44,5 +44,8 @@ final class LessonInput {
 
     init(input: InputHub) {
         input.addEventHandler { [weak self] event in if event.isNoteOn { self?.handler?(event) } }
+        input.addPauseHandler { [weak self] paused in
+            if paused, let rhythm = self?.rhythm, rhythm.isRunning { rhythm.cancel() }
+        }
     }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Runs the quiz: picks notes, feeds input into `QuizSession`, and schedules the next note.
 ///
-/// Only consumes input while `isActive` (the Practice screen is visible), so playing in the Input Monitor
+/// Only consumes input while `isActive` (the Practice screen is visible), so playing elsewhere
 /// doesn't count as answers.
 @MainActor
 @Observable
@@ -35,6 +35,7 @@ final class QuizController {
         self.stats = stats
         self.sound = sound
         input.addEventHandler { [weak self] event in self?.handle(event) }
+        input.addPauseHandler { [weak self] in self?.pauseChanged($0) }
     }
 
     var lastAttempt: QuizSession.Attempt? {
@@ -54,6 +55,16 @@ final class QuizController {
     }
 
     func skip() { next() }
+
+    /// A sprint can't wait, so it stops; otherwise the note's timer starts over when practice goes on.
+    private func pauseChanged(_ paused: Bool) {
+        guard isActive else { return }
+        if paused {
+            stopSprint()
+        } else if case .awaiting(let item, _) = session.phase {
+            session.present(item)
+        }
+    }
 
     func resetSession() {
         session.reset()
