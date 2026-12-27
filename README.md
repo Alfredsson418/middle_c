@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="Middle C's icon: the piano keys C, D and E, with C lit up in blue" width="128">
+
 # Middle C
 
 A native macOS app for piano practice.
