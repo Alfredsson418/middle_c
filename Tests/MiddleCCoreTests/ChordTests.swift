@@ -22,6 +22,25 @@ import Testing
         #expect(chord("B", .augmented).notes == nil)
     }
 
+    @Test func seventhSpellings() {
+        #expect(names("G", .dominant7) == "G B D F")
+        #expect(names("C", .major7) == "C E G B")
+        #expect(names("D", .minor7) == "D F A C")
+        #expect(names("B", .halfDiminished7) == "B D F A")
+        #expect(names("B", .diminished7) == "B D F A♭")
+        #expect(names("Ab", .dominant7) == "A♭ C E♭ G♭")
+        #expect(names("F#", .dominant7) == "F♯ A♯ C♯ E")
+        #expect(names("D#", .diminished7) == "D♯ F♯ A C")
+        #expect(chord("C", .diminished7).notes == nil)
+        #expect(chord("F", .diminished7).notes == nil)
+    }
+
+    @Test func seventhSymbols() {
+        #expect(ChordQuality.sevenths.map { chord("C", $0).symbol } == ["C7", "Cmaj7", "Cm7", "Cm7♭5", "C°7"])
+        #expect(chord("B", .halfDiminished7).name == "B half-diminished seventh")
+        #expect(ChordQuality.triads + ChordQuality.sevenths == ChordQuality.allCases)
+    }
+
     @Test func symbols() {
         #expect(chord("A", .minor).symbol == "Am")
         #expect(chord("Bb", .major).symbol == "B♭")
@@ -34,7 +53,7 @@ import Testing
     func roots(_ quality: ChordQuality) {
         let roots = SpelledChord.roots(for: quality, blackKeys: true)
         #expect(Set(roots.map(\.pitchClass)).count == roots.count)
-        #expect(roots.count >= 11)
+        #expect(roots.count == (quality == .diminished7 ? 10 : quality == .augmented ? 11 : 12))
         for root in roots {
             let notes = SpelledChord(root: root, quality: quality).notes
             #expect(notes != nil, "\(root) \(quality)")
@@ -48,6 +67,10 @@ import Testing
         #expect(major == ["D♭", "E♭", "G♭", "A♭", "B♭"])
         let minor = SpelledChord.roots(for: .minor, blackKeys: true).dropFirst(7).map(\.description)
         #expect(minor == ["C♯", "E♭", "F♯", "G♯", "B♭"])
+        let dominant = SpelledChord.roots(for: .dominant7, blackKeys: true).dropFirst(7).map(\.description)
+        #expect(dominant == ["D♭", "E♭", "F♯", "A♭", "B♭"])
+        let diminished7 = SpelledChord.roots(for: .diminished7, blackKeys: true).map(\.description)
+        #expect(diminished7 == ["D", "E", "G", "A", "B", "C♯", "D♯", "F♯", "G♯", "A♯"])
         #expect(SpelledChord.roots(for: .augmented, blackKeys: false).map(\.description) == ["C", "D", "E", "F", "G", "A"])
     }
 }
@@ -64,6 +87,31 @@ import Testing
         #expect(ChordItem.voicing(c, inversion: 2, rootOctave: 4)?.map(\.id) == ["G4", "C5", "E5"])
         #expect(ChordItem.voicing(chord("A", .minor), inversion: 0, rootOctave: 3)?.map(\.id) == ["A3", "C4", "E4"])
         #expect(ChordItem.voicing(chord("Ab", .minor), inversion: 0, rootOctave: 4)?.map(\.id) == ["Ab4", "Cb5", "Eb5"])
+    }
+
+    @Test func seventhInversions() {
+        let g7 = chord("G", .dominant7)
+        #expect(ChordItem.voicing(g7, inversion: 0, rootOctave: 4)?.map(\.id) == ["G4", "B4", "D5", "F5"])
+        #expect(ChordItem.voicing(g7, inversion: 1, rootOctave: 3)?.map(\.id) == ["B3", "D4", "F4", "G4"])
+        #expect(ChordItem.voicing(g7, inversion: 3, rootOctave: 3)?.map(\.id) == ["F4", "G4", "B4", "D5"])
+        let slash = ChordItem(chord: g7, presentation: .symbol, inversion: 3, rootOctave: 3)!
+        #expect(slash.symbol == "G7/F")
+        #expect(slash.spokenName == "G dominant seventh, third inversion")
+        #expect(slash.statsKey == "chords:G-dominant7-symbol")
+        #expect(slash.expectation(acceptAnyOctave: false) == .chord([7, 11, 2, 5], matching: .pitchClassesWithBass(5)))
+    }
+
+    @Test("A seventh needs all four notes: the triad alone is wrong")
+    func seventhNeedsTheSeventh() {
+        let item = ChordItem(chord: chord("G", .dominant7), presentation: .symbol, rootOctave: 3)!
+        var triad = AnswerJudge(item.expectation(acceptAnyOctave: false))
+        for note in [55, 59, 62] { #expect(triad.handle(noteOn: note) == .pending) }
+        _ = triad.handle(noteOff: 55)
+        _ = triad.handle(noteOff: 59)
+        #expect(triad.handle(noteOff: 62) == .finished(correct: false))
+        var full = AnswerJudge(item.expectation(acceptAnyOctave: false))
+        for note in [55, 59, 62] { _ = full.handle(noteOn: note) }
+        #expect(full.handle(noteOn: 65) == .finished(correct: true))
     }
 
     @Test func symbolsAndExpectations() {
@@ -117,12 +165,14 @@ import Testing
         }
         // Every chord, inversion and clef gets at least one placement.
         let covered = Set(staff.map { "\($0.chord.symbol)-\($0.inversion)-\($0.clef!.rawValue)" })
-        #expect(covered.count == settings.chords.count * 3 * 2)
+        #expect(covered.count == settings.chords.reduce(0) { $0 + ($1.quality.isSeventh ? 4 : 3) } * 2)
     }
 
     @Test func symbolsSoundInTheMiddle() {
         var settings = ChordSettings()
         settings.presentations = [.symbol]
+        settings.qualities = Set(ChordQuality.allCases)
+        settings.inversions = true
         settings.blackKeyRoots = true
         for item in settings.candidates() {
             #expect((55...67).contains(item.pitches[0].midiNumber), "\(item.symbol)")

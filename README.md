@@ -30,7 +30,7 @@ A native macOS app for piano practice.
 - **Chord Identification**: a chord symbol ("Am", "C/E") or a chord on the staff; play it. Symbols take any
   voicing; written chords and slash chords need the right bass note. Judged when you let go, so chords can be
   rolled. A wrong answer names what you played. Major and minor triads to start; diminished, augmented,
-  inversions and black-key roots in the Chords menu. Statistics per chord, for symbols and the staff.
+  sevenths (dominant, major, minor, half-diminished, diminished), inversions and black-key roots in the Chords menu. Statistics per chord, for symbols and the staff.
 - Lessons are written for pianists who read music, improvise or produce in a DAW: fundamentals first, then where
   it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.

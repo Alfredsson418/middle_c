@@ -268,13 +268,19 @@ private struct ChordSettingsForm: View {
         @Bindable var settings = settings
         Form {
             Section {
-                ForEach(ChordQuality.allCases, id: \.self) { quality in
-                    Toggle(quality.title.capitalizedFirst, isOn: ChordChoiceMenu.binding(quality, in: $settings.value.chords.qualities))
-                }
+                ChordChoiceMenu.toggles(ChordQuality.triads, in: $settings.value.chords.qualities)
             } header: {
                 Text("Triads")
             } footer: {
                 Text("Start with major and minor. Diminished and augmented are less common colours.")
+            }
+
+            Section {
+                ChordChoiceMenu.toggles(ChordQuality.sevenths, in: $settings.value.chords.qualities)
+            } header: {
+                Text("Sevenths")
+            } footer: {
+                Text("Start with dominant, major and minor. All four notes count, so don’t leave out the 5th.")
             }
 
             Section {
@@ -297,7 +303,7 @@ private struct ChordSettingsForm: View {
             } header: {
                 Text("Chords")
             } footer: {
-                Text("Inversions put the 3rd or 5th in the bass: written on the staff, or as slash chords such as C/E.")
+                Text("Inversions put the 3rd, 5th or 7th in the bass: written on the staff, or as slash chords such as C/E.")
             }
         }
         .formStyle(.grouped)

@@ -1,18 +1,38 @@
-/// Chord qualities asked in Chord Identification: triads for now; sevenths are more cases.
+/// Chord qualities asked in Chord Identification: triads, then sevenths. Raw values are part of the stats keys.
 public enum ChordQuality: String, CaseIterable, Codable, Sendable {
     case major, minor, diminished, augmented
+    case dominant7, major7, minor7, halfDiminished7, diminished7
+
+    public static let triads: [ChordQuality] = [.major, .minor, .diminished, .augmented]
+    public static let sevenths: [ChordQuality] = [.dominant7, .major7, .minor7, .halfDiminished7, .diminished7]
 
     /// The analyser's template, which carries the symbol and the tones' semitones and letters.
-    public var template: ChordTemplate { ChordTemplate.all.first { $0.name == rawValue }! }
+    public var template: ChordTemplate { ChordTemplate.all.first { $0.name == title }! }
 
-    /// "major", "minor" …
-    public var title: String { rawValue }
+    /// "major", "dominant seventh" … (the template's name).
+    public var title: String {
+        switch self {
+        case .major, .minor, .diminished, .augmented: rawValue
+        case .dominant7: "dominant seventh"
+        case .major7: "major seventh"
+        case .minor7: "minor seventh"
+        case .halfDiminished7: "half-diminished seventh"
+        case .diminished7: "diminished seventh"
+        }
+    }
 
-    /// "", "m", "°", "+".
+    public var isSeventh: Bool { Self.sevenths.contains(self) }
+
+    /// "", "m", "°", "+", "7", "maj7" …
     public var symbolSuffix: String { template.symbol }
 
     /// Minor-type chords prefer sharp roots on black keys (C♯m, F♯m, G♯m); others flat ones (D♭, E♭, A♭, B♭).
-    var prefersSharpRoots: Bool { self == .minor || self == .diminished }
+    var prefersSharpRoots: Bool {
+        switch self {
+        case .minor, .diminished, .minor7, .halfDiminished7, .diminished7: true
+        case .major, .augmented, .dominant7, .major7: false
+        }
+    }
 }
 
 /// A chord on a root, spelled: each tone takes the letter its interval implies (A♭ minor is A♭ C♭ E♭).
@@ -25,7 +45,7 @@ public struct SpelledChord: Hashable, Sendable {
         self.quality = quality
     }
 
-    /// Root, 3rd, 5th, spelled; nil if a tone would need a double sharp or flat.
+    /// Root, 3rd, 5th (and 7th), spelled; nil if a tone would need a double sharp or flat.
     public var notes: [PitchName]? {
         var names: [PitchName] = []
         for tone in quality.template.tones {
@@ -38,7 +58,7 @@ public struct SpelledChord: Hashable, Sendable {
         return names
     }
 
-    /// Letters above the root for each tone (0, 2, 4 for triads).
+    /// Letters above the root for each tone (0, 2, 4 for triads, then 6).
     public var letterSteps: [Int] { quality.template.tones.map(\.letters) }
 
     /// "Am", "B♭", "F♯°".
@@ -47,16 +67,18 @@ public struct SpelledChord: Hashable, Sendable {
     /// "A minor".
     public var name: String { "\(root) \(quality.title)" }
 
-    /// One spelling per key (12 roots), naturals first then black keys, each spelled the usual way for the
+    /// One spelling per key (up to 12 roots), naturals first then black keys, each spelled the usual way for the
     /// quality and switched to its enharmonic twin if that avoids a double accidental (G♭+, not F♯+).
     public static func roots(for quality: ChordQuality, blackKeys: Bool) -> [PitchName] {
-        // B+ would need F𝄪, so it's left out.
+        // Chords needing a double accidental are left out: B+ (F𝄪), C°7 (B𝄫) and F°7 (E𝄫).
         let naturals = ["C", "D", "E", "F", "G", "A", "B"].map { PitchName($0)! }
             .filter { SpelledChord(root: $0, quality: quality).notes != nil }
         guard blackKeys else { return naturals }
         let pairs: [(String, String)] = [("C#", "Db"), ("D#", "Eb"), ("F#", "Gb"), ("G#", "Ab"), ("A#", "Bb")]
         let black = pairs.compactMap { sharp, flat -> PitchName? in
-            let preferred = quality.prefersSharpRoots && sharp != "D#" && sharp != "A#" ? [sharp, flat] : [flat, sharp]
+            // F♯7, the V of B, is far more common than G♭7 with its F♭.
+            let sharpFirst = quality.prefersSharpRoots ? sharp != "D#" && sharp != "A#" : quality == .dominant7 && sharp == "F#"
+            let preferred = sharpFirst ? [sharp, flat] : [flat, sharp]
             return preferred.map { PitchName($0)! }.first { SpelledChord(root: $0, quality: quality).notes != nil }
         }
         return naturals + black
@@ -83,7 +105,8 @@ public enum ChordPresentation: String, CaseIterable, Codable, Sendable {
 public struct ChordItem: QuizItem {
     public var chord: SpelledChord
     public var presentation: ChordPresentation
-    /// 0 root position, 1 first inversion (3rd in the bass), 2 second inversion (5th in the bass).
+    /// 0 root position, 1 first inversion (3rd in the bass), 2 second inversion (5th in the bass),
+    /// 3 third inversion (7th in the bass; sevenths only).
     public var inversion: Int
     /// Staff for `.staff`; nil for symbols.
     public var clef: Clef?
@@ -147,6 +170,7 @@ public struct ChordItem: QuizItem {
         switch inversion {
         case 1: "\(chord.name), first inversion"
         case 2: "\(chord.name), second inversion"
+        case 3: "\(chord.name), third inversion"
         default: chord.name
         }
     }
@@ -174,10 +198,9 @@ public struct ChordSettings: Codable, Sendable, Equatable {
     }
 
     public func candidates() -> [ChordItem] {
-        let inversions = self.inversions ? [0, 1, 2] : [0]
         var items: [ChordItem] = []
         for chord in chords {
-            for inversion in inversions {
+            for inversion in 0..<(inversions ? chord.quality.template.tones.count : 1) {
                 if presentations.contains(.symbol), let item = Self.symbolItem(chord, inversion: inversion) {
                     items.append(item)
                 }

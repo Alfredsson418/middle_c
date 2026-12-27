@@ -1,6 +1,6 @@
 /// Lessons for Chord Identification, in order. Treble clef positions: -2 is C4 (middle C), 0 E4, 2 G4, 5 C5.
 public enum ChordLessons {
-    public static let all: [Lesson] = [triads, majorAndMinor, diminishedAndAugmented, chordsInAKey, inversions]
+    public static let all: [Lesson] = [triads, majorAndMinor, diminishedAndAugmented, chordsInAKey, inversions, sevenths]
 
     private typealias Note = StaffIllustration.Note
 
@@ -13,7 +13,7 @@ public enum ChordLessons {
         Note(position, accidental, stacked: true)
     }
 
-    /// A triad stacked on one stem, labelled underneath.
+    /// A chord stacked on one stem, labelled underneath.
     private static func triad(_ positions: [Int], _ label: String? = nil, accidentals: [Accidental] = []) -> [Note] {
         positions.enumerated().map { index, position in
             let accidental = accidentals.indices.contains(index) ? accidentals[index] : .natural
@@ -262,6 +262,75 @@ public enum ChordLessons {
                 "On the staff": "The snowman breaks: one gap is a 4th.",
                 "Slash chords": "Chord / bass note: **C/E** is C major with E at the bottom.",
                 "Why invert": "Smooth changes: C to **F/C** keeps C in place and moves two fingers.",
+            ]
+        )
+    )
+
+    public static let sevenths = Lesson(
+        id: "chords.sevenths",
+        title: "Seventh Chords",
+        summary: "One more 3rd on top of a triad.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "Stack one more 3rd on a triad and you get a **seventh chord**: root, 3rd, 5th and **7th**. On the staff the snowman grows to four: all lines, or all spaces.",
+                staff: treble(triad([-2, 0, 2], "C E G") + triad([-2, 0, 2, 4], "C E G B")),
+                sound: [60, 64, 67, 60, 64, 67, 71]
+            ),
+            LessonStep(
+                "The **dominant seventh** is a major triad with a minor 7th, 10 half steps above the root. **G7** is G B D F. It sounds restless and pulls towards the chord a 5th below: G7 wants to go to C.",
+                staff: treble(triad([2, 4, 6, 8], "G7") + triad([-2, 0, 2], "C")),
+                sound: [67, 71, 74, 77, 60, 64, 67]
+            ),
+            LessonStep(
+                "Play **G7**.",
+                staff: treble(triad([2, 4, 6, 8])),
+                sound: [67, 71, 74, 77],
+                task: .playEach([67, 71, 74, 77])
+            ),
+            LessonStep(
+                "The **major seventh** is a major triad with a major 7th, 11 half steps up, just below the octave. **Cmaj7** is C E G B: warm and mellow. Don't mix up **C7** (B♭) and **Cmaj7** (B). Play Cmaj7.",
+                staff: treble(triad([-2, 0, 2, 4])),
+                sound: [60, 64, 67, 71],
+                task: .playEach([60, 64, 67, 71])
+            ),
+            LessonStep(
+                "The **minor seventh** is a minor triad with a minor 7th. **Dm7** is D F A C: softer than a plain minor chord. Play it.",
+                staff: treble(triad([-1, 1, 3, 5])),
+                sound: [62, 65, 69, 72],
+                task: .playEach([62, 65, 69, 72])
+            ),
+            LessonStep(
+                "Two more start from a diminished triad. With a minor 7th it's **half-diminished**: **Bm7♭5**, B D F A (also written Bø7). With one more minor 3rd on top it's fully **diminished**: **B°7**, B D F A♭. Every note of a °7 chord is 3 half steps from the next.",
+                staff: treble(triad([4, 6, 8, 10], "Bm7♭5")
+                              + triad([4, 6, 8, 10], "B°7", accidentals: [.natural, .natural, .natural, .flat])),
+                sound: [71, 74, 77, 81, 71, 74, 77, 80]
+            ),
+            LessonStep(
+                "In C major, a seventh chord on each note gives **Cmaj7 Dm7 Em7 Fmaj7 G7 Am7 Bm7♭5**. Only the **V** is a dominant seventh, so hearing or seeing one tells you a lot about the key. **ii–V–I** (Dm7 G7 Cmaj7) is the basic move of jazz.",
+                staff: treble(triad([-1, 1, 3, 5], "Dm7") + triad([2, 4, 6, 8], "G7") + triad([-2, 0, 2, 4], "Cmaj7")),
+                sound: [62, 65, 69, 72, 67, 71, 74, 77, 60, 64, 67, 71]
+            ),
+            LessonStep(
+                "When you improvise, aim for the **3rd and 7th**: they tell the chords apart. Going from Dm7 to G7, C falls a half step to B while F stays put. The blues breaks the rule above: it uses dominant sevenths on I, IV and V alike.",
+                sound: [65, 72, 65, 71]
+            ),
+            LessonStep(
+                "In a piano roll, check the 7th by counting from the root: **10** half steps for 7 and m7, **11** for maj7. With four notes there's also a **third inversion**, with the 7th at the bottom: G7/F. If a chord sounds crowded, players often leave out the 5th. In Practice, play all four notes; turn sevenths on in the **Chords** menu."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([2, 4, 6, 8], "G7") + triad([-2, 0, 2, 4], "Cmaj7") + triad([-1, 1, 3, 5], "Dm7")
+                          + triad([4, 6, 8, 10], "Bm7♭5")
+                          + triad([4, 6, 8, 10], "B°7", accidentals: [.natural, .natural, .natural, .flat])),
+            [
+                "Dominant (7)": "Major triad + **10** half steps: G B D F. Pulls to the chord a 5th below.",
+                "Major (maj7)": "Major triad + **11** half steps: C E G B. Warm, mellow.",
+                "Minor (m7)": "Minor triad + **10** half steps: D F A C. Soft.",
+                "Half-dim. (m7♭5)": "Diminished triad + **10** half steps: B D F A. Also ø7.",
+                "Diminished (°7)": "Diminished triad + **9** half steps: B D F A♭. All minor 3rds.",
+                "In a major key": "**Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7**. The V is the only dominant.",
+                "3rd and 7th": "The notes that tell the chords apart: aim for them in a solo.",
             ]
         )
     )

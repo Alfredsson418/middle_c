@@ -276,6 +276,7 @@ enum Snapshots {
         var book = StatsBook()
         var settings = ChordSettings()
         settings.blackKeyRoots = true
+        settings.qualities = Set(ChordQuality.allCases)
         for chord in settings.chords {
             for presentation in ChordPresentation.allCases where Int.random(in: 0..<3, using: &rng) > 0 {
                 var stats = NoteStats()
@@ -294,6 +295,8 @@ enum Snapshots {
             ("A♭m, waiting", .treble, written("Ab", .minor, 0, .treble, 4, .primary)),
             ("F♯°/A, correct", .bass, written("F#", .diminished, 1, .bass, 2, .green)),
             ("E+ (B♯), wrong", .treble, written("E", .augmented, 0, .treble, 4, .red)),
+            ("A♭7/G♭", .treble, written("Ab", .dominant7, 3, .treble, 3, .primary)),
+            ("G♯m7♭5", .bass, written("G#", .halfDiminished7, 0, .bass, 2, .primary)),
         ]
         return VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {

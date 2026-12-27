@@ -83,11 +83,8 @@ struct ChordChoiceMenu: View {
 
     var body: some View {
         Menu("Chords", systemImage: "slider.horizontal.3") {
-            Section("Triads") {
-                ForEach(ChordQuality.allCases, id: \.self) { quality in
-                    Toggle(quality.title.capitalizedFirst, isOn: Self.binding(quality, in: $settings.qualities))
-                }
-            }
+            Section("Triads") { Self.toggles(ChordQuality.triads, in: $settings.qualities) }
+            Section("Sevenths") { Self.toggles(ChordQuality.sevenths, in: $settings.qualities) }
             Section("Shown As") {
                 ForEach(ChordPresentation.allCases, id: \.self) { presentation in
                     Toggle(presentation.title, isOn: Self.binding(presentation, in: $settings.presentations))
@@ -102,6 +99,14 @@ struct ChordChoiceMenu: View {
             }
         }
         .help("Choose which chords to practise")
+    }
+
+    /// One toggle per quality; sevenths show their symbol too ("Dominant seventh (7)").
+    static func toggles(_ qualities: [ChordQuality], in set: Binding<Set<ChordQuality>>) -> some View {
+        ForEach(qualities, id: \.self) { quality in
+            Toggle(quality.title.capitalizedFirst + (quality.isSeventh ? " (\(quality.symbolSuffix))" : ""),
+                   isOn: binding(quality, in: set))
+        }
     }
 
     /// A toggle over a set that keeps at least one member.
@@ -132,6 +137,9 @@ private struct ChordPrompt: View {
             if item.presentation == .symbol {
                 Text(item.symbol)
                     .font(.system(size: 120, weight: .semibold, design: .rounded))
+                    // "G♯m7♭5/F♯" is wider than a small window.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
                     .foregroundStyle(color)
                     .accessibilityLabel("Play \(item.spokenName)")
                     .frame(maxHeight: 240)
@@ -251,6 +259,7 @@ struct ChordHeatmap: View {
     let book: StatsBook
 
     private let cellSize: CGFloat = 42
+    private let cellWidth: CGFloat = 62
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -264,10 +273,11 @@ struct ChordHeatmap: View {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)
                     ForEach(ChordQuality.allCases, id: \.self) { quality in
-                        Text(quality.title.capitalizedFirst)
+                        Text(quality.isSeventh ? quality.symbolSuffix : quality.title.capitalizedFirst)
                             .font(.caption)
                             .foregroundStyle(settings.qualities.contains(quality) ? .secondary : .tertiary)
-                            .frame(width: 72)
+                            .frame(width: cellWidth)
+                            .accessibilityLabel(quality.title)
                     }
                 }
                 ForEach(0..<12, id: \.self) { pitchClass in
@@ -290,9 +300,9 @@ struct ChordHeatmap: View {
         if let root = SpelledChord.roots(for: quality, blackKeys: true).first(where: { $0.pitchClass == pitchClass }) {
             let chord = SpelledChord(root: root, quality: quality)
             HeatmapCell(label: chord.symbol, stats: book.entries[ChordItem.statsKey(chord, presentation)], name: chord.name)
-                .frame(width: 72, height: cellSize)
+                .frame(width: cellWidth, height: cellSize)
         } else {
-            Color.clear.frame(width: 72, height: cellSize)
+            Color.clear.frame(width: cellWidth, height: cellSize)
         }
     }
 }

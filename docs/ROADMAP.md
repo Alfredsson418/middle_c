@@ -32,9 +32,9 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Play It Back (hear a note after a reference C, play it; own stats) | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
-| Chord Identification: triads (major, minor, diminished, augmented) as symbols or on the staff, inversions as slash chords | Done |
+| Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 5 for Chord Identification, 3 for Key Signatures; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures; audience tags | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -63,7 +63,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 2.1 | ✓ **Groundwork G1 + G2** (below) | n/a | M + M |
 | 2.2 | ✓ **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | ✓ **Scale Identification** (major, minor, pentatonic, blues, modes): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
-| 3.2 | ✓ **Chord Identification** (triads; sevenths next): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
+| 3.2 | ✓ **Chord Identification** (triads and sevenths): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | ✓ **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
 
@@ -89,8 +89,8 @@ More types (melodic minor, locrian, …) are one case each.
 **Chord Identification.** A `SpelledChord` spells each tone from `ChordAnalyzer`'s templates (strictly: chords
 needing a double sharp or flat, like B+, are left out). Symbols are judged on pitch-class sets; written chords and
 slash chords also need the bass. Stats are keyed `chords:A-minor-symbol` / `-staff` (inversions share their
-chord's key); the heatmap is roots × qualities per presentation. Sevenths are more `ChordQuality` cases (the
-templates exist), plus 4-note voicings.
+chord's key); the heatmap is roots × qualities per presentation. Sevenths need all four notes and add a third
+inversion; C°7 and F°7 need double flats, so they're left out.
 
 **Key Signatures.** Two exercises, both answered with one key. *Name the Key*: a signature on its own and
 "Major key?" (or "Minor key?"); play the key note in any octave. *Read in the Key*: a signature and a note
@@ -133,7 +133,7 @@ our own.
 | Keyboard Geography | Groups of black keys · Finding C and F · Sharps and flats on the keys · Octaves and octave numbers |
 | Play It Back | High and low · Steps up from C |
 | Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
-| Chord Identification | Triads · Major and minor · Diminished and augmented · Chords in a key · Inversions |
+| Chord Identification | Triads · Major and minor · Diminished and augmented · Chords in a key · Inversions · Seventh chords |
 | Key Signatures | What a key signature is · Naming the major key · Minor keys |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 
@@ -260,7 +260,7 @@ nothing is judged in time.
 
 ## Open questions
 
-1. ~~Chord Identification~~: decided, triads first; sevenths next.
+1. ~~Chord Identification~~: decided and done, triads first, then sevenths.
 2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
 3. ~~Scale Identification~~: decided, major first around the circle of fifths; natural minor later (a new
    `ScaleType` case).
