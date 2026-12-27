@@ -28,6 +28,22 @@ enum Snapshots {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
             do { try pdf.write(to: url); print("Wrote \(url.path)") } catch { print("cheatsheet-print.pdf: \(error)") }
         }
+        // MusicXML exports, for opening in a notation program or checking against the schema.
+        var rng = SeededRandomNumberGenerator(seed: 4)
+        let scores = [("rhythm-figures", ExportableScore(RhythmPattern(beatsPerBar: 4, bars: [
+            [.quarter, .quarterRest, .half], [.dottedHalf, .quarter], [.whole], [.eighths, .offbeatEighth, .dottedQuarterEighth],
+            [.eighthQuarterEighth, .sixteenths, .eighthTwoSixteenths],
+            [.twoSixteenthsEighth, .dottedEighthSixteenth, .sixteenthEighthSixteenth, .quarter]])!, bpm: 70)),
+            ("rhythm-3-4", ExportableScore(RhythmGenerator(level: .sixteenths, beatsPerBar: 3, barCount: 4)
+                .pattern(stats: StatsBook(), excluding: nil, using: &rng), bpm: 90)),
+            ("phrase", ExportableScore(PhraseItem(clef: .bass, key: KeySignature(fifths: 1)!,
+                                                  pitches: "D3 E3 F#3 G3 B2 A2 G2".split(separator: " ").map { p(String($0)) }))),
+            ("phrase-flats", ExportableScore(PhraseItem(clef: .treble, key: KeySignature(fifths: -3)!,
+                                                        pitches: "G4 Ab4 Bb4 Eb4".split(separator: " ").map { p(String($0)) })))]
+        for (name, score) in scores {
+            let url = directory.appendingPathComponent("\(name).musicxml")
+            do { try score.xml.write(to: url, atomically: true, encoding: .utf8); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
+        }
         for (sheetName, content) in sheets {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"

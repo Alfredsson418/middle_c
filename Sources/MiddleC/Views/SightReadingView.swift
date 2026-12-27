@@ -30,6 +30,7 @@ struct SightReadingPracticeView: View {
                 .padding(12)
         }
         .navigationTitle("Sight-Reading Phrases")
+        .focusedSceneValue(\.exportableScore, quiz.session.currentItem.map(ExportableScore.init))
         .navigationSubtitle(sessionSummary)
         .toolbar {
             ToolbarItem(placement: .principal) {

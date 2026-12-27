@@ -31,6 +31,7 @@ struct RhythmPracticeView: View {
                 .padding(12)
         }
         .navigationTitle("Rhythm Reading")
+        .focusedSceneValue(\.exportableScore, rhythm.pattern.map { ExportableScore($0, bpm: settings.value.rhythm.bpm) })
         .navigationSubtitle(sessionSummary)
         .toolbar {
             ToolbarItem {

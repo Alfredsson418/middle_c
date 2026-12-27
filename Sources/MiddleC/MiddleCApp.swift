@@ -97,6 +97,9 @@ struct MiddleCApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About Middle C") { AboutPanel.show() }
             }
+            CommandGroup(replacing: .importExport) {
+                ExportMusicXMLCommand()
+            }
             CommandGroup(replacing: .printItem) {
                 PrintCheatSheetCommand()
             }

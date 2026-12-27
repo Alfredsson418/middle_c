@@ -43,6 +43,8 @@ A native macOS app for piano practice.
 - Lessons are written for pianists who read music, improvise or produce in a DAW: fundamentals first, then where
   it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.
+- **MusicXML export**: save the rhythm or phrase on screen (File → Export as MusicXML…, ⇧⌘E) to open it in a notation
+  program.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings). With a metronome (⌘K): 40 to 208 BPM, an accent
   every 2 to 6 beats or none.
