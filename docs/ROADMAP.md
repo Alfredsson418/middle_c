@@ -106,6 +106,14 @@ version: one clef, quarter notes only, no rhythm judged, in C major plus the key
 Signatures. Phrases are generated from steps and small leaps within the selected range and key, biased towards
 weak notes from Note Identification's stats.
 
+1. ✓ **Generator** (`PhraseGenerator` in Core): each phrase is built around a focus note picked by
+   `WeightedSelector` from Note Identification's stats (read only), so every note in range keeps coming up and weak
+   ones come up more. The rest is mostly steps, some 3rds, a few 4ths; it starts on a note of the key's triad and
+   ends on the tonic. Major keys only. Needs a range of at least five notes. `PhraseItem` is judged as a sequence at
+   the written pitch, with stats keyed per clef and signature (`sightReading:bass-G`).
+2. **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played.
+3. **Statistics, settings (bass clef by default) and lessons.**
+
 ### Lessons
 
 Short interactive lessons, in the spirit of musictheory.net's: one idea per step, a drawing that changes from
@@ -261,7 +269,7 @@ nothing is judged in time.
 ## Open questions
 
 1. ~~Chord Identification~~: decided and done, triads first, then sevenths.
-2. **Sight-Reading Phrases:** treble first (familiar from trumpet) or bass first (the clef being learned)?
+2. ~~Sight-Reading Phrases~~: decided, bass first (the clef being learned); treble as a setting.
 3. ~~Scale Identification~~: decided, major first around the circle of fifths; natural minor later (a new
    `ScaleType` case).
 4. **Finger Drumming and the app's scope:** Middle C is a piano app by name and by its lessons. A drumming
