@@ -181,6 +181,7 @@ extension PathPractice {
     static func melodies(_ title: String, clef: Clef, length: PhraseLength, maxAccidentals: Int) -> PathPractice {
         PathPractice("sightReading", title) { settings in
             settings.sightReading.clef = clef
+            settings.sightReading.hands = .one
             settings.sightReading.length = length
             settings.sightReading.tempo.isOn = false
             settings.sightReading.rhythm = nil

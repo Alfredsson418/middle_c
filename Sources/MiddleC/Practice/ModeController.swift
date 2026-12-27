@@ -15,9 +15,24 @@ final class ModeController<Item: QuizItem> {
     /// How an item is played with the beat: its notes, each where the rhythm has one.
     struct Pace: Equatable {
         var bpm: Int
-        var notes: [Int]
-        var rhythm: RhythmPattern
+        var moments: [KeyRun.Moment]
+        var beatsPerBar: Int
+        var beatCount: Int
         var anyOctave: Bool
+
+        /// One note at a time.
+        init(bpm: Int, notes: [Int], rhythm: RhythmPattern, anyOctave: Bool) {
+            self.init(bpm: bpm, moments: zip(rhythm.onsets, notes).map { KeyRun.Moment(beat: $0, notes: [$1]) },
+                      beatsPerBar: rhythm.beatsPerBar, beatCount: rhythm.beatCount, anyOctave: anyOctave)
+        }
+
+        init(bpm: Int, moments: [KeyRun.Moment], beatsPerBar: Int, beatCount: Int, anyOctave: Bool) {
+            self.bpm = bpm
+            self.moments = moments
+            self.beatsPerBar = beatsPerBar
+            self.beatCount = beatCount
+            self.anyOctave = anyOctave
+        }
     }
 
     struct Behaviour {
@@ -76,7 +91,7 @@ final class ModeController<Item: QuizItem> {
 
     private(set) var session = Quiz<Item>()
     /// The count-in and click, in modes that can be played with the beat.
-    let tempo: RhythmSession?
+    let tempo: KeySession?
     @ObservationIgnored private var lastPace: Pace?
 
     @ObservationIgnored private let settings: SettingsStore
@@ -89,7 +104,7 @@ final class ModeController<Item: QuizItem> {
         self.settings = settings
         self.stats = stats
         self.behaviour = behaviour
-        tempo = behaviour.pace == nil ? nil : RhythmSession()
+        tempo = behaviour.pace == nil ? nil : KeySession()
         input.addEventHandler { [weak self] event in self?.handle(event) }
         tempo?.onFinish = { [weak self] in self?.finished($0) }
         // The time away doesn't count as thinking time, and a run can't go on without its keys.
@@ -161,8 +176,7 @@ final class ModeController<Item: QuizItem> {
     /// How the notes went so far, or in the run just finished.
     var tempoResult: TempoResult? {
         if let attempt = lastAttempt { return attempt.tempo }
-        guard let pace, let run = tempo?.run else { return nil }
-        return TempoResult(run: run, notes: pace.notes, anyOctave: pace.anyOctave)
+        return (tempo?.run).map(TempoResult.init)
     }
 
     func startOrStop() {
@@ -174,10 +188,12 @@ final class ModeController<Item: QuizItem> {
         // The same one again after a mistake.
         if let attempt = lastAttempt { attempt.isCorrect ? next() : session.present(attempt.item) }
         guard isActive, let tempo, let pace else { return }
-        var take = settings.value.rhythmTake(pace.rhythm, bpm: pace.bpm,
-                                             tolerance: settings.value.rhythm.strictness.tolerance)
-        take.endsWithLastNote = true
-        tempo.start(take)
+        let plan = BeatPlan(beatsPerBar: pace.beatsPerBar, beatCount: pace.beatCount, onsets: pace.moments.map(\.beat))
+        let tolerance = settings.value.rhythm.strictness.tolerance, calibration = settings.value.calibration
+        tempo.start(KeySession.Take(plan: plan, bpm: pace.bpm, clickVolume: settings.value.metronome.volume, makeRun: {
+            KeyRun(moments: pace.moments, beatCount: pace.beatCount, anyOctave: pace.anyOctave, grid: $0, tolerance: tolerance,
+                   calibration: calibration)
+        }, endsWithLastNote: true))
     }
 
     /// Any key goes on between runs, so hands can stay on the keyboard.
@@ -187,16 +203,16 @@ final class ModeController<Item: QuizItem> {
         if lastAttempt?.isCorrect == true { next() } else { startPaced() }
     }
 
-    private func finished(_ run: RhythmRun) {
+    private func finished(_ run: KeyRun) {
         // Nobody played: don't count it.
-        guard isActive, let item = session.currentItem, let pace, run.averageDistance != nil else {
+        guard isActive, let item = session.currentItem, !run.played.isEmpty else {
             tempo?.cancel()
             return
         }
-        let result = TempoResult(run: run, notes: pace.notes, anyOctave: pace.anyOctave)
-        let keys = run.keys.sorted { $0.key < $1.key }.compactMap { UInt8(exactly: $0.value) }
+        let result = TempoResult(run)
+        let keys = run.played.compactMap(UInt8.init(exactly:))
         let attempt = Attempt(item: item, played: keys.first ?? 0, playedNotes: keys, isCorrect: result.isClean, mistakes: result.mistakes,
-                              responseTime: run.grid.beatDuration * pace.notes.count, answeredAt: .now, tempo: result)
+                              responseTime: run.grid.beatDuration * item.timedNoteCount, answeredAt: .now, tempo: result)
         session.reveal(attempt)
         stats.record(attempt)
         behaviour.answered(attempt)
@@ -398,7 +414,7 @@ extension ModeController where Item == PhraseItem {
             },
             allows: { $0.allows($1) },
             acceptAnyOctave: { _ in false },
-            spokenName: { item, naming in item.pitches.map { $0.name(naming) }.joined(separator: ", ") },
+            spokenName: { item, naming in item.hands == .one ? item.pitches.map { $0.name(naming) }.joined(separator: ", ") : "the phrase" },
             answered: { attempt in
                 guard attempt.tempo == nil else { return }
                 sound.playTargetIfNeeded(after: attempt, notes: attempt.item.pitches.map(\.midiNumber), gap: playbackGap)
@@ -410,7 +426,9 @@ extension ModeController where Item == PhraseItem {
             },
             pace: { settings, item in
                 guard settings.sightReading.tempo.isOn else { return nil }
-                return Pace(bpm: settings.sightReading.tempo.bpm, notes: item.pitches.map(\.midiNumber), rhythm: item.pattern, anyOctave: false)
+                return Pace(bpm: settings.sightReading.tempo.bpm, moments: item.timedMoments,
+                            beatsPerBar: item.score?.beatsPerBar ?? item.pattern.beatsPerBar,
+                            beatCount: item.score.map { $0.barCount * $0.beatsPerBar } ?? item.pattern.beatCount, anyOctave: false)
             }
         ))
     }

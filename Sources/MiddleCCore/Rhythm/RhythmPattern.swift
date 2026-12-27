@@ -57,8 +57,7 @@ public struct RhythmPattern: Sendable, Hashable {
         }
     }
 
-    /// Beats counted in before it starts: a bar, or two when a bar is only two beats.
-    public var countInBeats: Int { beatsPerBar < 3 ? beatsPerBar * 2 : beatsPerBar }
+    public var countInBeats: Int { BeatPlan(self).countInBeats }
 }
 
 /// Makes up rhythms from a level's figures. Each has at least one figure chosen like any other practice item, and the rest
@@ -140,12 +139,14 @@ public struct RhythmGenerator: Sendable {
 extension RhythmGenerator {
     /// A rhythm for a melody of `noteCount` notes: one or two bars in 4/4 or 3/4, ending on a note of at least a beat, so
     /// the melody comes to rest. Figures that go badly in Rhythm Reading come up more.
-    static func melodyRhythm(level: RhythmLevel, noteCount: Int, stats: StatsBook,
+    /// `beatsPerBar` and `barCount` fix those; the number of notes has to fit.
+    static func melodyRhythm(level: RhythmLevel, noteCount: Int, beatsPerBar: Int? = nil, barCount: Int? = nil, stats: StatsBook,
                              using rng: inout some RandomNumberGenerator) -> RhythmPattern {
-        let generators = [4, 4, 3].map { beats in
+        let meters = beatsPerBar.map { [$0] } ?? [4, 4, 3]
+        let generators = meters.map { beats in
             // About as many bars as the notes fill at a beat each.
             let bars = (noteCount + beats - 1) / beats
-            return (max(1, bars - 1)...bars + 1).map { RhythmGenerator(level: level, beatsPerBar: beats, barCount: $0) }
+            return (barCount.map { $0...$0 } ?? max(1, bars - 1)...bars + 1).map { RhythmGenerator(level: level, beatsPerBar: beats, barCount: $0) }
         }
         let shares = generators.map { $0[0].shares(stats: stats) }
         for _ in 0..<500 {

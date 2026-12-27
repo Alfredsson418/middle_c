@@ -14,13 +14,14 @@ struct SightReadingPracticeView: View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
                 if let item = quiz.session.currentItem {
-                    if quiz.pace != nil {
-                        PhraseStaff(item: item, tempo: quiz.tempoResult, isFinished: quiz.lastAttempt != nil)
-                            .frame(maxWidth: 760, maxHeight: 260)
-                    } else {
-                        PhraseStaff(item: item, played: played, isFinished: quiz.lastAttempt != nil)
-                            .frame(maxWidth: 760, maxHeight: 260)
+                    Group {
+                        if quiz.pace != nil {
+                            PhraseStaff(item: item, tempo: quiz.tempoResult, isFinished: quiz.lastAttempt != nil)
+                        } else {
+                            PhraseStaff(item: item, played: played, isFinished: quiz.lastAttempt != nil)
+                        }
                     }
+                    .frame(maxWidth: 760, maxHeight: item.hands == .one ? 260 : 360)
                 }
                 PhraseFeedbackRow()
                     .frame(height: quiz.pace == nil ? 64 : 90)
@@ -41,20 +42,21 @@ struct SightReadingPracticeView: View {
         .toolbar {
             if !hasFixedSetup {
                 ToolbarItem(placement: .principal) {
-                    Picker("Clef", selection: $settings.value.sightReading.clef) {
-                        ForEach(Clef.allCases, id: \.self) { Text($0.title) }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .help("Which clef to read")
+                    PhraseStaffPicker(settings: $settings.value.sightReading)
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                        .help("Which clef to read, or both with both hands")
                 }
                 ToolbarItem {
                     Menu("Phrases", systemImage: "slider.horizontal.3") {
+                        if settings.value.sightReading.hands != .one {
+                            PhraseHandsPicker(hands: $settings.value.sightReading.hands).pickerStyle(.inline)
+                        }
                         Picker("Length", selection: $settings.value.sightReading.length) {
                             ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
                         }
                         .pickerStyle(.inline)
-                        PhraseRhythmPicker(rhythm: $settings.value.sightReading.rhythm).pickerStyle(.inline)
+                        PhraseRhythmPicker(settings: $settings.value.sightReading).pickerStyle(.inline)
                     }
                     .help("How many notes a phrase has, and their rhythm")
                 }
@@ -101,19 +103,53 @@ struct SightReadingPracticeView: View {
     private func debugAnswer(_ fake: FakeInputSource, correct: Bool) {
         guard let item = quiz.session.currentItem else { return }
         var notes = item.pitches.compactMap(\.midiNote)
-        if !correct { notes.insert(notes[2] &+ 1, at: 2) }
+        if !correct { notes.insert(notes[2] &+ (item.hands == .one ? 1 : 2), at: 2) }
         notes.forEach { fake.tap($0) }
     }
 }
 
 /// Notes without values, or a level of Rhythm Reading.
 struct PhraseRhythmPicker: View {
-    @Binding var rhythm: RhythmLevel?
+    @Binding var settings: SightReadingSettings
 
     var body: some View {
-        Picker("Rhythm", selection: $rhythm) {
-            Text("None").tag(RhythmLevel?.none)
+        // On two staves the notes always have values, so the simplest ones stand in for none.
+        Picker("Rhythm", selection: Binding { settings.writtenRhythm } set: { settings.rhythm = $0 }) {
+            if settings.hands == .one { Text("None").tag(RhythmLevel?.none) }
             ForEach(SightReadingSettings.rhythmChoices, id: \.self) { Text($0.title).tag(Optional($0)) }
+        }
+    }
+}
+
+/// Treble, bass or both staves.
+struct PhraseStaffPicker: View {
+    @Binding var settings: SightReadingSettings
+
+    private enum Choice: Hashable { case one(Clef), both }
+
+    var body: some View {
+        Picker("Staff", selection: Binding<Choice> {
+            settings.hands == .one ? .one(settings.clef) : .both
+        } set: { choice in
+            switch choice {
+            case .one(let clef):
+                settings.clef = clef
+                settings.hands = .one
+            case .both: if settings.hands == .one { settings.hands = .turns }
+            }
+        }) {
+            ForEach(Clef.allCases, id: \.self) { Text($0.title).tag(Choice.one($0)) }
+            Text("Both").tag(Choice.both)
+        }
+    }
+}
+
+struct PhraseHandsPicker: View {
+    @Binding var hands: PhraseHands
+
+    var body: some View {
+        Picker("Hands", selection: $hands) {
+            ForEach([PhraseHands.turns, .together], id: \.self) { Text($0.title) }
         }
     }
 }
@@ -147,11 +183,13 @@ struct PhraseStaff: View {
     }
 
     private func written(_ score: Score) -> some View {
-        let notes = score.events.indices.filter { !score.events[$0].isRest }
+        // The event of each note.
+        let events = score.events.indices.flatMap { index in score.events[index].notes.map { _ in index } }
         return ScoreView(score: score,
-                         colors: Dictionary(uniqueKeysWithValues: zip(notes, colors.map { [$0] })),
-                         cursor: cursor.map { score.events[notes[$0]].start },
-                         symbols: Dictionary(uniqueKeysWithValues: zip(notes, symbols).compactMap { event, symbol in symbol.map { (event, $0) } }))
+                         colors: Dictionary(grouping: zip(events, colors), by: \.0).mapValues { $0.map(\.1) },
+                         cursor: cursor.map { score.events[events[$0]].start },
+                         symbols: Dictionary(zip(events, symbols).compactMap { event, symbol in symbol.map { (event, $0) } },
+                                             uniquingKeysWith: { first, _ in first }))
     }
 
     private var plain: some View {
@@ -182,19 +220,30 @@ private struct PhraseFeedbackRow: View {
             if quiz.pace != nil, let session = quiz.tempo {
                 @Bindable var store = settings
                 TempoStatus(tempo: $store.value.sightReading.tempo, session: session, result: quiz.lastAttempt?.tempo,
-                            instruction: quiz.session.currentItem?.rhythm == nil ? "One note per beat." : "Play the written rhythm.",
+                            detail: quiz.lastAttempt.flatMap { attempt in
+                                attempt.item.hand(ofNotes: (attempt.tempo?.marks ?? []).enumerated().filter { $0.element != .right }.map(\.offset))
+                            },
+                            instruction: quiz.session.currentItem?.score == nil ? "One note per beat." : "Play the written rhythm.",
                             startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
                 let marks = attempt.item.marks(played: attempt.playedNotes.map(Int.init))
-                HStack(spacing: 14) {
-                    ForEach(Array(zip(attempt.item.pitches, marks).enumerated()), id: \.offset) { _, note in
-                        Text(note.0.name(settings.value.octaveNaming)).foregroundStyle(PhraseStaff.color(note.1))
+                if attempt.item.hands != .one {
+                    let missed = marks.indices.filter { marks[$0] == .missed }
+                    Text(attempt.isCorrect ? "Every note right"
+                         : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") \(attempt.item.hand(ofNotes: missed) ?? "in both hands")")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(attempt.isCorrect ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
+                } else {
+                    HStack(spacing: 14) {
+                        ForEach(Array(zip(attempt.item.pitches, marks).enumerated()), id: \.offset) { _, note in
+                            Text(note.0.name(settings.value.octaveNaming)).foregroundStyle(PhraseStaff.color(note.1))
+                        }
                     }
+                    .font(.title2.weight(.semibold))
+                    Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
                 }
-                .font(.title2.weight(.semibold))
-                Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
                 Text("\(item.key.majorTonic.description) major")
                     .font(.title3)
@@ -212,9 +261,9 @@ private struct PhraseKeyboard: View {
 
     var body: some View {
         let typing = input.musicalTyping
-        let range = settings.value.phraseRange
+        let ranges = settings.value.sightReading.clefs.map { settings.value.phraseRange(for: $0) }
         PianoKeyboardView(
-            range: PianoLayout.displayRange(covering: [range.low.midiNumber...range.high.midiNumber]
+            range: PianoLayout.displayRange(covering: ranges.map { $0.low.midiNumber...$0.high.midiNumber }
                                                 + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 3),
             heldNotes: input.heldNotes,
@@ -264,7 +313,7 @@ struct SightReadingStatisticsView: View {
     }
 }
 
-/// Keys (rows, 7 sharps down to 7 flats) by clef: phrases played without a mistake.
+/// Keys (rows, 7 sharps down to 7 flats) by clef, then both hands: phrases played without a mistake.
 struct PhraseHeatmap: View {
     let settings: PracticeSettings
     let book: StatsBook
@@ -279,7 +328,13 @@ struct PhraseHeatmap: View {
                     ForEach(Clef.allCases, id: \.self) { clef in
                         Text(clef.title)
                             .font(.caption)
-                            .foregroundStyle(clef == settings.sightReading.clef ? .secondary : .tertiary)
+                            .foregroundStyle(settings.sightReading.hands == .one && clef == settings.sightReading.clef ? .secondary : .tertiary)
+                            .frame(width: 96)
+                    }
+                    ForEach([PhraseHands.turns, .together], id: \.self) { hands in
+                        Text(hands.title)
+                            .font(.caption)
+                            .foregroundStyle(hands == settings.sightReading.hands ? .secondary : .tertiary)
                             .frame(width: 96)
                     }
                 }
@@ -294,6 +349,12 @@ struct PhraseHeatmap: View {
                             HeatmapCell(label: key.majorTonic.description,
                                         stats: book.entries[PhraseItem.statsKey(clef: clef, key: key)],
                                         name: "\(key.majorTonic) major, \(clef.title.lowercased()) clef")
+                                .frame(width: 96, height: 36)
+                        }
+                        ForEach([PhraseHands.turns, .together], id: \.self) { hands in
+                            HeatmapCell(label: key.majorTonic.description,
+                                        stats: book.entries[PhraseItem.statsKey(hands: hands, key: key)],
+                                        name: "\(key.majorTonic) major, both hands, \(hands.title.lowercased())")
                                 .frame(width: 96, height: 36)
                         }
                     }
@@ -311,26 +372,27 @@ struct SightReadingSettingsForm: View {
     var body: some View {
         @Bindable var settings = settings
         let value = settings.value
-        let range = value.phraseRange
         Form {
             Section {
-                Picker("Clef", selection: $settings.value.sightReading.clef) {
-                    ForEach(Clef.allCases, id: \.self) { Text($0.title) }
-                }
+                PhraseStaffPicker(settings: $settings.value.sightReading)
+                if value.sightReading.hands != .one { PhraseHandsPicker(hands: $settings.value.sightReading.hands) }
                 Picker("Length", selection: $settings.value.sightReading.length) {
                     ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
                 }
-                PhraseRhythmPicker(rhythm: $settings.value.sightReading.rhythm)
+                PhraseRhythmPicker(settings: $settings.value.sightReading)
             } header: {
                 Text("Phrases")
             } footer: {
-                Text("Play the notes in order, in the written octave. At your own pace, the app waits for the right note; the rhythm is there to read, and is only judged when you play with the beat.")
+                Text("Play the notes in order, in the written octave. At your own pace, the app waits for the right note; the rhythm is there to read, and is only judged when you play with the beat. With both staves, the hands take turns bar by bar, or one plays long notes under the other’s melody.")
             }
 
             TempoSettingsSection(tempo: $settings.value.sightReading.tempo)
 
             Section {
-                LabeledContent("Range", value: "\(range.low.name(value.octaveNaming)) to \(range.high.name(value.octaveNaming))")
+                ForEach(value.sightReading.clefs, id: \.self) { clef in
+                    let range = value.phraseRange(for: clef)
+                    LabeledContent("\(clef.title) range", value: "\(range.low.name(value.octaveNaming)) to \(range.high.name(value.octaveNaming))")
+                }
                 LabeledContent("Keys", value: value.keySignatures.signatures.map { "\($0.majorTonic)" }.joined(separator: ", "))
             } header: {
                 Text("From Other Modes")

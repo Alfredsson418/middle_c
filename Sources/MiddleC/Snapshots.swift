@@ -21,7 +21,7 @@ enum Snapshots {
                                                    + RhythmLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
@@ -39,6 +39,7 @@ enum Snapshots {
                 .pattern(stats: StatsBook(), excluding: nil, using: &rng), bpm: 90)),
             ("phrase", ExportableScore(PhraseItem(clef: .bass, key: KeySignature(fifths: 1)!,
                                                   pitches: "D3 E3 F#3 G3 B2 A2 G2".split(separator: " ").map { p(String($0)) }))),
+            ("both-hands", ExportableScore(handsPhrase(.turns, seed: 1))),
             ("two-staves", ExportableScore(twoStaves, title: "Two staves")),
             ("phrase-rhythm", ExportableScore(melody(.bass, 1, "D3 E3 F#3 G3 B2 A2 G2", [[.quarter, .eighths, .half], [.dottedQuarterEighth, .half]]))),
             ("phrase-flats", ExportableScore(PhraseItem(clef: .treble, key: KeySignature(fifths: -3)!,
@@ -235,6 +236,35 @@ enum Snapshots {
             ForEach(1..<3, id: \.self) { ScoreView(score: phrases[$0].score!).frame(height: 180) }
             ScoreView(score: twoStaves, cursor: 60).frame(height: 300)
             ScoreView(score: twoStaves, spacing: 10).frame(width: 460, height: 640)
+        }
+    }
+
+    /// Phrases for both hands, made up as in practice.
+    private static func handsPhrase(_ hands: PhraseHands, seed: UInt64, rhythm: RhythmLevel? = nil, signs: Int = 2) -> PhraseItem {
+        var settings = PracticeSettings()
+        settings.sightReading.hands = hands
+        settings.sightReading.rhythm = rhythm
+        settings.keySignatures.maxAccidentals = signs
+        var rng = SeededRandomNumberGenerator(seed: seed)
+        return settings.nextPhrase(stats: StatsBook(), excluding: nil, using: &rng)!
+    }
+
+    private static var handsSheet: some View {
+        let turns = handsPhrase(.turns, seed: 1), together = handsPhrase(.together, seed: 2, rhythm: .eighths)
+        var wrong = together.pitches.map(\.midiNumber)
+        wrong.insert(wrong[1] + 2, at: 1)
+        let states: [(String, PhraseItem, [Int], Bool)] = [
+            ("Taking turns", turns, turns.pitches.prefix(3).map(\.midiNumber), false),
+            ("Together, finished with a wrong key", together, wrong, true),
+            ("Together, half of the first notes played", handsPhrase(.together, seed: 5, signs: 4),
+             [handsPhrase(.together, seed: 5, signs: 4).pitches[0].midiNumber], false),
+            ("Taking turns, off the beat", handsPhrase(.turns, seed: 8, rhythm: .offbeats), [], false),
+        ]
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(states.indices, id: \.self) { i in
+                Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                PhraseStaff(item: states[i].1, played: states[i].2, isFinished: states[i].3).frame(height: 280)
+            }
         }
     }
 

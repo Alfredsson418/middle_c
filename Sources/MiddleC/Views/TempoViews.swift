@@ -61,8 +61,10 @@ private struct TempoPopover: View {
 /// What to do, the count-in and beats, then how it went.
 struct TempoStatus: View {
     @Binding var tempo: TempoSettings
-    let session: RhythmSession
+    let session: KeySession
     let result: TempoResult?
+    /// Where the mistakes were.
+    var detail: String?
     var instruction = "One note per beat."
     let startOrStop: () -> Void
 
@@ -78,7 +80,7 @@ struct TempoStatus: View {
             if session.isRunning {
                 RhythmBeat(session: session, size: 36)
             } else if let result {
-                Text(result.summary)
+                Text([result.summary, detail].compactMap { $0 }.joined(separator: ", "))
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(result.isClean ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
                 Text(result.isClean ? "Play any key for the next one" : "Play any key to try again, or press Return for another")
