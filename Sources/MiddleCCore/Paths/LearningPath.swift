@@ -97,7 +97,8 @@ extension PracticeSettings {
         case "chords": Set(chords.candidates().map(\.statsKey))
         case "keySignatures": Set(keySignatures.candidates().map(\.statsKey))
         case "rhythm": Set(rhythm.level.figures.map(\.statsKey))
-        // Phrases are made up as you go, so there's no list to know.
+        // Phrases are made up as you go; what's known is the key, in a clef.
+        case "sightReading": Set(keySignatures.signatures.map { PhraseItem.statsKey(clef: sightReading.clef, key: $0) })
         default: []
         }
     }

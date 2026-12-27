@@ -6,6 +6,7 @@ import SwiftUI
 struct KeySignaturePracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(KeySignatureController.self) private var quiz
 
     var body: some View {
@@ -29,8 +30,10 @@ struct KeySignaturePracticeView: View {
         .navigationTitle("Key Signatures")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem {
-                KeySignatureChoiceMenu(settings: $settings.value.keySignatures)
+            if !hasFixedSetup {
+                ToolbarItem {
+                    KeySignatureChoiceMenu(settings: $settings.value.keySignatures)
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

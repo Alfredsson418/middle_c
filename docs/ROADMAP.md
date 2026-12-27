@@ -38,7 +38,7 @@ place in the order are under [Future work](#future-work).
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
-| Learning paths: First Steps (5 stages) and Producing (10 stages), each stage with lessons, practice in its own setup and a goal | Done |
+| Learning paths: First Steps (5 stages), Sheet Music (13 stages) and Producing (10 stages), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -222,7 +222,7 @@ In order. Steps 1.1 to 7 are done. A step is specified when it's about to be bui
 | Step | Feature | Why here | Size |
 |---|---|---|---|
 | 7 | ✓ **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
-| 8 | **Learning paths** (below): First Steps, Producing and the daily session are done; Sheet Music and Improvising are left | Lessons and modes are all there, but nothing says where to begin | M |
+| 8 | **Learning paths** (below): First Steps, Sheet Music, Producing and the daily session are done; Improvising is left | Lessons and modes are all there, but nothing says where to begin | M |
 | 9 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
@@ -269,7 +269,7 @@ An order to learn things in, for those who don't know where to begin. A path sug
   player's settings.
 - **Parts:** (1) ✓ the page, First Steps and Producing, with their own setup; (2) ✓ the daily session starts with the path's
   next step, once you've begun a path, and otherwise only uses modes you've met (can be turned off in Settings);
-  (3) Sheet Music and Improvising.
+  (3) ✓ Sheet Music; (4) Improvising, after more ear training.
 
 ## Future work
 

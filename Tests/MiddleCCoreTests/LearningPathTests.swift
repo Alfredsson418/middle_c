@@ -28,14 +28,17 @@ struct LearningPathTests {
                 #expect(Set(lessons).isDisjoint(with: LearningPath.firstSteps.stages.flatMap(\.lessons)))
             }
         }
-        #expect(Set(Self.stages.map(\.id)).count == Self.stages.count)
+        // A stage in two paths is the same stage in both.
+        for (id, same) in Dictionary(grouping: Self.stages, by: \.id) {
+            #expect(same.allSatisfy { $0.lessons == same[0].lessons && $0.practice.statsKeys == same[0].practice.statsKeys }, "\(id)")
+        }
     }
 
     @Test("Each goal is a reasonable amount, all in the practice's own mode, whatever the player's settings")
     func goals() {
         for stage in Self.stages {
             let keys = stage.practice.statsKeys
-            #expect((3...25).contains(keys.count), "\(stage.id): \(keys.count)")
+            #expect((3...26).contains(keys.count), "\(stage.id): \(keys.count)")
             #expect(keys.allSatisfy { PracticeHistory.modeID(ofKey: $0) == stage.practice.mode })
             var odd = PracticeSettings()
             odd.clefSetting = .grand
@@ -49,6 +52,13 @@ struct LearningPathTests {
             odd.chords.presentations = [.staff]
             odd.playBack.includeBlackKeys = true
             odd.rhythm.level = .sixteenths
+            odd.intervals.numbers = [8]
+            odd.intervals.includeAccidentals = true
+            odd.keySignatures.maxAccidentals = 7
+            odd.keySignatures.alteredNotesOnly = true
+            odd.sightReading.clef = .treble
+            odd.sightReading.length = .long
+            odd.chords.inversions = true
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")
@@ -58,10 +68,27 @@ struct LearningPathTests {
 
     @Test("Each goal adds something to the ones before")
     func builds() {
-        var before: Set<String> = []
-        for stage in Self.stages {
-            #expect(!stage.practice.progress(in: mastered(before)).isReached, "\(stage.id)")
-            before.formUnion(stage.practice.statsKeys)
+        for path in LearningPath.all {
+            var before: Set<String> = []
+            for stage in (path.id == LearningPath.firstSteps.id ? [] : LearningPath.firstSteps.stages) + path.stages {
+                #expect(!stage.practice.progress(in: mastered(before)).isReached, "\(path.id) \(stage.id)")
+                before.formUnion(stage.practice.statsKeys)
+            }
+        }
+    }
+
+    @Test("Melodies come in the stage's keys and length, whatever was set before")
+    func melodies() throws {
+        var rng = SeededRandomNumberGenerator(seed: 3)
+        var odd = PracticeSettings()
+        odd.trebleRange.preset = .custom
+        odd.keySignatures.maxAccidentals = 7
+        for stage in Self.stages where stage.practice.mode == "sightReading" {
+            let settings = stage.practice.settings(from: odd)
+            for _ in 0..<30 {
+                let phrase = try #require(settings.nextPhrase(stats: StatsBook(), excluding: nil, using: &rng))
+                #expect(settings.allows(phrase) && stage.practice.statsKeys.contains(phrase.statsKey))
+            }
         }
     }
 

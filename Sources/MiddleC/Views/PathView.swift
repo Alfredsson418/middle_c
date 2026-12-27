@@ -62,7 +62,7 @@ private struct PathChooser: View {
     @Environment(LessonStore.self) private var lessons
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12, alignment: .top)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12, alignment: .top)], spacing: 12) {
             ForEach(LearningPath.all) { card($0) }
         }
     }
@@ -83,7 +83,7 @@ private struct PathChooser: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(3, reservesSpace: true)
                 ProgressView(value: Double(percent), total: 100)
             }
             .padding(12)
@@ -264,6 +264,8 @@ struct PathPracticeScreen: View {
             path.setUp(stage.practice)
             isReady = true
         }
+        // When one stage's practice replaces another's, nothing appears anew.
+        .onChange(of: stage.id) { path.setUp(stage.practice) }
         .onDisappear { isReady = false }
         .onChange(of: settings.value) { path.setUp(stage.practice) }
         .onChange(of: path.practiceSettings.value) { path.keepPersonalSettings() }

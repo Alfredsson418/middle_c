@@ -6,6 +6,7 @@ import SwiftUI
 struct SightReadingPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(SightReadingController.self) private var quiz
 
     var body: some View {
@@ -33,20 +34,22 @@ struct SightReadingPracticeView: View {
         .focusedSceneValue(\.exportableScore, quiz.session.currentItem.map(ExportableScore.init))
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Clef", selection: $settings.value.sightReading.clef) {
-                    ForEach(Clef.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Clef", selection: $settings.value.sightReading.clef) {
+                        ForEach(Clef.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Which clef to read")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Which clef to read")
-            }
-            ToolbarItem {
-                Picker("Length", systemImage: "ruler", selection: $settings.value.sightReading.length) {
-                    ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
+                ToolbarItem {
+                    Picker("Length", systemImage: "ruler", selection: $settings.value.sightReading.length) {
+                        ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.menu)
+                    .help("How many notes a phrase has")
                 }
-                .pickerStyle(.menu)
-                .help("How many notes a phrase has")
             }
             if let fake = input.fake {
                 ToolbarItem {
