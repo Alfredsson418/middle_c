@@ -217,7 +217,7 @@ Each new mode adds its lessons when it's built.
 
 ## What's next
 
-In order. Steps 1.1 to 10 are done. A step is specified when it's about to be built; the order can change.
+In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about to be built; the order can change.
 
 | Step | Feature | Why here | Size |
 |---|---|---|---|
@@ -228,7 +228,7 @@ In order. Steps 1.1 to 10 are done. A step is specified when it's about to be bu
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
-| 14 | **Statistics overview** with trends over time, and export as CSV or JSON | More useful once there's more history | M |
+| 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
 
 ### Daily Practice
@@ -267,6 +267,13 @@ then one note per beat, without waiting. Off by default, as reading at your own 
   strict the timing is, and the sound delay, are Rhythm Reading's settings.
 - Statistics are the mode's own: a phrase or scale counts as right when every note was. Scale degrees need key and timing.
 - Not yet: other note values than quarters (they come with step 11), and raising the tempo by itself as accuracy holds.
+
+### Statistics overview
+
+A **Progress** page in the sidebar: practice time and accuracy over 30 days, 13 weeks or 12 months, for every mode or one,
+compared with as many days before; and a row per mode with how many of its items are solid (`PracticeTrend`, `ModeStanding`).
+Right and wrong answers per day have been kept since this step, so accuracy starts there; time goes back further. Export
+(toolbar, or File → Export Statistics): practice per day and results per item as CSV, or everything as JSON (`StatsExport`).
 
 ### Learning paths
 

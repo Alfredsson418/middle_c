@@ -110,7 +110,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
 
     public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date,
                                 sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
-        history.record(mode: PracticeHistory.modeID(ofKey: item.statsKey), seconds: responseTime.seconds,
+        history.record(mode: PracticeHistory.modeID(ofKey: item.statsKey), isCorrect: isCorrect, seconds: responseTime.seconds,
                        sinceLastAnswer: sinceLastAnswer, on: PracticeDay(date, calendar: calendar))
         entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect,
                                                              responseTime: responseTime / item.timedNoteCount, at: date)

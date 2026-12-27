@@ -87,7 +87,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in
   samples; `make sound-check` measures them against the grid.
 - **Practice history** (`Sources/MiddleCCore/Daily/`): `StatsBook.record` also adds the answer to its day and mode, so every
-  mode must record through it (or call `history.record`, as rhythm runs do). Days are local-date strings; pass the
+  mode must record through it (or call `history.record`, as rhythm runs do). Pass whether it was right, for the
+  accuracy on the Progress page. Days are local-date strings; pass the
   `Calendar` in.
 - **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
   through `StatsController.addAnswerHandler`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`. On a learning path
@@ -126,7 +127,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
-- **App structure**: the sidebar is Today (daily practice), Learning Path, Piano (free play), then one row per practice mode under the headings of
+- **App structure**: the sidebar is Today (daily practice), Learning Path, Progress (every mode's statistics over time, Swift Charts), Piano (free play), then one row per practice mode under the headings of
   `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
   each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
   detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back

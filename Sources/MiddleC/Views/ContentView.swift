@@ -82,7 +82,7 @@ enum SidebarItem: Hashable, RawRepresentable {
     }
 
     case today
-    case path
+    case path, progress
     case piano
     case mode(String, Page)
 
@@ -95,6 +95,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         case .piano: "piano"
         case .today: "today"
         case .path: "path"
+        case .progress: "progress"
         }
     }
 
@@ -103,6 +104,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         case "piano": self = .piano
         case "today": self = .today
         case "path": self = .path
+        case "progress": self = .progress
         default:
             let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
             guard parts.count == 2, let mode = PracticeMode.mode(id: parts[0]),
@@ -146,14 +148,15 @@ struct ContentView: View {
     @Environment(ReminderController.self) private var reminders
     @Environment(\.openWindow) private var openWindow
 
-    /// A row is Today, Learning Path, Piano or a mode, whichever of its pages is showing.
-    private enum Row: Hashable { case today, path, piano, mode(String) }
+    /// A row is Today, Learning Path, Progress, Piano or a mode, whichever of its pages is showing.
+    private enum Row: Hashable { case today, path, progress, piano, mode(String) }
 
     private var row: Binding<Row?> {
         Binding {
             switch selection {
             case .today: .today
             case .path: .path
+            case .progress: .progress
             case .piano: .piano
             case .mode(let id, _): .mode(id)
             }
@@ -161,6 +164,7 @@ struct ContentView: View {
             switch row {
             case .today: selection = .today
             case .path: selection = .path
+            case .progress: selection = .progress
             case .piano: selection = .piano
             case .mode(let id): selection = .mode(id, lastPages[id])
             case nil: break
@@ -174,7 +178,7 @@ struct ContentView: View {
         case .mode(_, let page): page != .statistics
         case .today: daily.isRunning
         case .path: !path.route.isEmpty
-        case .piano: false
+        case .piano, .progress: false
         }
     }
 
@@ -183,6 +187,7 @@ struct ContentView: View {
             List(selection: row) {
                 Label("Today", systemImage: "calendar").tag(Row.today)
                 Label("Learning Path", systemImage: "signpost.right").tag(Row.path)
+                Label("Progress", systemImage: "chart.bar.xaxis").tag(Row.progress)
                 Label("Piano", systemImage: "pianokeys").tag(Row.piano)
                 ForEach(PracticeMode.Group.allCases, id: \.self) { group in
                     Section(group.rawValue) {
@@ -236,6 +241,7 @@ struct ContentView: View {
             }
         case .piano: PianoView()
         case .path: PathView()
+        case .progress: ProgressPage()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
         }

@@ -108,7 +108,7 @@ extension StatsBook {
     /// selector's "slow" figures are here the sloppy ones.
     public mutating func record(_ run: RhythmRun, at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
         let beats = run.pattern.countInBeats + run.pattern.beatCount
-        history.record(mode: PracticeHistory.modeID(ofKey: RhythmFigure.statsPrefix),
+        history.record(mode: PracticeHistory.modeID(ofKey: RhythmFigure.statsPrefix), isCorrect: run.isClean,
                        seconds: (run.grid.beatDuration * beats).seconds, sinceLastAnswer: sinceLastAnswer,
                        on: PracticeDay(date, calendar: calendar))
         for result in run.figureResults {

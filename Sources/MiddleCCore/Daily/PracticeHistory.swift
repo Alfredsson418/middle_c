@@ -28,6 +28,13 @@ public struct PracticeActivity: Codable, Sendable, Equatable {
     public var answers = 0
     /// Time spent practising. Zero with zero answers means the day is only known from last-seen dates.
     public var seconds = 0.0
+    /// Answers whose result was kept, and how many of them were right. Fewer than `answers` on days from before
+    /// results were kept.
+    public var judged = 0
+    public var correct = 0
+
+    /// Nil when no results were kept.
+    public var accuracy: Double? { judged == 0 ? nil : Double(correct) / Double(judged) }
 
     /// One answer counts for at most this long, so a coffee break doesn't count as practice.
     public static let maxSecondsPerAnswer = 60.0
@@ -41,18 +48,22 @@ public struct PracticeActivity: Codable, Sendable, Equatable {
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case answers, seconds }
+    private enum CodingKeys: String, CodingKey { case answers, seconds, judged, correct }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         answers = max(0, try c.decodeIfPresent(Int.self, forKey: .answers) ?? 0)
         seconds = max(0, try c.decodeIfPresent(Double.self, forKey: .seconds) ?? 0)
+        judged = max(0, try c.decodeIfPresent(Int.self, forKey: .judged) ?? 0)
+        correct = min(judged, max(0, try c.decodeIfPresent(Int.self, forKey: .correct) ?? 0))
     }
 
     public static func + (a: PracticeActivity, b: PracticeActivity) -> PracticeActivity {
         var sum = a
         sum.answers += b.answers
         sum.seconds += b.seconds
+        sum.judged += b.judged
+        sum.correct += b.correct
         return sum
     }
 
@@ -80,9 +91,13 @@ public struct PracticeHistory: Codable, Sendable, Equatable {
     /// The part of a stats key that names its mode.
     public static func modeID(ofKey key: String) -> String { String(key.prefix { $0 != ":" }) }
 
-    public mutating func record(mode: String, seconds: Double, sinceLastAnswer: Double? = nil, on day: PracticeDay) {
+    public mutating func record(mode: String, isCorrect: Bool? = nil, seconds: Double, sinceLastAnswer: Double? = nil, on day: PracticeDay) {
         var activity = days[day.id]?[mode] ?? PracticeActivity()
         activity.answers += 1
+        if let isCorrect {
+            activity.judged += 1
+            if isCorrect { activity.correct += 1 }
+        }
         activity.seconds += PracticeActivity.seconds(answering: seconds, sinceLastAnswer: sinceLastAnswer)
         days[day.id, default: [:]][mode] = activity
     }
@@ -100,6 +115,12 @@ public struct PracticeHistory: Codable, Sendable, Equatable {
     /// Everything practised on a day, or nil for a day off.
     public func activity(on day: PracticeDay) -> PracticeActivity? {
         days[day.id].map { $0.values.reduce(PracticeActivity(), +) }
+    }
+
+    /// One mode's practice on a day, or every mode's with nil.
+    public func activity(on day: PracticeDay, mode: String?) -> PracticeActivity? {
+        guard let mode else { return activity(on: day) }
+        return days[day.id]?[mode]
     }
 
     public func lastDay(ofMode mode: String) -> PracticeDay? {
