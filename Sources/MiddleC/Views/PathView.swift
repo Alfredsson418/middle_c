@@ -62,7 +62,7 @@ private struct PathChooser: View {
     @Environment(LessonStore.self) private var lessons
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12, alignment: .top)], spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2), spacing: 12) {
             ForEach(LearningPath.all) { card($0) }
         }
     }
@@ -83,7 +83,7 @@ private struct PathChooser: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(3, reservesSpace: true)
+                    .lineLimit(2, reservesSpace: true)
                 ProgressView(value: Double(percent), total: 100)
             }
             .padding(12)

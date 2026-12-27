@@ -59,6 +59,8 @@ struct LearningPathTests {
             odd.sightReading.clef = .treble
             odd.sightReading.length = .long
             odd.chords.inversions = true
+            odd.playBack.exercise = .chord
+            odd.playBack.chordQualities = [.augmented]
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")

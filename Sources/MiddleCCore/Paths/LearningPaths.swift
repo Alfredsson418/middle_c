@@ -1,6 +1,6 @@
 extension LearningPath {
     /// In the order they're shown: the shared start, then the paths for different kinds of player.
-    public static let all = [firstSteps, sheetMusic, producing]
+    public static let all = [firstSteps, sheetMusic, improvising, producing]
 
     public static func stage(id: String) -> PathStage? { all.lazy.flatMap(\.stages).first { $0.id == id } }
 
@@ -50,6 +50,43 @@ extension LearningPath {
                       practice: .melodies("Long melodies, up to two signs", clef: .bass, length: .long, maxAccidentals: 2)),
         ])
 
+    /// For playing without a page: the ear first, then the scales and chords to play with.
+    public static let improvising = LearningPath(
+        id: "improvising", title: "Improvising", summary: "Play what you hear, and find the notes that fit.",
+        stages: [
+            .byEar,
+            .offBeats,
+            PathStage("hearIntervals", "Hearing Intervals", lessons: ["intervals.counting", "playBack.intervals"],
+                      practice: .ear("3rds, 4ths and 5ths by ear") {
+                          $0.exercise = .interval
+                          $0.intervals = [3, 4, 5, 7]
+                          $0.directions = [.up, .down]
+                      }),
+            .majorScales,
+            .triads,
+            PathStage("hearMelodies", "Playing Tunes Back", lessons: ["playBack.melodies"],
+                      practice: .ear("Short melodies by ear") {
+                          $0.exercise = .melody
+                          $0.melodyLengths = [3, 4, 5]
+                      }),
+            .chordsInKey,
+            PathStage("hearChords", "Chords by Ear", lessons: ["playBack.chords"],
+                      practice: .ear("Major, minor and diminished by ear") {
+                          $0.exercise = .chord
+                          $0.chordQualities = [.major, .minor, .diminished]
+                      }),
+            PathStage("pentatonics", "Notes That Fit", lessons: ["scales.pentatonic"],
+                      practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
+            .sevenths,
+            PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
+                      practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
+            PathStage("improvise", "Making It Up", lessons: ["scales.using"],
+                      practice: .ear("Longer melodies by ear") {
+                          $0.exercise = .melody
+                          $0.melodyLengths = [4, 5, 6]
+                      }),
+        ])
+
     /// For making music in a DAW: keys, chords and rhythm on the grid; little staff reading.
     public static let producing = LearningPath(
         id: "producing", title: "Producing", summary: "Build chords and melodies in a key, and place them on the grid.",
@@ -58,18 +95,14 @@ extension LearningPath {
                       practice: .geography("White keys in two octaves", octaves: 3...4)),
             .offBeats,
             .majorScales,
-            PathStage("byEar", "Finding Notes by Ear", lessons: ["playBack.highLow", "playBack.stepsFromC"],
-                      practice: PathPractice("playBack", "White keys by ear") { $0.playBack = PlayBackSettings() }),
-            PathStage("triads", "Major and Minor Chords", lessons: ["intervals.small", "chords.triads", "chords.majorMinor"],
-                      practice: .chords("Major and minor chords", qualities: [.major, .minor])),
+            .byEar,
+            .triads,
             PathStage("grid", "Rhythm on the Grid", lessons: ["rhythm.sixteenths", "rhythm.grid"],
                       practice: .rhythm("Sixteenths", level: .sixteenths)),
             PathStage("minorKeys", "Keys and Minor Scales", lessons: ["keySignatures.what", "scales.minor"],
                       practice: .scales("Major and minor scales", types: [.major, .naturalMinor], maxAccidentals: 1)),
-            PathStage("chordsInKey", "Chords in a Key", lessons: ["chords.dimAug", "chords.inKey"],
-                      practice: .chords("Major, minor and diminished chords", qualities: [.major, .minor, .diminished])),
-            PathStage("sevenths", "Inversions and Seventh Chords", lessons: ["chords.inversions", "chords.sevenths"],
-                      practice: .chords("Seventh chords", qualities: [.dominant7, .major7, .minor7])),
+            .chordsInKey,
+            .sevenths,
             PathStage("producingScales", "Scales for Producing",
                       lessons: ["scales.pentatonic", "scales.blues", "scales.modes", "scales.using"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
@@ -78,6 +111,14 @@ extension LearningPath {
 
 /// Stages in more than one path.
 extension PathStage {
+    static let byEar = PathStage("byEar", "Finding Notes by Ear", lessons: ["playBack.highLow", "playBack.stepsFromC"],
+        practice: PathPractice("playBack", "White keys by ear") { $0.playBack = PlayBackSettings() })
+    static let triads = PathStage("triads", "Major and Minor Chords", lessons: ["intervals.small", "chords.triads", "chords.majorMinor"],
+        practice: .chords("Major and minor chords", qualities: [.major, .minor]))
+    static let chordsInKey = PathStage("chordsInKey", "Chords in a Key", lessons: ["chords.dimAug", "chords.inKey"],
+        practice: .chords("Major, minor and diminished chords", qualities: [.major, .minor, .diminished]))
+    static let sevenths = PathStage("sevenths", "Inversions and Seventh Chords", lessons: ["chords.inversions", "chords.sevenths"],
+        practice: .chords("Seventh chords", qualities: [.dominant7, .major7, .minor7]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
         practice: .rhythm("Eighths, dots and off-beats", level: .offbeats))
     static let majorScales = PathStage("majorScales", "Major Scales", lessons: ["scales.steps", "scales.major", "scales.oneAccidental"],
@@ -94,6 +135,14 @@ extension PathPractice {
             settings.geography.octaveMode = .given
             settings.geography.lowestOctave = octaves.lowerBound
             settings.geography.highestOctave = octaves.upperBound
+        }
+    }
+
+    /// Play It Back, from its defaults: the octave above middle C, white keys, any octave.
+    static func ear(_ title: String, _ change: @escaping @Sendable (inout PlayBackSettings) -> Void) -> PathPractice {
+        PathPractice("playBack", title) { settings in
+            settings.playBack = PlayBackSettings()
+            change(&settings.playBack)
         }
     }
 
