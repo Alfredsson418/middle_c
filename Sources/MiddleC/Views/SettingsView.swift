@@ -273,6 +273,10 @@ private struct ScaleSettingsForm: View {
             } footer: {
                 Text("Up an Octave: from the tonic to the tonic above, in order, in any octave. Any Order: each note once. Statistics per degree come from in-order answers.")
             }
+
+            if settings.value.scales.answerMode == .ascending {
+                TempoSettingsSection(tempo: $settings.value.scales.tempo)
+            }
         }
         .formStyle(.grouped)
     }

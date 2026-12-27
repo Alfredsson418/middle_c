@@ -23,6 +23,8 @@ final class RhythmSession {
         var clickVolume: Double
         var tolerance: Duration = RhythmJudge.defaultTolerance
         var calibration: Duration = .zero
+        /// Over once the last note is settled, without waiting for the bar to end.
+        var endsWithLastNote = false
     }
 
     private(set) var phase = Phase.waiting
@@ -114,7 +116,7 @@ final class RhythmSession {
         case .countIn, .playing:
             beginIfCountedIn()
             guard case .playing(var run) = phase else { return false }
-            run.handle(noteOnAt: event.timestamp)
+            run.handle(noteOnAt: event.timestamp, key: Int(event.midiNote))
             phase = .playing(run)
             return false
         }
@@ -146,7 +148,7 @@ final class RhythmSession {
         guard case .playing(var run) = phase else { return }
         let settled = ContinuousClock.now - Self.arrivalAllowance
         run.advance(to: settled)
-        if run.isOver(at: settled) {
+        if run.isOver(at: settled) || (take?.endsWithLastNote == true && run.judge.isFinished) {
             stopClock()
             phase = .finished(run)
             acceptsKeysFrom = .now + Self.pauseAfterRun

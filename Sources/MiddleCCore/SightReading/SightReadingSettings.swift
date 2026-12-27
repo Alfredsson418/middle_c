@@ -26,16 +26,18 @@ public struct SightReadingSettings: Codable, Sendable, Equatable {
     /// Bass by default: that's the clef being learned.
     public var clef: Clef = .bass
     public var length: PhraseLength = .mixed
+    public var tempo = TempoSettings()
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case clef, length }
+    private enum CodingKeys: String, CodingKey { case clef, length, tempo }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = SightReadingSettings()
         clef = (try? c.decodeIfPresent(Clef.self, forKey: .clef)) ?? d.clef
         length = (try? c.decodeIfPresent(PhraseLength.self, forKey: .length)) ?? d.length
+        tempo = (try? c.decodeIfPresent(TempoSettings.self, forKey: .tempo)) ?? d.tempo
     }
 }
 

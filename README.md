@@ -95,13 +95,13 @@ MIDI output to Logic or a digital piano.
 - **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for
   60 seconds.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
-- **Sight-Reading Phrases**: play short melodies in a key, at your own pace. They're made up as you go, around the notes you
-  find hardest.
+- **Sight-Reading Phrases**: play short melodies in a key, at your own pace or one note per beat with a click. They're made up
+  as you go, around the notes you find hardest.
 - **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late.
 
 ### Theory
 
-- **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes.
+- **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes, with a click if you like.
 - **Chord Identification**: play a chord from its symbol or from the staff, from triads to sevenths and inversions.
 - **Key Signatures**: name the key of a signature, and read notes in it.
 

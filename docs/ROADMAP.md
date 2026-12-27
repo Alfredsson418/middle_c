@@ -217,14 +217,14 @@ Each new mode adds its lessons when it's built.
 
 ## What's next
 
-In order. Steps 1.1 to 7 are done. A step is specified when it's about to be built; the order can change.
+In order. Steps 1.1 to 10 are done. A step is specified when it's about to be built; the order can change.
 
 | Step | Feature | Why here | Size |
 |---|---|---|---|
 | 7 | ✓ **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
 | 8 | ✓ **Learning paths** (below): First Steps, Sheet Music, Improvising, Producing, and the daily session that follows them | Lessons and modes are all there, but nothing says where to begin | M |
 | 9 | ✓ **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
-| 10 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
+| 10 | ✓ **Playing at a tempo** (below): sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
@@ -255,6 +255,18 @@ Possible steps:
 3. ✓ **Reminders** (`ReminderSettings` and `ReminderChanges` in Core, `ReminderController`): set two weeks ahead and
    renewed whenever the app is used. Checked with ad hoc signed apps: notification permission survives a rebuild, but
    access to Reminders doesn't, as macOS ties it to the exact build. A signing certificate of our own would fix that.
+
+### Playing at a tempo
+
+*With the Beat* in Sight-Reading Phrases and Scale Identification (when the scale is played in order): a bar is counted in,
+then one note per beat, without waiting. Off by default, as reading at your own pace comes first.
+
+- Any key or Space starts the count-in. After a clean run, a key shows the next phrase or scale and another starts it; after a
+  mistake, a key starts the same one again. Runs where nothing was played aren't counted.
+- A note is right when both the key and the timing are (`TempoResult`); early and late are marked apart from wrong keys. How
+  strict the timing is, and the sound delay, are Rhythm Reading's settings.
+- Statistics are the mode's own: a phrase or scale counts as right when every note was. Scale degrees need key and timing.
+- Not yet: other note values than quarters (they come with step 11), and raising the tempo by itself as accuracy holds.
 
 ### Learning paths
 

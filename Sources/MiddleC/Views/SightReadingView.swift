@@ -14,8 +14,13 @@ struct SightReadingPracticeView: View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
                 if let item = quiz.session.currentItem {
-                    PhraseStaff(item: item, played: played, isFinished: quiz.lastAttempt != nil)
-                        .frame(maxWidth: 760, maxHeight: 260)
+                    if quiz.pace != nil {
+                        PhraseStaff(item: item, tempo: quiz.tempoResult, isFinished: quiz.lastAttempt != nil)
+                            .frame(maxWidth: 760, maxHeight: 260)
+                    } else {
+                        PhraseStaff(item: item, played: played, isFinished: quiz.lastAttempt != nil)
+                            .frame(maxWidth: 760, maxHeight: 260)
+                    }
                 }
                 PhraseFeedbackRow()
                     .frame(height: 64)
@@ -51,6 +56,7 @@ struct SightReadingPracticeView: View {
                     .help("How many notes a phrase has")
                 }
             }
+            TempoToolbar(tempo: $settings.value.sightReading.tempo, session: quiz.tempo, startOrStop: quiz.startOrStop)
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -82,7 +88,9 @@ struct SightReadingPracticeView: View {
 
     private var sessionSummary: String {
         let session = quiz.session
-        guard let accuracy = session.accuracy else { return "Play the phrase, at your own pace" }
+        guard let accuracy = session.accuracy else {
+            return settings.value.sightReading.tempo.isOn ? "Play the phrase with the beat" : "Play the phrase, at your own pace"
+        }
         return "\(session.correctCount) of \(session.attempts.count) without a mistake (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
     }
 
@@ -98,17 +106,29 @@ struct SightReadingPracticeView: View {
 /// The phrase on its staff: played notes green, missed ones red, and the cursor on the next.
 struct PhraseStaff: View {
     let item: PhraseItem
-    let played: [Int]
-    let isFinished: Bool
+    private let colors: [Color]
+    private let cursor: Int?
+
+    /// At the player's own pace.
+    init(item: PhraseItem, played: [Int], isFinished: Bool) {
+        self.item = item
+        colors = item.marks(played: played).map(Self.color)
+        cursor = isFinished ? nil : item.nextIndex(played: played)
+    }
+
+    /// With the beat: the cursor moves on by itself.
+    init(item: PhraseItem, tempo: TempoResult?, isFinished: Bool) {
+        self.item = item
+        colors = item.pitches.indices.map { tempo?.marks[$0]?.color ?? .primary }
+        cursor = isFinished ? nil : tempo.map(\.next) ?? 0
+    }
 
     var body: some View {
-        let marks = item.marks(played: played)
         StaffView(kind: .single(item.clef),
-                  events: zip(item.pitches, marks).map { pitch, mark in
-                      let color = Self.color(mark)
-                      return StaffEvent(clef: item.clef, notes: [StaffNote(pitch: pitch, color: color)], color: color)
+                  events: zip(item.pitches, colors).map { pitch, color in
+                      StaffEvent(clef: item.clef, notes: [StaffNote(pitch: pitch, color: color)], color: color)
                   },
-                  cursor: isFinished ? nil : item.nextIndex(played: played),
+                  cursor: cursor,
                   key: item.key)
     }
 
@@ -128,7 +148,9 @@ private struct PhraseFeedbackRow: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            if let attempt = quiz.lastAttempt {
+            if quiz.pace != nil, let session = quiz.tempo {
+                TempoStatus(session: session, result: quiz.lastAttempt?.tempo)
+            } else if let attempt = quiz.lastAttempt {
                 let marks = attempt.item.marks(played: attempt.playedNotes.map(Int.init))
                 HStack(spacing: 14) {
                     ForEach(Array(zip(attempt.item.pitches, marks).enumerated()), id: \.offset) { _, note in
@@ -171,6 +193,7 @@ private struct PhraseKeyboard: View {
     }
 
     private var marks: [UInt8: Color] {
+        if quiz.pace != nil { return [:] }
         if let attempt = quiz.lastAttempt {
             let results = attempt.item.marks(played: attempt.playedNotes.map(Int.init))
             let missed = zip(attempt.item.pitches, results).filter { $0.1 == .missed }.compactMap(\.0.midiNote)
@@ -266,8 +289,10 @@ struct SightReadingSettingsForm: View {
             } header: {
                 Text("Phrases")
             } footer: {
-                Text("Play the notes in order, in the written octave. There’s no beat to keep: take the time you need.")
+                Text("Play the notes in order, in the written octave. At your own pace, the app waits for the right note.")
             }
+
+            TempoSettingsSection(tempo: $settings.value.sightReading.tempo)
 
             Section {
                 LabeledContent("Range", value: "\(range.low.name(value.octaveNaming)) to \(range.high.name(value.octaveNaming))")
