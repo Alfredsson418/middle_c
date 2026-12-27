@@ -1,11 +1,11 @@
 <h1><img src="docs/images/icon.png" alt="Middle C's icon: the piano keys C, D and E, with C lit up in blue" width="72" align="center"> Middle C</h1>
 
-A Mac app for practising piano: reading notes and rhythms, chords, scales and keys, and finding notes by ear. Play the
-answers on a MIDI keyboard, on the Mac's own keyboard, or by clicking the on-screen piano.
+A Mac app for practising piano: reading notes and rhythms, chords, scales and keys, and finding notes by ear. There's
+finger drumming too. Play the answers on a MIDI keyboard or pads, on the Mac's own keyboard, or by clicking on screen.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the bass staff, the sidebar with the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
+  <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the grand staff, the sidebar with the instrument menu and the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
 </picture>
 
 - **Piano and finger drumming**, with twelve practice modes, each with short lessons, and practice that brings up what you find hard more often
@@ -41,9 +41,11 @@ To update later, run `git pull` and `make install` in the same folder. Your stat
 
 1. **Connect a MIDI keyboard**, if you have one. It's found by itself. Without one, use the Mac's keyboard:
    `A S D F G H J K L ;` are the white keys from C, `W E T Y U O P` the black keys, and `Z` and `X` change octave.
-2. **New to reading music?** Open Note Identification and start with its lessons.
+2. **New to reading music?** Open Learning Path and start with First Steps.
 3. **Already know the basics?** Pick a mode and practise, or press Start under Today. Use Choose Modes… to leave out what
    you're not ready for.
+4. **Here for the drums?** Choose Finger Drumming in the menu at the top of the sidebar. If your pads play the wrong drums, the
+   pad button in the toolbar teaches the app your layout.
 
 **No sound from your MIDI keyboard?** Middle C expects it to make its own sound. If it doesn't, turn on Echo MIDI keyboard
 in Settings → Sound. There you can also change the instrument: the built-in piano, any Audio Unit you have installed, or
@@ -77,6 +79,22 @@ MIDI output to Logic or a digital piano.
         <img src="docs/images/rhythm-light.png" alt="Rhythm Reading: two bars of 4/4 to play along with a click, on any key.">
       </picture>
       <br><b>Rhythm Reading</b>: play a rhythm with the click
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/songs-dark.png">
+        <img src="docs/images/songs-light.png" alt="Songs: Ode to Joy on the grand staff, with a cursor on the first notes and buttons for the left hand, both hands or the right.">
+      </picture>
+      <br><b>Songs</b>: play your own pieces from MusicXML files
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/grooves-dark.png">
+        <img src="docs/images/grooves-light.png" alt="Grooves: a rock beat on a step grid, with the hits on time in green and two late snares in orange, above the drum pads.">
+      </picture>
+      <br><b>Finger drumming</b>: play a beat, and see which drum is late
     </td>
     <td>
       <picture>
@@ -156,6 +174,8 @@ Your statistics are in one file, which you can copy as a backup. Settings → Ge
 ```
 ~/Library/Application Support/com.middlec.app/stats.json
 ```
+
+The songs you import are copied to the `Songs` folder next to it.
 
 ## Building and contributing
 

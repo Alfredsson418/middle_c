@@ -69,6 +69,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
   `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
   draw the sidebar and toolbar materials. Use a copy with another bundle id and made-up stats, never the user's own.
+  The window is 960 × 720 points, which fits the whole sidebar; take light and dark of the same screen.
 - **App icon**: drawn by `scripts/make-icon.swift`. After changing it, renew the README's copy, `docs/images/icon.png` (the
   256-pixel size).
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
