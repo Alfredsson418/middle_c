@@ -5,6 +5,7 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(QuizController.self) private var quiz
 
     private var staffKind: StaffKind {
@@ -51,27 +52,29 @@ struct PracticeView: View {
         .navigationTitle("Note Identification")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Staff", selection: $settings.value.clefSetting) {
-                    ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Staff", selection: $settings.value.clefSetting) {
+                        ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-            }
-            ToolbarItem {
-                Picker("Notes", systemImage: "scope", selection: $settings.value.noteSet) {
-                    ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                ToolbarItem {
+                    Picker("Notes", systemImage: "scope", selection: $settings.value.noteSet) {
+                        ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.menu)
+                    .help(NoteSetDescription.text(for: settings.value))
                 }
-                .pickerStyle(.menu)
-                .help(NoteSetDescription.text(for: settings.value))
-            }
-            ToolbarItem {
-                Toggle("Accidentals", systemImage: "number", isOn: $settings.value.includeAccidentals)
-                    .help("Include sharps and flats")
-            }
-            ToolbarItem {
-                Toggle("Any Octave", systemImage: "arrow.up.arrow.down", isOn: $settings.value.acceptAnyOctave)
-                    .help("Accept the right note in any octave (F5 and F6 both count for F5)")
+                ToolbarItem {
+                    Toggle("Accidentals", systemImage: "number", isOn: $settings.value.includeAccidentals)
+                        .help("Include sharps and flats")
+                }
+                ToolbarItem {
+                    Toggle("Any Octave", systemImage: "arrow.up.arrow.down", isOn: $settings.value.acceptAnyOctave)
+                        .help("Accept the right note in any octave (F5 and F6 both count for F5)")
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

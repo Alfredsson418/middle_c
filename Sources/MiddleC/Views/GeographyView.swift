@@ -6,6 +6,7 @@ import SwiftUI
 struct GeographyPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(GeographyController.self) private var quiz
 
     private var promptColor: Color {
@@ -39,17 +40,19 @@ struct GeographyPracticeView: View {
         .navigationTitle("Keyboard Geography")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Octave", selection: $settings.value.geography.octaveMode) {
-                    ForEach(GeographySettings.OctaveMode.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Octave", selection: $settings.value.geography.octaveMode) {
+                        ForEach(GeographySettings.OctaveMode.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Any Octave: play the note anywhere. Given Octave: play it in the octave shown.")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Any Octave: play the note anywhere. Given Octave: play it in the octave shown.")
-            }
-            ToolbarItem {
-                Toggle("Accidentals", systemImage: "number", isOn: $settings.value.geography.includeAccidentals)
-                    .help("Include sharps and flats")
+                ToolbarItem {
+                    Toggle("Accidentals", systemImage: "number", isOn: $settings.value.geography.includeAccidentals)
+                        .help("Include sharps and flats")
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

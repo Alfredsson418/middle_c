@@ -5,6 +5,7 @@ import SwiftUI
 struct RhythmPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(RhythmController.self) private var rhythm
     @State private var showsTempo = false
     @State private var showsCalibration = false
@@ -62,12 +63,14 @@ struct RhythmPracticeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
             }
-            ToolbarItem {
-                Picker("Level", systemImage: "music.note.list", selection: $settings.value.rhythm.level) {
-                    ForEach(RhythmLevel.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem {
+                    Picker("Level", systemImage: "music.note.list", selection: $settings.value.rhythm.level) {
+                        ForEach(RhythmLevel.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.menu)
+                    .help("Which note values come up. Each level includes the ones before.")
                 }
-                .pickerStyle(.menu)
-                .help("Which note values come up. Each level includes the ones before.")
             }
             if let fake = input.fake {
                 ToolbarItem {
@@ -126,15 +129,18 @@ struct RhythmPracticeView: View {
 /// Tempo, meter, length and click volume, for the toolbar popover.
 struct RhythmTimeRows: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
 
     var body: some View {
         @Bindable var settings = settings
         TempoRow(bpm: $settings.value.rhythm.bpm)
-        Picker("Meter", selection: $settings.value.rhythm.beatsPerBar) {
-            ForEach(RhythmSettings.beatsPerBarChoices, id: \.self) { Text(verbatim: "\($0)/4").tag($0) }
-        }
-        Picker("Length", selection: $settings.value.rhythm.bars) {
-            ForEach(RhythmSettings.barChoices, id: \.self) { Text("\($0) bars").tag($0) }
+        if !hasFixedSetup {
+            Picker("Meter", selection: $settings.value.rhythm.beatsPerBar) {
+                ForEach(RhythmSettings.beatsPerBarChoices, id: \.self) { Text(verbatim: "\($0)/4").tag($0) }
+            }
+            Picker("Length", selection: $settings.value.rhythm.bars) {
+                ForEach(RhythmSettings.barChoices, id: \.self) { Text("\($0) bars").tag($0) }
+            }
         }
         LabeledContent("Click volume") { Slider(value: $settings.value.metronome.volume, in: 0...1).labelsHidden() }
     }

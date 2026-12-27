@@ -41,6 +41,7 @@ struct MiddleCApp: App {
     @State private var stats: StatsController
     @State private var daily: DailyController
     @State private var reminders: ReminderController
+    @State private var path: PathController
     @State private var sound: SoundController
     @State private var metronome = Metronome()
 
@@ -66,6 +67,7 @@ struct MiddleCApp: App {
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
         _rhythm = State(initialValue: RhythmController(settings: settings, stats: stats, input: input))
         _lessonInput = State(initialValue: LessonInput(input: input))
+        _path = State(initialValue: PathController(settings: settings, stats: stats, sound: sound, input: input))
         let reminders = ReminderController(settings: settings, stats: stats)
         _reminders = State(initialValue: reminders)
         appDelegate.onWillFinishLaunching = { reminders.willFinishLaunching() }
@@ -89,6 +91,7 @@ struct MiddleCApp: App {
                 .environment(sightReading)
                 .environment(rhythm)
                 .environment(daily)
+                .environment(path)
                 .environment(reminders)
                 .environment(lessons)
                 .environment(lessonInput)

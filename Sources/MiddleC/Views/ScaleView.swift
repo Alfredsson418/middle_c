@@ -6,6 +6,7 @@ import SwiftUI
 struct ScalePracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(ScaleController.self) private var quiz
 
     private var promptColor: Color {
@@ -44,23 +45,25 @@ struct ScalePracticeView: View {
         .navigationTitle("Scale Identification")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Answer", selection: $settings.value.scales.answerMode) {
-                    ForEach(ScaleAnswerMode.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Answer", selection: $settings.value.scales.answerMode) {
+                        ForEach(ScaleAnswerMode.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Up an Octave: tonic to tonic, in order. Any Order: each note once.")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Up an Octave: tonic to tonic, in order. Any Order: each note once.")
-            }
-            ToolbarItem {
-                ScaleTypeMenu(types: $settings.value.scales.types)
-            }
-            ToolbarItem {
-                Picker("Keys", systemImage: "key", selection: $settings.value.scales.maxAccidentals) {
-                    ForEach(Array(ScaleSettings.accidentalChoices), id: \.self) { Text(ScaleKeysLabel.text($0)).tag($0) }
+                ToolbarItem {
+                    ScaleTypeMenu(types: $settings.value.scales.types)
                 }
-                .pickerStyle(.menu)
-                .help("Which keys to practise, by number of sharps or flats")
+                ToolbarItem {
+                    Picker("Keys", systemImage: "key", selection: $settings.value.scales.maxAccidentals) {
+                        ForEach(Array(ScaleSettings.accidentalChoices), id: \.self) { Text(ScaleKeysLabel.text($0)).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .help("Which keys to practise, by number of sharps or flats")
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

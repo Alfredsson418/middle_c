@@ -91,6 +91,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `Calendar` in.
 - **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
   through `StatsController.addAnswerHandler`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`.
+- **Learning paths** (`Sources/MiddleCCore/Paths/`): `LearningPath.all` is data: stages of lesson ids and a `PathPractice`, whose
+  `setUp` must set everything in its mode that decides what's asked (`LearningPathTests` checks this). `PathController` runs that
+  practice on a second set of mode controllers over an unsaved `SettingsStore`, so the player's settings never change; tempo,
+  click volume and calibration are copied back. A new mode needs its controller there and its keys in `statsKeys(ofMode:)`.
+  Practice screens leave out controls that change what's asked when `\.hasFixedSetup` is true.
 - **Reminders**: `ReminderController` brings either `MacReminders` (notifications) or `AppleReminders` (EventKit) in line with
   the settings; what to add, tick off or remove is decided in Core (`ReminderChanges`). Only touch reminders with our title
   in our own list. Off in `--debug`. Permission questions can stay unanswered for long, so never wait for them in an update.
@@ -118,7 +123,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
-- **App structure**: the sidebar is Today (daily practice), Piano (free play), then one row per practice mode under the headings of
+- **App structure**: the sidebar is Today (daily practice), Learning Path, Piano (free play), then one row per practice mode under the headings of
   `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
   each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
   detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back

@@ -5,6 +5,7 @@ import SwiftUI
 struct PlayBackPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(SoundController.self) private var sound
     @Environment(PlayBackController.self) private var quiz
 
@@ -35,17 +36,19 @@ struct PlayBackPracticeView: View {
         .navigationTitle("Play It Back")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Octave", selection: $settings.value.playBack.octaveMode) {
-                    ForEach(OctaveMode.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Octave", selection: $settings.value.playBack.octaveMode) {
+                        ForEach(OctaveMode.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Any Octave: the right note anywhere counts. Given Octave: only the exact key.")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Any Octave: the right note anywhere counts. Given Octave: only the exact key.")
-            }
-            ToolbarItem {
-                Toggle("Black Keys", systemImage: "pianokeys", isOn: $settings.value.playBack.includeBlackKeys)
-                    .help("Include black keys")
+                ToolbarItem {
+                    Toggle("Black Keys", systemImage: "pianokeys", isOn: $settings.value.playBack.includeBlackKeys)
+                        .help("Include black keys")
+                }
             }
             ToolbarItem {
                 Toggle("Reference C", systemImage: "tuningfork", isOn: $settings.value.playBack.playReference)

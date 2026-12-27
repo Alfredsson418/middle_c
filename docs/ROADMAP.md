@@ -38,6 +38,7 @@ place in the order are under [Future work](#future-work).
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
+| Learning paths: First Steps (5 stages) and Producing (10 stages), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -216,18 +217,19 @@ Each new mode adds its lessons when it's built.
 
 ## What's next
 
-In order. Steps 1.1 to 6 of the plan above are done. A step is specified when it's about to be built; the order can change.
+In order. Steps 1.1 to 7 are done. A step is specified when it's about to be built; the order can change.
 
 | Step | Feature | Why here | Size |
 |---|---|---|---|
-| 7 | **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
-| 8 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
-| 9 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
-| 10 | **Songs** (below): open MusicXML, listen, then play | Builds on 8 and 9 | L |
-| 11 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | Independent; can move up any time | M |
-| 12 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
-| 13 | **Statistics overview** with trends over time, and export as CSV or JSON | More useful once there's more history | M |
-| 14 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
+| 7 | ✓ **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
+| 8 | **Learning paths** (below): First Steps and Producing are done; the daily session, Sheet Music and Improvising are left | Lessons and modes are all there, but nothing says where to begin | M |
+| 9 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
+| 10 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
+| 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
+| 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
+| 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
+| 14 | **Statistics overview** with trends over time, and export as CSV or JSON | More useful once there's more history | M |
+| 15 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
 
 ### Daily Practice
 
@@ -253,6 +255,19 @@ Possible steps:
 3. ✓ **Reminders** (`ReminderSettings` and `ReminderChanges` in Core, `ReminderController`): set two weeks ahead and
    renewed whenever the app is used. Checked with ad hoc signed apps: notification permission survives a rebuild, but
    access to Reminders doesn't, as macOS ties it to the exact build. A signing certificate of our own would fix that.
+
+### Learning paths
+
+An order to learn things in, for those who don't know where to begin. A path suggests; it never locks a lesson or a mode.
+
+- **A path per goal:** First Steps is shared by everyone, then Sheet Music, Improvising and Producing. No paths by level:
+  what you already know is ticked off from the statistics, or by hand ("I Already Know This").
+- **Stages:** a lesson or two and one practice with a goal. The goal is knowing 80 % of what the practice asks: at least three
+  correct answers and "Solid" in the statistics, wherever it was practised. Goals stay reached.
+- **Practice with the stage's own setup,** on the mode's ordinary screen and into the same statistics, without changing the
+  player's settings.
+- **Parts:** (1) ✓ the page, First Steps and Producing, with their own setup; (2) the daily session follows the path;
+  (3) Sheet Music and Improvising.
 
 ## Future work
 

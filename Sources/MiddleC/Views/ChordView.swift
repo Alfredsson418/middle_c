@@ -6,6 +6,7 @@ import SwiftUI
 struct ChordPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(ChordController.self) private var quiz
 
     var body: some View {
@@ -29,8 +30,10 @@ struct ChordPracticeView: View {
         .navigationTitle("Chord Identification")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem {
-                ChordChoiceMenu(settings: $settings.value.chords)
+            if !hasFixedSetup {
+                ToolbarItem {
+                    ChordChoiceMenu(settings: $settings.value.chords)
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

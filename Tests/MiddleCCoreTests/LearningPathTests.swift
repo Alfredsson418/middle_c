@@ -1,0 +1,117 @@
+import Foundation
+import Testing
+@testable import MiddleCCore
+
+@Suite("Learning paths")
+struct LearningPathTests {
+    static let stages = LearningPath.all.flatMap(\.stages)
+
+    private func mastered(_ keys: some Sequence<String>) -> StatsBook {
+        var book = StatsBook()
+        for key in keys {
+            var stats = NoteStats()
+            for _ in 0..<8 { stats.record(isCorrect: true, responseTime: key.hasPrefix("rhythm:") ? .milliseconds(10) : .seconds(1), at: .now) }
+            book.entries[key] = stats
+        }
+        return book
+    }
+
+    @Test("Lessons exist and come once in a path; stages have their own ids")
+    func lessons() {
+        let ids = Set(LessonTests.allLessons.map(\.id))
+        for path in LearningPath.all {
+            let lessons = path.stages.flatMap(\.lessons)
+            #expect(lessons.allSatisfy(ids.contains), "\(lessons.filter { !ids.contains($0) })")
+            #expect(Set(lessons).count == lessons.count)
+            // Not again after the shared start either.
+            if path.id != LearningPath.firstSteps.id {
+                #expect(Set(lessons).isDisjoint(with: LearningPath.firstSteps.stages.flatMap(\.lessons)))
+            }
+        }
+        #expect(Set(Self.stages.map(\.id)).count == Self.stages.count)
+    }
+
+    @Test("Each goal is a reasonable amount, all in the practice's own mode, whatever the player's settings")
+    func goals() {
+        for stage in Self.stages {
+            let keys = stage.practice.statsKeys
+            #expect((3...25).contains(keys.count), "\(stage.id): \(keys.count)")
+            #expect(keys.allSatisfy { PracticeHistory.modeID(ofKey: $0) == stage.practice.mode })
+            var odd = PracticeSettings()
+            odd.clefSetting = .grand
+            odd.noteSet = .custom
+            odd.includeAccidentals = true
+            odd.trebleRange.preset = .twoLedgerLines
+            odd.geography.octaveMode = .given
+            odd.geography.includeRareSpellings = true
+            odd.scales.maxAccidentals = 7
+            odd.chords.blackKeyRoots = true
+            odd.chords.presentations = [.staff]
+            odd.playBack.includeBlackKeys = true
+            odd.rhythm.level = .sixteenths
+            odd.volume = 0.3
+            let settings = stage.practice.settings(from: odd)
+            #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")
+            #expect(settings.volume == 0.3)
+        }
+    }
+
+    @Test("Each goal adds something to the ones before")
+    func builds() {
+        var before: Set<String> = []
+        for stage in Self.stages {
+            #expect(!stage.practice.progress(in: mastered(before)).isReached, "\(stage.id)")
+            before.formUnion(stage.practice.statsKeys)
+        }
+    }
+
+    @Test("Most of it is enough, and only what's known counts")
+    func progress() {
+        let practice = LearningPath.stage(id: "bassClef")!.practice
+        let keys = practice.statsKeys.sorted()
+        #expect(keys.count == 9)
+        #expect(practice.progress(in: StatsBook()) == PathGoal(known: 0, total: 9))
+        #expect(!practice.progress(in: mastered(keys.prefix(7))).isReached)
+        #expect(practice.progress(in: mastered(keys.prefix(8))).isReached)
+        var once = StatsBook()
+        for key in keys { once.entries[key, default: NoteStats()].record(isCorrect: false, responseTime: .seconds(1), at: .now) }
+        #expect(practice.progress(in: once).known == 0)
+        // Two quick answers may be luck; the third counts.
+        var few = StatsBook()
+        for round in 1...3 {
+            for key in keys { few.entries[key, default: NoteStats()].record(isCorrect: true, responseTime: .seconds(1), at: .now) }
+            #expect(practice.progress(in: few).known == (round < 3 ? 0 : 9))
+        }
+    }
+
+    @Test("Lessons first, then practice, then the next stage; known stages are passed over")
+    func order() {
+        let stages = LearningPath.firstSteps.stages
+        var progress = PathProgress()
+        var lessons: Set<String> = []
+        #expect(progress.next(in: stages, lessons: lessons) == .lesson("geography.groups", stage: "keys"))
+        lessons = ["geography.groups", "geography.cAndF"]
+        #expect(progress.next(in: stages, lessons: lessons) == .practice(stage: "keys"))
+        progress.update(stages, book: mastered(stages[0].practice.statsKeys))
+        #expect(progress.isDone(stages[0], lessons: lessons) && progress.reached == ["keys"])
+        // A later slip doesn't undo it.
+        progress.update(stages, book: StatsBook())
+        #expect(progress.next(in: stages, lessons: lessons) == .lesson("noteID.staff", stage: "bassClef"))
+        progress.setKnown(true, stages[1])
+        #expect(progress.next(in: stages, lessons: lessons)?.stage == "trebleClef")
+        progress.setKnown(false, stages[1])
+        #expect(progress.next(in: stages, lessons: lessons)?.stage == "bassClef")
+        for stage in stages { progress.setKnown(true, stage) }
+        #expect(progress.next(in: stages, lessons: []) == nil)
+    }
+
+    @Test("Progress survives saving")
+    func storage() throws {
+        var progress = PathProgress()
+        progress.setKnown(true, LearningPath.firstSteps.stages[0])
+        progress.update(LearningPath.producing.stages, book: mastered(LearningPath.producing.stages[2].practice.statsKeys))
+        #expect(progress.reached == ["majorScales"])
+        #expect(try JSONDecoder().decode(PathProgress.self, from: JSONEncoder().encode(progress)) == progress)
+        #expect(try JSONDecoder().decode(PathProgress.self, from: Data("{}".utf8)) == PathProgress())
+    }
+}

@@ -1,0 +1,265 @@
+import MiddleCCore
+import SwiftUI
+
+/// The learning paths: what's next on top, then every stage. Lessons and practice open on top of it.
+struct PathView: View {
+    @Environment(PathController.self) private var path
+    @Environment(LessonStore.self) private var lessons
+
+    private var next: PathStep? {
+        path.progress.next(in: LearningPath.all.flatMap(\.stages), lessons: lessons.progress.completed)
+    }
+
+    var body: some View {
+        @Bindable var path = path
+        NavigationStack(path: $path.route) {
+            Form {
+                PathNextSection(step: next)
+                ForEach(LearningPath.all) { learningPath in
+                    Section {
+                        ForEach(learningPath.stages) { stage in
+                            PathStageRow(stage: stage, isNext: next?.stage == stage.id)
+                        }
+                    } header: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(learningPath.title)
+                            Text(learningPath.summary).font(.callout).fontWeight(.regular).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Learning Path")
+            .navigationSubtitle(summary)
+            .navigationDestination(for: PathStep.self) { step in
+                if let stage = LearningPath.stage(id: step.stage) {
+                    switch step {
+                    case .lesson(let id, _):
+                        if let lesson = Self.lesson(id) {
+                            LessonPlayerView(lesson: lesson) { path.route = [.practice(stage: stage.id)] }
+                        }
+                    case .practice: PathPracticeView(stage: stage)
+                    }
+                }
+            }
+            // Practice in the modes counts too.
+            .onAppear { path.update() }
+        }
+    }
+
+    private var summary: String {
+        let stages = LearningPath.all.flatMap(\.stages)
+        let done = stages.count { path.progress.isDone($0, lessons: lessons.progress.completed) }
+        return "\(done) of \(stages.count) stages done"
+    }
+
+    static func lesson(_ id: String) -> Lesson? {
+        PracticeMode.all.lazy.flatMap(\.lessons).first { $0.id == id }
+    }
+}
+
+/// The one thing to do now.
+private struct PathNextSection: View {
+    let step: PathStep?
+    @Environment(PathController.self) private var path
+
+    var body: some View {
+        Section {
+            if let step, let stage = LearningPath.stage(id: step.stage) {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Next: \(title(step, stage))").font(.title3.weight(.semibold))
+                        Text(detail(step, stage)).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Continue") { path.route = [step] }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .padding(.vertical, 6)
+            } else {
+                Label("You’ve finished every stage. The daily session keeps it all fresh.", systemImage: "checkmark.seal.fill")
+                    .symbolRenderingMode(.multicolor)
+                    .padding(.vertical, 6)
+            }
+        }
+    }
+
+    private func title(_ step: PathStep, _ stage: PathStage) -> String {
+        switch step {
+        case .lesson(let id, _): PathView.lesson(id)?.title ?? stage.title
+        case .practice: stage.practice.title
+        }
+    }
+
+    private func detail(_ step: PathStep, _ stage: PathStage) -> String {
+        switch step {
+        case .lesson: "Lesson in “\(stage.title)”"
+        case .practice: "Practice in “\(stage.title)”"
+        }
+    }
+}
+
+/// A stage that folds out to its lessons and practice. The one that's next starts open.
+private struct PathStageRow: View {
+    let stage: PathStage
+    let isNext: Bool
+    @Environment(PathController.self) private var path
+    @Environment(LessonStore.self) private var lessons
+    /// Nil until the player folds it in or out.
+    @State private var isOpen: Bool?
+
+    private var isDone: Bool { path.progress.isDone(stage, lessons: lessons.progress.completed) }
+    private var isKnown: Bool { path.progress.known.contains(stage.id) }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: Binding { isOpen ?? isNext } set: { isOpen = $0 }) {
+            Group {
+                ForEach(stage.lessons, id: \.self) { id in
+                    if let lesson = PathView.lesson(id) { lessonRow(lesson) }
+                }
+                practiceRow
+            }
+            .padding(.leading, 36)
+            HStack {
+                Spacer()
+                Button(isKnown ? "I Don’t Know This Yet" : "I Already Know This") { path.setKnown(!isKnown, stage) }
+                    .buttonStyle(.link)
+                    // Nothing to skip once it's really done.
+                    .disabled(isDone && !isKnown)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                PathMark(isDone: isDone)
+                Text(stage.title).fontWeight(isNext ? .semibold : .regular)
+                Spacer()
+                Text(status).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(isDone ? "Done" : status)
+        }
+    }
+
+    private var status: String {
+        if isKnown { return "Marked as known" }
+        if isDone { return "Done" }
+        let started = lessons.progress.completed.contains { stage.lessons.contains($0) } || path.goal(of: stage).known > 0
+        return isNext ? "Next" : started ? "Started" : ""
+    }
+
+    private func lessonRow(_ lesson: Lesson) -> some View {
+        let isCompleted = lessons.progress.completed.contains(lesson.id)
+        return HStack(spacing: 10) {
+            PathMark(isDone: isCompleted)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lesson.title)
+                Text(lesson.summary).font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let step = lessons.progress.resumeStep[lesson.id] {
+                Text("Step \(step + 1) of \(lesson.steps.count)").font(.callout).foregroundStyle(.secondary)
+            }
+            Button(isCompleted ? "Read Again" : "Open") { path.route = [.lesson(lesson.id, stage: stage.id)] }
+                .accessibilityLabel("\(isCompleted ? "Read again" : "Open"): \(lesson.title)")
+        }
+    }
+
+    private var practiceRow: some View {
+        let goal = path.goal(of: stage)
+        let isReached = goal.isReached || path.progress.reached.contains(stage.id)
+        return HStack(spacing: 10) {
+            PathMark(isDone: isReached)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(stage.practice.title)
+                Text("\(PracticeMode.title(of: stage.practice.mode)): \(PathGoalText.text(goal, isReached: isReached))")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Practise") { path.route = [.practice(stage: stage.id)] }
+                .accessibilityLabel("Practise: \(stage.practice.title)")
+        }
+    }
+}
+
+private struct PathMark: View {
+    let isDone: Bool
+
+    var body: some View {
+        Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(isDone ? AnyShapeStyle(.green) : AnyShapeStyle(.tertiary))
+            .accessibilityLabel(isDone ? "Done" : "Not done")
+    }
+}
+
+enum PathGoalText {
+    static func text(_ goal: PathGoal, isReached: Bool) -> String {
+        isReached ? "goal reached, \(goal.known) of \(goal.total) known" : "\(goal.known) of \(goal.needed) known"
+    }
+}
+
+/// A stage's practice: the mode's own screen on the stage's setup, under a bar with the goal.
+private struct PathPracticeView: View {
+    let stage: PathStage
+    @Environment(PathController.self) private var path
+    @Environment(LessonStore.self) private var lessons
+    @Environment(SettingsStore.self) private var settings
+    @State private var isReady = false
+
+    var body: some View {
+        Group {
+            // Only once the settings are in place, so the first question fits them.
+            if isReady, let mode = PracticeMode.mode(id: stage.practice.mode) {
+                mode.practice().practising(on: path)
+            } else {
+                Color.clear
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { bar }
+        .onAppear {
+            path.setUp(stage.practice)
+            isReady = true
+        }
+        .onDisappear { isReady = false }
+        .onChange(of: settings.value) { path.setUp(stage.practice) }
+        .onChange(of: path.practiceSettings.value) { path.keepPersonalSettings() }
+        .onChange(of: path.goal(of: stage)) { path.update() }
+    }
+
+    private var bar: some View {
+        let goal = path.goal(of: stage)
+        let isReached = goal.isReached || path.progress.reached.contains(stage.id)
+        return VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(stage.practice.title).font(.headline)
+                if isReached {
+                    Label {
+                        Text("Goal reached").foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                } else {
+                    ProgressView(value: Double(min(goal.known, goal.needed)), total: Double(goal.needed))
+                        .frame(maxWidth: 160)
+                        .accessibilityHidden(true)
+                    Text(PathGoalText.text(goal, isReached: false))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .help("Something is known once you’ve got it right at least \(PathGoal.correct) times and it’s Solid in Statistics.")
+                }
+                Spacer(minLength: 12)
+                if isReached {
+                    Button("Continue Path") { path.route = [] }.buttonStyle(.borderedProminent)
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            Divider()
+        }
+        .background(.bar)
+        .onChange(of: isReached) { _, isReached in
+            if isReached { AccessibilityNotification.Announcement("Goal reached").post() }
+        }
+    }
+}

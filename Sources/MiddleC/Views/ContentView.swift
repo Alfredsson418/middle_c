@@ -82,6 +82,7 @@ enum SidebarItem: Hashable, RawRepresentable {
     }
 
     case today
+    case path
     case piano
     case mode(String, Page)
 
@@ -93,6 +94,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         case .mode(let id, let page): "\(id).\(page.rawValue)"
         case .piano: "piano"
         case .today: "today"
+        case .path: "path"
         }
     }
 
@@ -100,6 +102,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         switch rawValue {
         case "piano": self = .piano
         case "today": self = .today
+        case "path": self = .path
         default:
             let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
             guard parts.count == 2, let mode = PracticeMode.mode(id: parts[0]),
@@ -138,23 +141,26 @@ struct ContentView: View {
     @SceneStorage("lastPages") private var lastPages = LastPages()
     @Environment(SoundController.self) private var sound
     @Environment(DailyController.self) private var daily
+    @Environment(PathController.self) private var path
     @Environment(InputHub.self) private var input
     @Environment(ReminderController.self) private var reminders
     @Environment(\.openWindow) private var openWindow
 
-    /// A row is Today, Piano or a mode, whichever of its pages is showing.
-    private enum Row: Hashable { case today, piano, mode(String) }
+    /// A row is Today, Learning Path, Piano or a mode, whichever of its pages is showing.
+    private enum Row: Hashable { case today, path, piano, mode(String) }
 
     private var row: Binding<Row?> {
         Binding {
             switch selection {
             case .today: .today
+            case .path: .path
             case .piano: .piano
             case .mode(let id, _): .mode(id)
             }
         } set: { row in
             switch row {
             case .today: selection = .today
+            case .path: selection = .path
             case .piano: selection = .piano
             case .mode(let id): selection = .mode(id, lastPages[id])
             case nil: break
@@ -167,6 +173,7 @@ struct ContentView: View {
         switch selection {
         case .mode(_, let page): page != .statistics
         case .today: daily.isRunning
+        case .path: !path.route.isEmpty
         case .piano: false
         }
     }
@@ -175,6 +182,7 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: row) {
                 Label("Today", systemImage: "calendar").tag(Row.today)
+                Label("Learning Path", systemImage: "signpost.right").tag(Row.path)
                 Label("Piano", systemImage: "pianokeys").tag(Row.piano)
                 ForEach(PracticeMode.Group.allCases, id: \.self) { group in
                     Section(group.rawValue) {
@@ -227,6 +235,7 @@ struct ContentView: View {
                 }
             }
         case .piano: PianoView()
+        case .path: PathView()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
         }
