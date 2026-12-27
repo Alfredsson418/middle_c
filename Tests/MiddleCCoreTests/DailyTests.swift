@@ -42,6 +42,12 @@ struct PracticeHistoryTests {
         #expect(book.history.activity(on: day(date(2026, 5, 2))) == nil)
     }
 
+    @Test("Time runs from answer to answer; after a break only the answer itself counts",
+          arguments: [(2.0, nil, 2.0), (2, 3.5, 3.5), (2, 60, 60), (2, 61, 2), (90, 91, 60), (-1, nil, 0)] as [(Double, Double?, Double)])
+    func time(answering: Double, gap: Double?, expected: Double) {
+        #expect(PracticeActivity.seconds(answering: answering, sinceLastAnswer: gap) == expected)
+    }
+
     @Test("Survives saving; older files get their days back from last-seen dates")
     func storage() throws {
         var book = StatsBook()
@@ -83,6 +89,81 @@ struct PracticeHistoryTests {
         #expect(Set(days).count == 52 * 7 + 3 && days == days.sorted())
         #expect(layout.weeks.allSatisfy { calendar.component(.weekday, from: $0[0]!) == 2 })
         #expect(layout.monthStarts.count == 12)
+    }
+}
+
+@Suite("Daily session")
+struct DailySessionTests {
+    let start = ContinuousClock.now
+    func session() -> DailySession {
+        DailySession(blocks: [DailyBlock(mode: "noteID", minutes: 3), DailyBlock(mode: "chords", minutes: 2)], day: day(date(2026, 6, 15)))!
+    }
+
+    @Test("Time counts on screen only, and a minute at most without an answer")
+    func clock() {
+        var session = session()
+        #expect(session.remaining(at: start + .seconds(30)) == 180)
+        session.resume(at: start)
+        #expect(session.remaining(at: start + .seconds(30)) == 150)
+        session.pause(at: start + .seconds(30))
+        #expect(session.remaining(at: start + .seconds(500)) == 150)
+        session.resume(at: start + .seconds(500))
+        #expect(session.remaining(at: start + .seconds(900)) == 90)
+        session.record(mode: "noteID", isCorrect: true, at: start + .seconds(900))
+        #expect(session.remaining(at: start + .seconds(910)) == 80)
+    }
+
+    @Test("Answers go to the current block, also after its time is up, until you go on")
+    func blocks() {
+        var session = session()
+        session.record(mode: "noteID", isCorrect: true, at: start)
+        #expect(session.results[0].answers == 0)
+        session.resume(at: start)
+        for i in 1...5 { session.record(mode: "noteID", isCorrect: i != 2, at: start + .seconds(50 * i)) }
+        session.record(mode: "chords", isCorrect: true, at: start + .seconds(251))
+        #expect(session.remaining(at: start + .seconds(251)) == 0 && session.index == 0)
+        #expect(session.results[0].answers == 5 && session.results[0].correct == 4)
+        #expect(session.next?.mode == "chords")
+        session.advance(at: start + .seconds(260))
+        #expect(session.results[0].seconds == 260)
+        #expect(session.current?.mode == "chords" && session.next == nil)
+        #expect(session.remaining(at: start + .seconds(270)) == 110)
+        session.advance(at: start + .seconds(280))
+        #expect(session.isFinished && session.current == nil)
+        let done = session
+        session.advance(at: start + .seconds(290))
+        session.resume(at: start + .seconds(290))
+        #expect(session == done)
+    }
+
+    @Test("Is saved with the stats, paused; a damaged one is dropped without losing them")
+    func storage() throws {
+        var book = StatsBook()
+        book.record(PracticeItem(pitch: SpelledPitch("C3")!, clef: .bass), isCorrect: true, responseTime: .seconds(2), at: .now)
+        var session = session()
+        session.resume(at: start)
+        session.record(mode: "noteID", isCorrect: true, at: start + .seconds(20))
+        book.dailySession = session
+        let data = try JSONEncoder.stats.encode(book)
+        let loaded = try JSONDecoder.stats.decode(StatsBook.self, from: data)
+        session.pause(at: start + .seconds(20))
+        #expect(loaded.dailySession == session)
+
+        let damaged = String(decoding: data, as: UTF8.self).replacing(/"index"\s*:\s*0/, with: "\"index\":7")
+        let rest = try JSONDecoder.stats.decode(StatsBook.self, from: Data(damaged.utf8))
+        #expect(rest.dailySession == nil && rest.history == book.history)
+        #expect(DailySession(blocks: [], day: day(.now)) == nil)
+    }
+
+    @Test("Settings: odd lengths fall back, left-out modes are kept")
+    func settings() throws {
+        var settings = PracticeSettings()
+        settings.daily.minutes = 15
+        settings.daily.setIncluded(false, "chords")
+        let loaded = try JSONDecoder().decode(PracticeSettings.self, from: JSONEncoder().encode(settings))
+        #expect(loaded.daily == settings.daily && !loaded.daily.includes("chords") && loaded.daily.includes("rhythm"))
+        #expect(try JSONDecoder().decode(DailySettings.self, from: Data(#"{"minutes":7}"#.utf8)) == DailySettings())
+        #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).daily == DailySettings())
     }
 }
 

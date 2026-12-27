@@ -26,11 +26,18 @@ public struct PracticeDay: Sendable, Hashable, Comparable {
 public struct PracticeActivity: Codable, Sendable, Equatable {
     /// Notes, chords, phrases or rhythms answered.
     public var answers = 0
-    /// Time spent answering. Zero with zero answers means the day is only known from last-seen dates.
+    /// Time spent practising. Zero with zero answers means the day is only known from last-seen dates.
     public var seconds = 0.0
 
     /// One answer counts for at most this long, so a coffee break doesn't count as practice.
     public static let maxSecondsPerAnswer = 60.0
+
+    /// Practice time for one answer: since the answer before, so that taking in the right one counts as well. After a
+    /// break, only the time spent on the answer itself.
+    public static func seconds(answering: Double, sinceLastAnswer: Double?) -> Double {
+        guard let gap = sinceLastAnswer, gap <= maxSecondsPerAnswer else { return min(max(0, answering), maxSecondsPerAnswer) }
+        return max(gap, min(answering, maxSecondsPerAnswer))
+    }
 
     public init() {}
 
@@ -71,12 +78,12 @@ public struct PracticeHistory: Codable, Sendable, Equatable {
     }
 
     /// The part of a stats key that names its mode.
-    static func modeID(ofKey key: String) -> String { String(key.prefix { $0 != ":" }) }
+    public static func modeID(ofKey key: String) -> String { String(key.prefix { $0 != ":" }) }
 
-    public mutating func record(mode: String, seconds: Double, on day: PracticeDay) {
+    public mutating func record(mode: String, seconds: Double, sinceLastAnswer: Double? = nil, on day: PracticeDay) {
         var activity = days[day.id]?[mode] ?? PracticeActivity()
         activity.answers += 1
-        activity.seconds += min(max(0, seconds), PracticeActivity.maxSecondsPerAnswer)
+        activity.seconds += PracticeActivity.seconds(answering: seconds, sinceLastAnswer: sinceLastAnswer)
         days[day.id, default: [:]][mode] = activity
     }
 

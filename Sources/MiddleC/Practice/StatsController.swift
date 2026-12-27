@@ -12,7 +12,10 @@ final class StatsController {
     private(set) var book = StatsBook()
     /// Shown in Settings if loading or saving failed.
     private(set) var problem: String?
+    /// Told about every answer (its mode, and whether it was right), before it's saved: the daily session listens.
+    @ObservationIgnored var onAnswer: ((String, Bool) -> Void)?
 
+    @ObservationIgnored private var lastAnswer: ContinuousClock.Instant?
     @ObservationIgnored private let store: JSONStatsStore?
     /// Set when an existing file couldn't be read: saving would overwrite it with an almost-empty book.
     @ObservationIgnored private var savingDisabled = false
@@ -46,7 +49,9 @@ final class StatsController {
     var fileURL: URL? { store?.url }
 
     func record<Item>(_ attempt: Quiz<Item>.Attempt) {
-        book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now)
+        book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now,
+                    sinceLastAnswer: secondsSinceLastAnswer())
+        onAnswer?(PracticeHistory.modeID(ofKey: attempt.item.statsKey), attempt.isCorrect)
         save()
     }
 
@@ -60,7 +65,20 @@ final class StatsController {
     }
 
     func record(_ run: RhythmRun) {
-        book.record(run, at: .now)
+        book.record(run, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
+        onAnswer?("rhythm", run.isClean)
+        save()
+    }
+
+    /// Seconds since the answer before this one, in any mode; nil for the first since launch.
+    private func secondsSinceLastAnswer() -> Double? {
+        let now = ContinuousClock.now
+        defer { lastAnswer = now }
+        return lastAnswer.map { $0.duration(to: now).seconds }
+    }
+
+    func setDailySession(_ session: DailySession) {
+        book.dailySession = session
         save()
     }
 

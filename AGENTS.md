@@ -87,6 +87,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Practice history** (`Sources/MiddleCCore/Daily/`): `StatsBook.record` also adds the answer to its day and mode, so every
   mode must record through it (or call `history.record`, as rhythm runs do). Days are local-date strings; pass the
   `Calendar` in.
+- **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
+  through `StatsController.onAnswer`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`.
 - **Rhythm** (`Sources/MiddleCCore/Rhythm/`): `RhythmPattern` is bars of `RhythmFigure`s; onsets, beams and stats all come
   from the figures. `RhythmStaffView` draws it; rests and flags are our own paths (no macOS font has them). The
   `rhythm` snapshot sheet shows every figure. `RhythmSession` runs one rhythm (count-in,

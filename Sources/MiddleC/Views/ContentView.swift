@@ -55,6 +55,7 @@ struct PracticeMode: Identifiable {
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
+    static func title(of id: String) -> String { mode(id: id)?.title ?? id }
 }
 
 /// A sidebar destination: one of a mode's pages, or a standalone tool.
@@ -135,6 +136,7 @@ struct ContentView: View {
     /// Remembered per window across launches.
     @SceneStorage("sidebarSelection") private var selection: SidebarItem = .defaultItem
     @Environment(SoundController.self) private var sound
+    @Environment(DailyController.self) private var daily
 
     var body: some View {
         NavigationSplitView {
@@ -172,7 +174,8 @@ struct ContentView: View {
                 }
             }
         case .piano: PianoView()
-        case .today: TodayView()
+        case .today:
+            if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
         case .inputMonitor: InputMonitorView()
         }
     }

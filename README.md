@@ -45,8 +45,9 @@ A native macOS app for piano practice.
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.
 - **MusicXML export**: save the rhythm or phrase on screen (File → Export as MusicXML…, ⇧⌘E) to open it in a notation
   program.
-- **Today**: how long you've practised today and how many days in a row, and a calendar of the last year with a square per
-  day, darker the longer you practised.
+- **Today**: a daily session of 5, 10 or 15 minutes, put together from what you find hard and what you haven't practised
+  lately, among the modes you include. Below it, how long you've practised today, how many days in a row, and a calendar
+  of the last year with a square per day, darker the longer you practised.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
   chord (with inversion, slash bass and alternative readings). With a metronome (⌘K): 40 to 208 BPM, an accent
   every 2 to 6 beats or none.

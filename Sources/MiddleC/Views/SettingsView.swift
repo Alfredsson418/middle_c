@@ -4,42 +4,50 @@ import SwiftUI
 
 /// The standard macOS Settings window (⌘,).
 struct SettingsView: View {
+    /// The tab last shown; set it before opening Settings to show a certain one.
+    static let tabKey = "settingsTab"
+    static let defaultTab = "noteID"
+    @AppStorage(SettingsView.tabKey) private var tab = SettingsView.defaultTab
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             // Grouped: a builder takes ten tabs at most.
             Group {
-                Tab("Notes", systemImage: "music.note") {
+                Tab("Notes", systemImage: "music.note", value: "noteID") {
                     PracticeSettingsForm()
                 }
-                Tab("Geography", systemImage: "hand.point.up.left") {
+                Tab("Geography", systemImage: "hand.point.up.left", value: "geography") {
                     GeographySettingsForm()
                 }
-                Tab("Play It Back", systemImage: "ear") {
+                Tab("Play It Back", systemImage: "ear", value: "playBack") {
                     PlayBackSettingsForm()
                 }
-                Tab("Intervals", systemImage: "arrow.up.and.down") {
+                Tab("Intervals", systemImage: "arrow.up.and.down", value: "intervals") {
                     IntervalSettingsForm()
                 }
-                Tab("Scales", systemImage: "stairs") {
+                Tab("Scales", systemImage: "stairs", value: "scales") {
                     ScaleSettingsForm()
                 }
-                Tab("Chords", systemImage: "pianokeys.inverse") {
+                Tab("Chords", systemImage: "pianokeys.inverse", value: "chords") {
                     ChordSettingsForm()
                 }
-                Tab("Keys", systemImage: "music.note.list") {
+                Tab("Keys", systemImage: "music.note.list", value: "keySignatures") {
                     KeySignatureSettingsForm()
                 }
-                Tab("Phrases", systemImage: "music.quarternote.3") {
+                Tab("Phrases", systemImage: "music.quarternote.3", value: "sightReading") {
                     SightReadingSettingsForm()
                 }
-                Tab("Rhythm", systemImage: "metronome") {
+                Tab("Rhythm", systemImage: "metronome", value: "rhythm") {
                     RhythmSettingsForm()
                 }
             }
-            Tab("Sound", systemImage: "speaker.wave.2") {
+            Tab("Daily", systemImage: "calendar", value: "daily") {
+                DailySettingsForm()
+            }
+            Tab("Sound", systemImage: "speaker.wave.2", value: "sound") {
                 SoundSettingsForm()
             }
-            Tab("General", systemImage: "gearshape") {
+            Tab("General", systemImage: "gearshape", value: "general") {
                 GeneralSettingsForm()
             }
         }
@@ -416,6 +424,34 @@ private struct RangeSection: View {
                                  : NoteRange(low: setting.custom.low, high: pitch)
             settings.value.setRangeSetting(setting, for: clef)
         }
+    }
+}
+
+private struct DailySettingsForm: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Form {
+            Section("Session") {
+                Picker("Length", selection: $settings.value.daily.minutes) {
+                    ForEach(DailyPlanner.sessionMinutes, id: \.self) { Text("\($0) minutes").tag($0) }
+                }
+            }
+            Section {
+                ForEach(PracticeMode.all) { mode in
+                    Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
+                           set: { settings.value.daily.setIncluded($0, mode.id) }) {
+                        Label(mode.title, systemImage: mode.practiceSymbol)
+                    }
+                }
+            } header: {
+                Text("Include")
+            } footer: {
+                Text("Each session picks a few of these: ones you find hard, and ones you haven’t practised for a while. Each part uses that mode’s own settings.")
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

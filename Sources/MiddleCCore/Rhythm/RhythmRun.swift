@@ -101,10 +101,11 @@ public struct RhythmRun: Sendable, Equatable {
 extension StatsBook {
     /// Adds a finished run, figure by figure. The time kept per figure is how far off the beat its notes were, so the
     /// selector's "slow" figures are here the sloppy ones.
-    public mutating func record(_ run: RhythmRun, at date: Date, calendar: Calendar = .current) {
+    public mutating func record(_ run: RhythmRun, at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
         let beats = run.pattern.countInBeats + run.pattern.beatCount
         history.record(mode: PracticeHistory.modeID(ofKey: RhythmFigure.statsPrefix),
-                       seconds: (run.grid.beatDuration * beats).seconds, on: PracticeDay(date, calendar: calendar))
+                       seconds: (run.grid.beatDuration * beats).seconds, sinceLastAnswer: sinceLastAnswer,
+                       on: PracticeDay(date, calendar: calendar))
         for result in run.figureResults {
             entries[result.figure.statsKey, default: NoteStats()]
                 .record(isCorrect: result.isCorrect, responseTime: result.averageDistance, at: date)

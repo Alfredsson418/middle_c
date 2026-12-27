@@ -1,18 +1,23 @@
 import MiddleCCore
 import SwiftUI
 
-/// How much you've practised: today, lately, and a square for every day of the last year.
+/// Today's session, and how much you've practised: today, lately, and a square for every day of the last year.
 struct TodayView: View {
     @Environment(StatsController.self) private var stats
+    @Environment(DailyController.self) private var daily
 
     var body: some View {
         // Looks again every minute, so the page is right after midnight.
         TimelineView(.everyMinute) { context in
             ScrollView {
-                TodayContent(history: stats.book.history, today: context.date)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 28) {
+                    DailySessionCard()
+                    TodayContent(history: stats.book.history, today: context.date)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .onChange(of: PracticeDay(context.date, calendar: .current)) { daily.updatePlan() }
         }
         .navigationTitle("Today")
         .navigationSubtitle(Date.now.formatted(date: .complete, time: .omitted))
@@ -182,7 +187,7 @@ struct PracticeCalendarView: View {
         guard activity.answers > 0 else { return "\(title)\nPractised (time wasn’t kept yet)" }
         let modes = (history.days[day.id] ?? [:]).filter { $0.value.answers > 0 }.sorted { $0.value.seconds > $1.value.seconds }
         return (["\(title)", "\(PracticeTime.short(activity.seconds)), \(activity.answers) \(activity.answers == 1 ? "answer" : "answers")"]
-            + modes.map { "\(PracticeMode.mode(id: $0.key)?.title ?? $0.key): \(PracticeTime.short($0.value.seconds))" })
+            + modes.map { "\(PracticeMode.title(of: $0.key)): \(PracticeTime.short($0.value.seconds))" })
             .joined(separator: "\n")
     }
 }
