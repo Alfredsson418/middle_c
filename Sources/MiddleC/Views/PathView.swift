@@ -34,7 +34,7 @@ struct PathView: View {
                     switch step {
                     case .lesson(let id, _):
                         if let lesson = Self.lesson(id) {
-                            LessonPlayerView(lesson: lesson) { path.route = [.practice(stage: stage.id)] }
+                            LessonPlayerView(lesson: lesson) { path.open(.practice(stage: stage.id)) }
                         }
                     case .practice: PathPracticeView(stage: stage)
                     }
@@ -115,7 +115,7 @@ private struct PathNextSection: View {
                         Text(detail(step, stage)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Continue") { path.route = [step] }
+                    Button("Continue") { path.open(step) }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
@@ -206,7 +206,7 @@ private struct PathStageRow: View {
             if let step = lessons.progress.resumeStep[lesson.id] {
                 Text("Step \(step + 1) of \(lesson.steps.count)").font(.callout).foregroundStyle(.secondary)
             }
-            Button(isCompleted ? "Read Again" : "Open") { path.route = [.lesson(lesson.id, stage: stage.id)] }
+            Button(isCompleted ? "Read Again" : "Open") { path.open(.lesson(lesson.id, stage: stage.id)) }
                 .accessibilityLabel("\(isCompleted ? "Read again" : "Open"): \(lesson.title)")
         }
     }
@@ -222,7 +222,7 @@ private struct PathStageRow: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Practise") { path.route = [.practice(stage: stage.id)] }
+            Button("Practise") { path.open(.practice(stage: stage.id)) }
                 .accessibilityLabel("Practise: \(stage.practice.title)")
         }
     }
@@ -244,11 +244,10 @@ enum PathGoalText {
     }
 }
 
-/// A stage's practice: the mode's own screen on the stage's setup, under a bar with the goal.
-private struct PathPracticeView: View {
+/// A mode's own practice screen on a stage's setup.
+struct PathPracticeScreen: View {
     let stage: PathStage
     @Environment(PathController.self) private var path
-    @Environment(LessonStore.self) private var lessons
     @Environment(SettingsStore.self) private var settings
     @State private var isReady = false
 
@@ -261,7 +260,6 @@ private struct PathPracticeView: View {
                 Color.clear
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { bar }
         .onAppear {
             path.setUp(stage.practice)
             isReady = true
@@ -270,6 +268,17 @@ private struct PathPracticeView: View {
         .onChange(of: settings.value) { path.setUp(stage.practice) }
         .onChange(of: path.practiceSettings.value) { path.keepPersonalSettings() }
         .onChange(of: path.goal(of: stage)) { path.update() }
+    }
+}
+
+/// A stage's practice opened from the path, under a bar with the goal.
+private struct PathPracticeView: View {
+    let stage: PathStage
+    @Environment(PathController.self) private var path
+
+    var body: some View {
+        PathPracticeScreen(stage: stage)
+            .safeAreaInset(edge: .top, spacing: 0) { bar }
     }
 
     private var bar: some View {

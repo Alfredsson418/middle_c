@@ -115,8 +115,8 @@ MIDI output to Logic or a digital piano.
 - **Learning Path**: choose a path, and see how much of it is done and what to learn next. First Steps is for everyone new to
   the piano, and Producing goes on to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip
   what you know.
-- **Today**: a session put together from what you find hard and what you haven't practised lately, and a calendar of the past
-  year.
+- **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
+  hard and what you haven't practised lately. Below it, a calendar of the past year.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've
   already practised are skipped.
 

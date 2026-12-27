@@ -84,6 +84,8 @@ final class ModeController<Item: QuizItem> {
     func activate() {
         isActive = true
         if session.currentItem == nil || lastAttempt != nil { next() }
+        // They may have changed while it was off screen.
+        settingsChanged()
     }
 
     func deactivate() {

@@ -11,6 +11,8 @@ final class DailyController {
     private(set) var isRunning = false
     /// What Start would begin.
     private(set) var plan: [DailyBlock] = []
+    /// The learning path the plan follows, if any.
+    private(set) var plannedPath: LearningPath?
     /// Set to plan another session although today's is done or half done.
     private(set) var wantsNewPlan = false
 
@@ -19,17 +21,21 @@ final class DailyController {
         let day: PracticeDay
         let minutes: Int
         let modes: [String]
+        let step: PathStep?
     }
     @ObservationIgnored private var planKey: PlanKey?
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
-
+    @ObservationIgnored private let path: PathController
+    @ObservationIgnored private let lessons: LessonStore
     @ObservationIgnored private let input: InputHub
     @ObservationIgnored private var isOnScreen = false
 
-    init(settings: SettingsStore, stats: StatsController, input: InputHub) {
+    init(settings: SettingsStore, stats: StatsController, path: PathController, lessons: LessonStore, input: InputHub) {
         self.settings = settings
         self.stats = stats
+        self.path = path
+        self.lessons = lessons
         self.input = input
         input.addPauseHandler { [weak self] _ in self?.updateClock() }
         stats.addAnswerHandler { [weak self] mode, isCorrect in
@@ -43,17 +49,34 @@ final class DailyController {
         return isRunning || session.day == PracticeDay(.now, calendar: .current).id ? session : nil
     }
 
-    /// Makes a new plan if the day or the settings changed.
+    /// The path's next step, if sessions should start with it.
+    private var pathStep: PathStep? {
+        guard settings.value.daily.followsPath, path.progress.isStarted else { return nil }
+        return path.progress.next(in: path.chosen.stages, lessons: lessons.progress.completed)
+    }
+
+    /// Makes a new plan if the day, the settings or the path's next step changed.
     func updatePlan() {
+        path.update()
         let daily = settings.value.daily
         let key = PlanKey(day: PracticeDay(.now, calendar: .current), minutes: daily.minutes,
-                          modes: PracticeMode.all.map(\.id).filter(daily.includes))
+                          modes: PracticeMode.all.map(\.id).filter(daily.includes), step: pathStep)
         guard key != planKey else { return }
         if let planKey, planKey.day != key.day { wantsNewPlan = false }
         planKey = key
         var rng = SystemRandomNumberGenerator()
-        plan = DailyPlanner().plan(minutes: key.minutes, modes: key.modes, book: stats.book, today: .now, calendar: .current,
-                                   using: &rng)
+        plannedPath = nil
+        if let step = key.step {
+            let chosen = path.chosen
+            let stages = (chosen.id == LearningPath.firstSteps.id ? [] : LearningPath.firstSteps.stages) + chosen.stages
+            plan = DailyPlanner().plan(minutes: key.minutes, modes: key.modes, following: step, stages: stages,
+                                       progress: path.progress, book: stats.book, today: .now, calendar: .current, using: &rng)
+            // Not when the player has left out the mode the path has come to.
+            if plan.first?.stage == step.stage { plannedPath = chosen }
+        } else {
+            plan = DailyPlanner().plan(minutes: key.minutes, modes: key.modes, book: stats.book, today: .now, calendar: .current,
+                                       using: &rng)
+        }
     }
 
     /// Starts what's planned.
@@ -75,6 +98,12 @@ final class DailyController {
     func stop() {
         disappeared()
         isRunning = false
+    }
+
+    /// The lesson on screen was read to the end.
+    func finishLesson() {
+        change { $0.finishLesson() }
+        nextBlock()
     }
 
     func nextBlock() {

@@ -93,6 +93,8 @@ private struct LessonRow: View {
 struct LessonPlayerView: View {
     let lesson: Lesson
     var onPractise: (() -> Void)?
+    /// Instead of going back to where the lesson was opened from.
+    var onDone: (() -> Void)?
 
     @Environment(LessonStore.self) private var store
     @Environment(SoundController.self) private var sound
@@ -339,7 +341,7 @@ struct LessonPlayerView: View {
 
     private func finish() {
         store.complete(lesson)
-        dismiss()
+        if let onDone { onDone() } else { dismiss() }
     }
 
     private func listen(after delay: Duration = .zero) {

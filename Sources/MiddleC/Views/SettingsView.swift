@@ -437,6 +437,10 @@ private struct DailySettingsForm: View {
                 Picker("Length", selection: $settings.value.daily.minutes) {
                     ForEach(DailyPlanner.sessionMinutes, id: \.self) { Text("\($0) minutes").tag($0) }
                 }
+                Toggle(isOn: $settings.value.daily.followsPath) {
+                    Text("Follow my learning path")
+                    Text("Once you’ve begun a path, sessions start with its next lesson or practice and otherwise keep to what you’ve met.")
+                }
             }
             ReminderSettingsSection()
             Section {
@@ -449,7 +453,7 @@ private struct DailySettingsForm: View {
             } header: {
                 Text("Include")
             } footer: {
-                Text("Each session picks a few of these: ones you find hard, and ones you haven’t practised for a while. Each part uses that mode’s own settings.")
+                Text("Each session picks a few of these: ones you find hard, and ones you haven’t practised for a while. Each part uses that mode’s own settings, or the learning path’s.")
             }
         }
         .formStyle(.grouped)

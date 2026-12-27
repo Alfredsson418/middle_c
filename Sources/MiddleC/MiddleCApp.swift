@@ -36,7 +36,7 @@ struct MiddleCApp: App {
     @State private var keySignatures: KeySignatureController
     @State private var sightReading: SightReadingController
     @State private var rhythm: RhythmController
-    @State private var lessons = LessonStore()
+    @State private var lessons: LessonStore
     @State private var lessonInput: LessonInput
     @State private var stats: StatsController
     @State private var daily: DailyController
@@ -54,7 +54,6 @@ struct MiddleCApp: App {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.middlec.app"
         let stats = StatsController(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID)
         _stats = State(initialValue: stats)
-        _daily = State(initialValue: DailyController(settings: settings, stats: stats, input: input))
         let sound = SoundController(settings: settings, input: input)
         _sound = State(initialValue: sound)
         _quiz = State(initialValue: QuizController(settings: settings, stats: stats, sound: sound, input: input))
@@ -67,7 +66,11 @@ struct MiddleCApp: App {
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
         _rhythm = State(initialValue: RhythmController(settings: settings, stats: stats, input: input))
         _lessonInput = State(initialValue: LessonInput(input: input))
-        _path = State(initialValue: PathController(settings: settings, stats: stats, sound: sound, input: input))
+        let path = PathController(settings: settings, stats: stats, sound: sound, input: input)
+        _path = State(initialValue: path)
+        let lessons = LessonStore()
+        _lessons = State(initialValue: lessons)
+        _daily = State(initialValue: DailyController(settings: settings, stats: stats, path: path, lessons: lessons, input: input))
         let reminders = ReminderController(settings: settings, stats: stats)
         _reminders = State(initialValue: reminders)
         appDelegate.onWillFinishLaunching = { reminders.willFinishLaunching() }

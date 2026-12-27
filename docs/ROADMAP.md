@@ -222,7 +222,7 @@ In order. Steps 1.1 to 7 are done. A step is specified when it's about to be bui
 | Step | Feature | Why here | Size |
 |---|---|---|---|
 | 7 | ✓ **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
-| 8 | **Learning paths** (below): First Steps and Producing are done; the daily session, Sheet Music and Improvising are left | Lessons and modes are all there, but nothing says where to begin | M |
+| 8 | **Learning paths** (below): First Steps, Producing and the daily session are done; Sheet Music and Improvising are left | Lessons and modes are all there, but nothing says where to begin | M |
 | 9 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
@@ -267,7 +267,8 @@ An order to learn things in, for those who don't know where to begin. A path sug
   correct answers and "Solid" in the statistics, wherever it was practised. Goals stay reached.
 - **Practice with the stage's own setup,** on the mode's ordinary screen and into the same statistics, without changing the
   player's settings.
-- **Parts:** (1) ✓ the page, First Steps and Producing, with their own setup; (2) the daily session follows the path;
+- **Parts:** (1) ✓ the page, First Steps and Producing, with their own setup; (2) ✓ the daily session starts with the path's
+  next step, once you've begun a path, and otherwise only uses modes you've met (can be turned off in Settings);
   (3) Sheet Music and Improvising.
 
 ## Future work

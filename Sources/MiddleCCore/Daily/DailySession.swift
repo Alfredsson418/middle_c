@@ -7,10 +7,12 @@ public struct DailySettings: Codable, Sendable, Equatable {
     /// Kept as the ones left out, so a mode that's added later is included.
     public var excludedModes: Set<String> = []
     public var reminder = ReminderSettings()
+    /// Sessions start with the next step of the learning path, once the player is on one.
+    public var followsPath = true
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case minutes, excludedModes, reminder }
+    private enum CodingKeys: String, CodingKey { case minutes, excludedModes, reminder, followsPath }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -19,6 +21,7 @@ public struct DailySettings: Codable, Sendable, Equatable {
         minutes = DailyPlanner.sessionMinutes.contains(saved) ? saved : d.minutes
         excludedModes = (try? c.decodeIfPresent(Set<String>.self, forKey: .excludedModes)) ?? d.excludedModes
         reminder = (try? c.decodeIfPresent(ReminderSettings.self, forKey: .reminder)) ?? d.reminder
+        followsPath = (try? c.decodeIfPresent(Bool.self, forKey: .followsPath)) ?? d.followsPath
     }
 
     public func includes(_ mode: String) -> Bool { !excludedModes.contains(mode) }
@@ -37,6 +40,8 @@ public struct DailySession: Codable, Sendable, Equatable {
         public var answers = 0
         public var correct = 0
         public var seconds = 0.0
+        /// For a lesson: read to the end. Nil in files from before sessions had lessons.
+        public var isLessonDone: Bool?
 
         public init() {}
     }
@@ -102,12 +107,21 @@ public struct DailySession: Codable, Sendable, Equatable {
 
     /// An answer in `mode`. Only the current block's mode counts, and only while the clock runs.
     public mutating func record(mode: String, isCorrect: Bool, at now: ContinuousClock.Instant) {
-        guard countingFrom != nil, current?.mode == mode else { return }
+        guard countingFrom != nil, let current, current.mode == mode, !current.isLesson else { return }
         results[index].seconds = seconds(at: now)
         countingFrom = now
         results[index].answers += 1
         if isCorrect { results[index].correct += 1 }
     }
+
+    /// The current block's lesson was read to the end.
+    public mutating func finishLesson() {
+        guard current?.isLesson == true else { return }
+        results[index].isLessonDone = true
+    }
+
+    /// Whether something was done in a block.
+    public func isDone(_ block: Int) -> Bool { results[block].answers > 0 || results[block].isLessonDone == true }
 
     /// On to the next block, or done after the last one.
     public mutating func advance(at now: ContinuousClock.Instant) {

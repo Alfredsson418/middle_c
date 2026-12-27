@@ -46,6 +46,8 @@ final class QuizController {
         isActive = true
         // Coming back to Practice: show a fresh note rather than a stale reveal.
         if sprintOutcome == nil, session.currentItem == nil || lastAttempt != nil { next() }
+        // They may have changed while it was off screen.
+        settingsChanged()
     }
 
     func deactivate() {

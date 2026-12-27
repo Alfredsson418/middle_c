@@ -111,16 +111,19 @@ public struct PathProgress: Codable, Sendable, Equatable {
     public private(set) var known: Set<String> = []
     /// The path the player is on, by id.
     public var chosen = LearningPath.firstSteps.id
+    /// Whether the player has begun on a path at all. Until then the daily session leaves paths alone.
+    public var isStarted = false
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case reached, known, chosen }
+    private enum CodingKeys: String, CodingKey { case reached, known, chosen, isStarted }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         reached = (try? c.decodeIfPresent(Set<String>.self, forKey: .reached)) ?? []
         known = (try? c.decodeIfPresent(Set<String>.self, forKey: .known)) ?? []
         chosen = (try? c.decodeIfPresent(String.self, forKey: .chosen)) ?? LearningPath.firstSteps.id
+        isStarted = (try? c.decodeIfPresent(Bool.self, forKey: .isStarted)) ?? !known.isEmpty
     }
 
     public mutating func setKnown(_ isKnown: Bool, _ stage: PathStage) {

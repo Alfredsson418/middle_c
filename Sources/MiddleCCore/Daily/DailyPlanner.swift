@@ -4,10 +4,16 @@ import Foundation
 public struct DailyBlock: Codable, Sendable, Equatable {
     public var mode: String
     public var minutes: Int
+    /// A learning path's stage, whose setup is used instead of the player's settings.
+    public var stage: String?
+    /// Set when it's a lesson of that stage, not practice.
+    public var lesson: String?
 
-    public init(mode: String, minutes: Int) {
+    public init(mode: String, minutes: Int, stage: String? = nil, lesson: String? = nil) {
         self.mode = mode
         self.minutes = minutes
+        self.stage = stage
+        self.lesson = lesson
     }
 }
 
@@ -25,18 +31,31 @@ public struct DailyPlanner: Sendable {
     /// empty without any.
     public func plan(minutes: Int, modes: [String], book: StatsBook, today: Date, calendar: Calendar,
                      using rng: inout some RandomNumberGenerator) -> [DailyBlock] {
-        // Two to four minutes each: long enough to settle into, short enough to stay fresh.
-        let count = min(modes.count, minutes <= 5 ? 2 : minutes <= 10 ? 3 : 4)
-        guard count > 0 else { return [] }
+        let picked = pick(count(minutes: minutes), from: modes, book: book, today: today, calendar: calendar, using: &rng)
+        return Self.share(minutes, among: picked.map { DailyBlock(mode: $0, minutes: 0) })
+    }
+
+    /// Two to four minutes each: long enough to settle into, short enough to stay fresh.
+    func count(minutes: Int) -> Int { minutes <= 5 ? 2 : minutes <= 10 ? 3 : 4 }
+
+    /// Different modes at random, by weight.
+    func pick(_ count: Int, from modes: [String], book: StatsBook, today: Date, calendar: Calendar,
+              using rng: inout some RandomNumberGenerator) -> [String] {
         var left = modes.map { (mode: $0, weight: weight(of: $0, book: book, today: today, calendar: calendar)) }
         var picked: [String] = []
-        while picked.count < count {
+        while picked.count < min(count, modes.count) {
             var pick = Double.random(in: 0..<left.reduce(0) { $0 + $1.weight }, using: &rng)
             let index = left.firstIndex { pick -= $0.weight; return pick < 0 } ?? left.count - 1
             picked.append(left.remove(at: index).mode)
         }
-        // Minutes that don't divide evenly go to the first blocks.
-        return picked.enumerated().map { DailyBlock(mode: $1, minutes: minutes / count + ($0 < minutes % count ? 1 : 0)) }
+        return picked
+    }
+
+    /// Minutes that don't divide evenly go to the first blocks.
+    static func share(_ minutes: Int, among blocks: [DailyBlock]) -> [DailyBlock] {
+        var blocks = blocks
+        for index in blocks.indices { blocks[index].minutes = minutes / blocks.count + (index < minutes % blocks.count ? 1 : 0) }
+        return blocks
     }
 
     /// Weakness (what's missed, 0…1) plus staleness (0 today … 1 after a week), and a floor.

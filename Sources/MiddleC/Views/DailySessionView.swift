@@ -8,7 +8,11 @@ struct DailySessionView: View {
 
     var body: some View {
         Group {
-            if let mode = session.current.flatMap({ PracticeMode.mode(id: $0.mode) }) {
+            if let id = session.current?.lesson, let lesson = PathView.lesson(id) {
+                LessonPlayerView(lesson: lesson, onDone: daily.finishLesson)
+            } else if let stage = session.current?.stage.flatMap(LearningPath.stage), session.current?.isLesson == false {
+                PathPracticeScreen(stage: stage)
+            } else if let mode = session.current.flatMap({ PracticeMode.mode(id: $0.mode) }), session.current?.isLesson == false {
                 mode.practice()
             } else {
                 // A mode this version doesn't have, from a newer one's session.
@@ -37,11 +41,15 @@ struct DailySessionBar: View {
 
     var body: some View {
         let remaining = session.remaining(at: now)
-        let isTimeUp = remaining <= 0
+        // Lessons take the time they take.
+        let isLesson = session.current?.isLesson == true
+        let isTimeUp = remaining <= 0 && !isLesson
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Text("Part \(session.index + 1) of \(session.blocks.count)").font(.headline)
-                if isTimeUp {
+                if isLesson {
+                    Text("A lesson, at your own pace").foregroundStyle(.secondary)
+                } else if isTimeUp {
                     Label("Time’s up. Go on when you’re ready.", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.secondary)
                         .symbolRenderingMode(.multicolor)
@@ -57,7 +65,7 @@ struct DailySessionBar: View {
                 }
                 Spacer(minLength: 12)
                 if let next = session.next {
-                    Text("Next: \(PracticeMode.title(of: next.mode))").foregroundStyle(.secondary)
+                    Text("Next: \(next.title)").foregroundStyle(.secondary)
                 }
                 Button("Stop", action: onStop)
                     .help("Back to Today. You can continue this session later today.")
@@ -123,7 +131,7 @@ struct DailySessionCard: View {
                         Text("No modes are included. Choose at least one.").foregroundStyle(.secondary)
                     } else {
                         DailyBlockList(blocks: daily.plan, session: nil)
-                        Text("Picked from what needs work and what you haven’t practised lately.")
+                        Text(planNote)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -145,6 +153,21 @@ struct DailySessionCard: View {
         .onAppear { daily.updatePlan() }
         .onChange(of: settings.value.daily) { daily.updatePlan() }
     }
+
+    /// Where the plan comes from.
+    private var planNote: String {
+        guard let name = daily.plannedPath?.title else { return "Picked from what needs work and what you haven’t practised lately." }
+        return "Starts with the next step in \(name), then goes back to what you’ve learned."
+    }
+}
+
+extension DailyBlock {
+    /// "The Bass Clef", "Note Identification: Notes on the bass staff" or "Chord Identification".
+    @MainActor var title: String {
+        if let lesson { return PathView.lesson(lesson)?.title ?? PracticeMode.title(of: mode) }
+        let title = PracticeMode.title(of: mode)
+        return stage.flatMap(LearningPath.stage).map { "\(title): \($0.practice.title)" } ?? title
+    }
 }
 
 /// The parts of a session, with how each went once it's begun.
@@ -155,13 +178,12 @@ struct DailyBlockList: View {
     var body: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
             ForEach(blocks.indices, id: \.self) { index in
-                let mode = blocks[index].mode
                 GridRow {
                     Image(systemName: symbol(index))
                         .foregroundStyle(isDone(index) ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
                         .accessibilityLabel(isDone(index) ? "Done" : "")
                         .gridColumnAlignment(.center)
-                    Text(PracticeMode.title(of: mode))
+                    Text(blocks[index].title)
                     Text(detail(index))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -171,15 +193,17 @@ struct DailyBlockList: View {
     }
 
     private func isPast(_ index: Int) -> Bool { session.map { index < $0.index } ?? false }
-    private func isDone(_ index: Int) -> Bool { isPast(index) && (session?.results[index].answers ?? 0) > 0 }
+    private func isDone(_ index: Int) -> Bool { isPast(index) && session?.isDone(index) == true }
 
     private func symbol(_ index: Int) -> String {
         if isDone(index) { return "checkmark.circle.fill" }
+        if blocks[index].isLesson { return "book" }
         return PracticeMode.mode(id: blocks[index].mode)?.symbol ?? "music.note"
     }
 
     /// "3 min" ahead, "18 of 20 correct, 3 min" behind.
     private func detail(_ index: Int) -> String {
+        if blocks[index].isLesson { return isDone(index) ? "Lesson, done" : isPast(index) ? "Skipped" : "Lesson" }
         guard let session, index <= session.index, session.results[index].answers > 0 else {
             return isPast(index) ? "Skipped" : "\(blocks[index].minutes) min"
         }

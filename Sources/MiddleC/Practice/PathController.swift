@@ -53,7 +53,10 @@ final class PathController {
     var chosen: LearningPath { LearningPath.all.first { $0.id == progress.chosen } ?? .firstSteps }
 
     func choose(_ learningPath: LearningPath) {
-        change { $0.chosen = learningPath.id }
+        change {
+            $0.chosen = learningPath.id
+            $0.isStarted = true
+        }
     }
 
     func percent(of learningPath: LearningPath, lessons: Set<String>) -> Int {
@@ -68,7 +71,16 @@ final class PathController {
     }
 
     func setKnown(_ isKnown: Bool, _ stage: PathStage) {
-        change { $0.setKnown(isKnown, stage) }
+        change {
+            $0.setKnown(isKnown, stage)
+            $0.isStarted = true
+        }
+    }
+
+    /// Opens a lesson or practice from the overview.
+    func open(_ step: PathStep) {
+        change { $0.isStarted = true }
+        route = [step]
     }
 
     private func change(_ body: (inout PathProgress) -> Void) {
