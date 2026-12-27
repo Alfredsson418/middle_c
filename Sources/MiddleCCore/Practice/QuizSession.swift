@@ -20,9 +20,11 @@ public struct Quiz<Item: QuizItem>: Sendable {
         /// From the item appearing to the answer being complete.
         public let responseTime: Duration
         public let answeredAt: ContinuousClock.Instant
+        /// How each note went, when it was played with the beat.
+        public let tempo: TempoResult?
 
         public init(item: Item, played: UInt8, playedNotes: [UInt8]? = nil, isCorrect: Bool, mistakes: Int = 0,
-                    responseTime: Duration, answeredAt: ContinuousClock.Instant) {
+                    responseTime: Duration, answeredAt: ContinuousClock.Instant, tempo: TempoResult? = nil) {
             self.item = item
             self.played = played
             self.playedNotes = playedNotes ?? [played]
@@ -30,6 +32,7 @@ public struct Quiz<Item: QuizItem>: Sendable {
             self.mistakes = mistakes
             self.responseTime = responseTime
             self.answeredAt = answeredAt
+            self.tempo = tempo
         }
     }
 
@@ -94,6 +97,14 @@ public struct Quiz<Item: QuizItem>: Sendable {
             phase = .revealed(attempt)
             return attempt
         }
+    }
+
+    /// An answer judged elsewhere: played with the beat.
+    public mutating func reveal(_ attempt: Attempt) {
+        judge = nil
+        lastStep = nil
+        attempts.append(attempt)
+        phase = .revealed(attempt)
     }
 
     /// Starts a fresh session: clears attempts and goes back to idle.

@@ -30,7 +30,7 @@ struct ScalePracticeView: View {
                 ScaleNoteNames()
                     .frame(height: 40)
                 ScaleHintRow()
-                    .frame(height: 28)
+                    .frame(height: quiz.pace == nil ? 28 : 90)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -65,6 +65,7 @@ struct ScalePracticeView: View {
                     .help("Which keys to practise, by number of sharps or flats")
                 }
             }
+            TempoToolbar(tempo: $settings.value.scales.tempo, isAvailable: settings.value.scales.answerMode == .ascending)
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -160,13 +161,21 @@ private struct ScaleProgress {
     /// Next index to play, when playing in order.
     let next: Int?
     let attempt: ScaleController.Attempt?
+    /// Played with the beat: how each note went.
+    let tempo: TempoResult?
 
     init?(quiz: ScaleController) {
         guard let item = quiz.session.currentItem else { return nil }
         self.item = item
         attempt = quiz.lastAttempt
+        let isPaced = quiz.pace != nil
+        let tempo = isPaced ? quiz.tempoResult : nil
+        self.tempo = tempo
         let count = item.pitches.count
-        if attempt != nil {
+        if isPaced, attempt == nil {
+            shown = Set((0..<count).filter { tempo?.marks[$0] != nil })
+            next = tempo.map(\.next) ?? 0
+        } else if attempt != nil {
             shown = Set(0..<count)
             next = nil
         } else if item.answerMode == .ascending {
@@ -189,6 +198,7 @@ private struct ScaleProgress {
 
     func color(_ index: Int) -> Color {
         guard shown.contains(index) else { return .clear }
+        if let mark = tempo?.marks[index] { return mark.color }
         guard let attempt else { return .primary }
         if attempt.isCorrect { return .green }
         return missed.contains(index) ? .red : .primary
@@ -238,11 +248,16 @@ private struct ScaleNoteNames: View {
 }
 
 private struct ScaleHintRow: View {
+    @Environment(SettingsStore.self) private var settings
     @Environment(ScaleController.self) private var quiz
 
     var body: some View {
         Group {
-            if let attempt = quiz.lastAttempt {
+            if quiz.pace != nil, let session = quiz.tempo {
+                @Bindable var store = settings
+                TempoStatus(tempo: $store.value.scales.tempo, session: session, result: quiz.lastAttempt?.tempo,
+                            startOrStop: quiz.startOrStop)
+            } else if let attempt = quiz.lastAttempt {
                 Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
@@ -277,6 +292,7 @@ private struct ScaleKeyboard: View {
 
     private var marks: [UInt8: Color] {
         var marks: [UInt8: Color] = [:]
+        if quiz.pace != nil { return marks }
         if let attempt = quiz.lastAttempt {
             let scaleKeys = Set(attempt.item.pitches.map { (($0.midiNumber % 12) + 12) % 12 })
             for note in attempt.playedNotes where !scaleKeys.contains(Int(note) % 12) { marks[note] = .red }

@@ -273,6 +273,10 @@ private struct ScaleSettingsForm: View {
             } footer: {
                 Text("Up an Octave: from the tonic to the tonic above, in order, in any octave. Any Order: each note once. Statistics per degree come from in-order answers.")
             }
+
+            if settings.value.scales.answerMode == .ascending {
+                TempoSettingsSection(tempo: $settings.value.scales.tempo)
+            }
         }
         .formStyle(.grouped)
     }
@@ -336,7 +340,12 @@ private struct PlayBackSettingsForm: View {
         let playBack = settings.value.playBack
         Form {
             Section {
-                Toggle("Include black keys", isOn: $settings.value.playBack.includeBlackKeys)
+                Picker("Exercise", selection: $settings.value.playBack.exercise) {
+                    ForEach(PlayBackExercise.allCases, id: \.self) { Text($0.title) }
+                }
+                if playBack.exercise != .melody {
+                    Toggle("Include black keys", isOn: $settings.value.playBack.includeBlackKeys)
+                }
                 Picker("Lowest octave", selection: $settings.value.playBack.lowestOctave) {
                     ForEach(PlayBackSettings.octaveChoices, id: \.self) { Text(octaveName($0, naming)).tag($0) }
                 }
@@ -344,23 +353,52 @@ private struct PlayBackSettingsForm: View {
                     ForEach(PlayBackSettings.octaveChoices, id: \.self) { Text(octaveName($0, naming)).tag($0) }
                 }
             } header: {
-                Text("Notes")
+                Text("What You Hear")
             } footer: {
-                Text("Notes are played from these octaves. Start with one octave and white keys only.")
+                Text("Notes, and the first note of intervals and chords, come from these octaves. Melodies stay on the white keys. Start with one octave and white keys only.")
             }
 
-            Section {
-                Toggle("Play C first", isOn: $settings.value.playBack.playReference)
-                Picker("Octave", selection: $settings.value.playBack.octaveMode) {
-                    ForEach(OctaveMode.allCases, id: \.self) { Text($0.title) }
+            if playBack.exercise == .interval {
+                Section("Intervals") {
+                    ForEach(PlayBackDirection.allCases, id: \.self) {
+                        Toggle("Going \($0.rawValue)", isOn: $settings.value.playBack.directions.including($0))
+                    }
+                    ForEach(Array(PlayBackSettings.intervalChoices), id: \.self) { semitones in
+                        Toggle(PlayBackItem.intervalName(semitones).capitalizedFirst,
+                               isOn: $settings.value.playBack.intervals.including(semitones))
+                    }
                 }
-                .pickerStyle(.radioGroup)
-            } header: {
-                Text("Listening")
-            } footer: {
-                Text(playBack.playReference
-                     ? "The C below each note plays first, so you hear the note relative to C. That's relative pitch, which anyone can learn."
-                     : "Without a reference, naming a lone note takes absolute pitch. Try it once the reference version is easy.")
+            }
+            if playBack.exercise == .melody {
+                Section("Length") {
+                    ForEach(Array(PlayBackSettings.melodyLengthChoices), id: \.self) {
+                        Toggle("\($0) notes", isOn: $settings.value.playBack.melodyLengths.including($0))
+                    }
+                }
+            }
+            if playBack.exercise == .chord {
+                Section("Chords") {
+                    ForEach(ChordQuality.allCases, id: \.self) {
+                        Toggle($0.title.capitalizedFirst, isOn: $settings.value.playBack.chordQualities.including($0))
+                    }
+                }
+            }
+
+            // Intervals and chords start on a marked key, and are played from there.
+            if [.note, .melody].contains(playBack.exercise) {
+                Section {
+                    Toggle("Play C first", isOn: $settings.value.playBack.playReference)
+                    Picker("Octave", selection: $settings.value.playBack.octaveMode) {
+                        ForEach(OctaveMode.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.radioGroup)
+                } header: {
+                    Text("Listening")
+                } footer: {
+                    Text(playBack.playReference
+                         ? "C plays first, so you hear the notes relative to it. That's relative pitch, which anyone can learn."
+                         : "Without a reference, finding the first note takes absolute pitch. Try it once the reference version is easy.")
+                }
             }
         }
         .formStyle(.grouped)

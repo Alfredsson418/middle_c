@@ -6,6 +6,7 @@ import SwiftUI
 struct IntervalPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(IntervalController.self) private var quiz
 
     var body: some View {
@@ -30,20 +31,22 @@ struct IntervalPracticeView: View {
         .navigationTitle("Interval Reading")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Clef", selection: $settings.value.intervals.clef) {
-                    ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+            if !hasFixedSetup {
+                ToolbarItem(placement: .principal) {
+                    Picker("Clef", selection: $settings.value.intervals.clef) {
+                        ForEach(ClefSetting.allCases, id: \.self) { Text($0.title) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .help("Which staff the intervals are written on")
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help("Which staff the intervals are written on")
-            }
-            ToolbarItem {
-                IntervalChoiceMenu(settings: $settings.value.intervals)
-            }
-            ToolbarItem {
-                Toggle("Accidentals", systemImage: "number", isOn: $settings.value.intervals.includeAccidentals)
-                    .help("Include sharps and flats")
+                ToolbarItem {
+                    IntervalChoiceMenu(settings: $settings.value.intervals)
+                }
+                ToolbarItem {
+                    Toggle("Accidentals", systemImage: "number", isOn: $settings.value.intervals.includeAccidentals)
+                        .help("Include sharps and flats")
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {

@@ -237,6 +237,13 @@ public struct ScaleItem: QuizItem {
         }
     }
 
+    /// Played with the beat: whether each degree was right and on time, both tonics counting towards degree 1.
+    public func degreeResults(_ tempo: TempoResult) -> [Bool] {
+        var results = Array(repeating: true, count: degreeCount)
+        for (index, mark) in tempo.marks.enumerated() where mark != .right { results[index % degreeCount] = false }
+        return results
+    }
+
     /// For an in-order answer: whether each degree was played without a wrong note before it (the octave
     /// counts towards degree 1). Nil for any-order answers, where a wrong note can't be pinned to a degree.
     public func degreeResults(played: [Int]) -> [Bool]? {
@@ -261,6 +268,8 @@ public struct ScaleSettings: Codable, Sendable, Equatable {
     public var maxAccidentals = 2
     public var answerMode: ScaleAnswerMode = .ascending
     public var types: Set<ScaleType> = [.major]
+    /// Only for scales played in order.
+    public var tempo = TempoSettings()
 
     public static let accidentalChoices = 0...7
 
@@ -278,7 +287,7 @@ public struct ScaleSettings: Codable, Sendable, Equatable {
         scales.map { ScaleItem(scale: $0, answerMode: answerMode) }
     }
 
-    private enum CodingKeys: String, CodingKey { case maxAccidentals, answerMode, types }
+    private enum CodingKeys: String, CodingKey { case maxAccidentals, answerMode, types, tempo }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -288,5 +297,6 @@ public struct ScaleSettings: Codable, Sendable, Equatable {
         answerMode = (try? c.decodeIfPresent(ScaleAnswerMode.self, forKey: .answerMode)) ?? d.answerMode
         let types = (try? c.decodeIfPresent([String].self, forKey: .types))?.compactMap(ScaleType.init(rawValue:))
         self.types = types.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.types
+        tempo = (try? c.decodeIfPresent(TempoSettings.self, forKey: .tempo)) ?? d.tempo
     }
 }

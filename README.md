@@ -95,26 +95,26 @@ MIDI output to Logic or a digital piano.
 - **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for
   60 seconds.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
-- **Sight-Reading Phrases**: play short melodies in a key, at your own pace. They're made up as you go, around the notes you
-  find hardest.
+- **Sight-Reading Phrases**: play short melodies in a key, at your own pace or one note per beat with a click. They're made up
+  as you go, around the notes you find hardest.
 - **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late.
 
 ### Theory
 
-- **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes.
+- **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes, with a click if you like.
 - **Chord Identification**: play a chord from its symbol or from the staff, from triads to sevenths and inversions.
 - **Key Signatures**: name the key of a signature, and read notes in it.
 
 ### Keyboard and ear
 
 - **Keyboard Geography**: a note is named; find its key.
-- **Play It Back**: hear a note, then find it.
+- **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Every day
 
 - **Learning Path**: choose a path, and see how much of it is done and what to learn next. First Steps is for everyone new to
-  the piano, and Producing goes on to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip
-  what you know.
+  the piano. Sheet Music goes on to melodies and chords in both clefs, Improvising to playing by ear and the notes that fit,
+  and Producing to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. Below it, a calendar of the past year.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've

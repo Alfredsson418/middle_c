@@ -114,10 +114,13 @@ final class SoundController {
     /// True when sound is off: modes that depend on hearing a note say so.
     var isSilent: Bool { sink == nil }
 
-    func play(_ note: UInt8, after delay: Duration = .zero, length: Duration = .milliseconds(900)) {
-        guard let sink else { return }
-        Task {
+    /// Cancel the task to cut the note short, or keep it from starting.
+    @discardableResult
+    func play(_ note: UInt8, after delay: Duration = .zero, length: Duration = .milliseconds(900)) -> Task<Void, Never>? {
+        guard let sink else { return nil }
+        return Task {
             try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
             sink.noteOn(note, velocity: 90)
             try? await Task.sleep(for: length)
             sink.noteOff(note)

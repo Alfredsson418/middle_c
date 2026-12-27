@@ -17,6 +17,8 @@ public struct RhythmRun: Sendable, Equatable {
     /// pattern, after the count-in.
     public let grid: BeatGrid
     public private(set) var judge: RhythmJudge
+    /// The key played for each note, by its index.
+    public private(set) var keys: [Int: Int] = [:]
 
     public init(pattern: RhythmPattern, grid: BeatGrid, tolerance: Duration = RhythmJudge.defaultTolerance,
                 calibration: Duration = .zero) {
@@ -28,10 +30,13 @@ public struct RhythmRun: Sendable, Equatable {
     public var end: ContinuousClock.Instant { grid.time(ofBeat: Double(pattern.beatCount)) }
 
     /// Any key counts. Tapping along with the count-in is fine, and so is a last tap on the beat after the end.
-    public mutating func handle(noteOnAt time: ContinuousClock.Instant) {
+    public mutating func handle(noteOnAt time: ContinuousClock.Instant, key: Int? = nil) {
         guard time >= grid.start - judge.window else { return }
         var next = judge
-        if case .extra = next.handle(noteOnAt: time), time >= end - judge.tolerance { return }
+        switch next.handle(noteOnAt: time) {
+        case .extra: if time >= end - judge.tolerance { return }
+        case .hit(let index, _): keys[index] = key
+        }
         judge = next
     }
 
