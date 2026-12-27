@@ -126,11 +126,37 @@ struct PhraseProgressTests {
         #expect(settings.phraseRange == settings.bassRange.custom)
     }
 
+    @Test("Phrase length: phrases have as many notes as chosen", arguments: PhraseLength.allCases)
+    func length(_ length: PhraseLength) throws {
+        var settings = PracticeSettings()
+        settings.sightReading.length = length
+        var rng = SeededRandomNumberGenerator(seed: 12)
+        for _ in 0..<100 {
+            let phrase = try #require(settings.nextPhrase(stats: StatsBook(), excluding: nil, using: &rng))
+            #expect(length.notes.contains(phrase.pitches.count))
+            #expect(settings.allows(phrase))
+        }
+        #expect(settings.allows(self.phrase) == (length == .short || length == .mixed))   // four notes
+    }
+
+    @Test("Session average is per note, like the stats")
+    func sessionTime() {
+        var quiz = Quiz<PhraseItem>()
+        let start = ContinuousClock.now
+        quiz.present(phrase, at: start)
+        for (i, note) in [43, 45, 42, 43].enumerated() {
+            _ = quiz.handle(NoteEvent(kind: .on, midiNote: UInt8(note), velocity: 80, timestamp: start + .seconds(2 * (i + 1)),
+                                      source: .debug), acceptAnyOctave: false)
+        }
+        #expect(quiz.averageCorrectResponseTime == .seconds(2))
+    }
+
     @Test("Settings load with defaults and round-trip")
     func decoding() throws {
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).sightReading == SightReadingSettings())
         var settings = PracticeSettings()
         settings.sightReading.clef = .treble
+        settings.sightReading.length = .short
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 }

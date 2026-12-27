@@ -4,7 +4,7 @@ import Testing
 @Suite("Lessons")
 struct LessonTests {
     static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
-        + IntervalLessons.all + ScaleLessons.all + ChordLessons.all + KeySignatureLessons.all
+        + IntervalLessons.all + ScaleLessons.all + ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
 
     @Test("Lines and spaces are named from the bottom")
     func names() {
@@ -34,6 +34,8 @@ struct LessonTests {
             case .clickStaff(let position):
                 #expect(StaffPositionName.clickable.contains(position), "unclickable task in \(lesson.id)")
                 #expect(step.staff != nil, "a click task needs a staff")
+            case .playInOrder(let keys):
+                #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case .play(let keys), .playEach(let keys):
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case nil: break
@@ -57,6 +59,34 @@ struct LessonTests {
             pitch.accidental = drawn.accidental
             #expect(keys == [pitch.midiNumber], "\(lesson.id): \(step.text)")
         }
+    }
+
+    @Test("A melody to play in order is the melody drawn", arguments: allLessons)
+    func melodyMatchesStaff(_ lesson: Lesson) throws {
+        for step in lesson.steps {
+            guard case .playInOrder(let keys) = step.task else { continue }
+            let staff = try #require(step.staff, "\(lesson.id): a melody needs a staff")
+            let clef = try #require(staff.clef)
+            let drawn = staff.notes.map { note in
+                var pitch = clef.pitch(atStaffPosition: note.position)
+                pitch.accidental = note.accidental
+                return pitch.midiNumber
+            }
+            #expect(keys == drawn, "\(lesson.id): \(step.text)")
+        }
+    }
+
+    @Test("In order: repeats count, a wrong key keeps your place")
+    func inOrder() {
+        var state = LessonTaskState(task: .playInOrder([48, 50, 48]))
+        #expect(state.task.noteCount == 3)
+        #expect(state.handle(note: 50) == .wrong)
+        #expect(state.handle(note: 48) == .progress)
+        #expect(state.handle(note: 48) == .wrong)
+        #expect(state.handle(note: 50) == .progress)
+        #expect(state.progress == 2)
+        #expect(state.handle(note: 48) == .solved)
+        #expect(state.handle(note: 48) == .ignored)
     }
 
     @Test("Keyboard tasks: one right key solves play; playEach needs them all")

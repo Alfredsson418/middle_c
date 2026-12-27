@@ -120,9 +120,9 @@ public struct Quiz<Item: QuizItem>: Sendable {
     }
 
     /// Mean response time of *correct* answers: how fast you recognise an item. Including wrong answers would
-    /// reward fast guessing.
+    /// reward fast guessing. Per note for items whose stats are (`QuizItem.timedNoteCount`).
     public var averageCorrectResponseTime: Duration? {
-        let times = attempts.filter(\.isCorrect).map(\.responseTime)
+        let times = attempts.filter(\.isCorrect).map { $0.responseTime / $0.item.timedNoteCount }
         guard !times.isEmpty else { return nil }
         return times.reduce(.zero, +) / times.count
     }

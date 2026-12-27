@@ -13,7 +13,11 @@ enum Snapshots {
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
-                                           ("cheatsheets", AnyView(cheatSheetSheet)),
+                                           ("cheatsheets", AnyView(cheatSheetSheet(
+                                               NoteIdentificationLessons.all + KeyboardGeographyLessons.all
+                                                   + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
+                                           ("cheatsheets-2", AnyView(cheatSheetSheet(
+                                               ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet))]
@@ -58,14 +62,26 @@ enum Snapshots {
             ("Four notes, C major, treble", phrase(.treble, 0, "E4 D4 E4 C4"), [], false),
             ("Eight notes, 7 flats, ledger lines", phrase(.bass, -7, "Eb2 Fb2 Gb2 Bb2 Cb3 Ab3 Bb3 Cb4"), [39], false),
         ]
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-            ForEach(states.indices, id: \.self) { i in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(states[i].0).font(.caption).foregroundStyle(.secondary)
-                    PhraseStaff(item: states[i].1, played: states[i].2, isFinished: states[i].3)
-                        .frame(height: 180).background(.quaternary.opacity(0.3))
+        var rng = SeededRandomNumberGenerator(seed: 21)
+        var book = StatsBook()
+        for fifths in -2...2 {
+            var stats = NoteStats()
+            stats.attempts = Int.random(in: 3...20, using: &rng)
+            stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+            book.entries[PhraseItem.statsKey(clef: .bass, key: KeySignature(fifths: fifths)!)] = stats
+        }
+        return VStack(alignment: .leading, spacing: 20) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                ForEach(states.indices, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                        PhraseStaff(item: states[i].1, played: states[i].2, isFinished: states[i].3)
+                            .frame(height: 180).background(.quaternary.opacity(0.3))
+                    }
                 }
             }
+            lessonStaffs(SightReadingLessons.all)
+            PhraseHeatmap(settings: PracticeSettings(), book: book)
         }
     }
 
@@ -143,10 +159,9 @@ enum Snapshots {
         }
     }
 
-    /// Every lesson's cheat sheet, two to a row.
-    private static var cheatSheetSheet: some View {
-        let lessons = (NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
-            + IntervalLessons.all + ScaleLessons.all + ChordLessons.all).filter { $0.cheatSheet != nil }
+    /// The lessons' cheat sheets, two to a row. Split over two sheets: an image can be at most 16384 pixels tall.
+    private static func cheatSheetSheet(_ all: [Lesson]) -> some View {
+        let lessons = all.filter { $0.cheatSheet != nil }
         return LazyVGrid(columns: [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 12) {
             ForEach(lessons) { lesson in
                 CheatSheetCard(lesson: lesson, sheet: lesson.cheatSheet!)

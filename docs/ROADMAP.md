@@ -34,7 +34,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures; audience tags | Done |
+| Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases; audience tags | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -65,7 +66,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 3.1 | ✓ **Scale Identification** (major, minor, pentatonic, blues, modes): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | ✓ **Chord Identification** (triads and sevenths): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | ✓ **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
-| 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
+| 5 | ✓ **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
 
 1.1–1.4 needed no new groundwork: Keyboard Geography and Play It Back share `ModeController<Item>`, a
 single-key quiz over their own `QuizItem`. Ear training beyond single notes is under Future work; until then,
@@ -114,7 +115,8 @@ weak notes from Note Identification's stats.
 2. ✓ **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played (a missed note stays
    red, and the cursor waits for the right key). Uses Note Identification's range for the clef. Stats keep the time
    per note (`QuizItem.timedNoteCount`), so phrases of different lengths compare.
-3. **Statistics, settings (bass clef by default) and lessons.**
+3. ✓ **Statistics** (keys × clefs), **settings** (clef, phrase length) and three **lessons**, with a new task type for
+   playing a melody in order (`LessonTask.playInOrder`).
 
 ### Lessons
 
@@ -145,6 +147,7 @@ our own.
 | Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
 | Chord Identification | Triads · Major and minor · Diminished and augmented · Chords in a key · Inversions · Seventh chords |
 | Key Signatures | What a key signature is · Naming the major key · Minor keys |
+| Sight-Reading Phrases | Reading by shape · Before you play · How melodies move |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 
 Each new mode adds its lessons when it's built.

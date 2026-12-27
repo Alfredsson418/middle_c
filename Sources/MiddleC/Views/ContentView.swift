@@ -10,19 +10,7 @@ struct PracticeMode: Identifiable {
     let practiceSymbol: String
     let lessons: [Lesson]
     let practice: @MainActor () -> AnyView
-    /// Nil while the mode has no statistics page yet.
-    let statistics: (@MainActor () -> AnyView)?
-
-    /// The pages in the sidebar: lessons and statistics only once the mode has them.
-    var pages: [SidebarItem.Page] {
-        SidebarItem.Page.allCases.filter { page in
-            switch page {
-            case .lessons: !lessons.isEmpty
-            case .practice: true
-            case .statistics: statistics != nil
-            }
-        }
-    }
+    let statistics: @MainActor () -> AnyView
 
     static let all: [PracticeMode] = [
         PracticeMode(id: "noteID", title: "Note Identification", practiceSymbol: "music.note",
@@ -47,8 +35,8 @@ struct PracticeMode: Identifiable {
                      lessons: KeySignatureLessons.all,
                      practice: { AnyView(KeySignaturePracticeView()) }, statistics: { AnyView(KeySignatureStatisticsView()) }),
         PracticeMode(id: "sightReading", title: "Sight-Reading Phrases", practiceSymbol: "music.quarternote.3",
-                     lessons: [],
-                     practice: { AnyView(SightReadingPracticeView()) }, statistics: nil),
+                     lessons: SightReadingLessons.all,
+                     practice: { AnyView(SightReadingPracticeView()) }, statistics: { AnyView(SightReadingStatisticsView()) }),
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
@@ -81,8 +69,8 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         case "inputMonitor": self = .inputMonitor
         default:
             let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
-            guard parts.count == 2, let mode = PracticeMode.mode(id: parts[0]),
-                  let page = Page(rawValue: parts[1]), mode.pages.contains(page) else { return nil }
+            guard parts.count == 2, PracticeMode.mode(id: parts[0]) != nil,
+                  let page = Page(rawValue: parts[1]) else { return nil }
             self = .mode(parts[0], page)
         }
     }
@@ -117,7 +105,7 @@ struct SidebarSection: Identifiable {
     static var all: [SidebarSection] {
         [SidebarSection(title: "Piano", items: [.piano])]
             + PracticeMode.all.map { mode in
-                SidebarSection(title: mode.title, items: mode.pages.map { .mode(mode.id, $0) })
+                SidebarSection(title: mode.title, items: SidebarItem.Page.allCases.map { .mode(mode.id, $0) })
             }
             + [SidebarSection(title: "Tools", items: [.inputMonitor])]
     }
@@ -160,7 +148,7 @@ struct ContentView: View {
                     LessonsView(section: mode.title, lessons: mode.lessons) { selection = .mode(id, .practice) }
                         .id(id)
                 case .practice: mode.practice()
-                case .statistics: mode.statistics?()
+                case .statistics: mode.statistics()
                 }
             }
         case .piano: PianoView()

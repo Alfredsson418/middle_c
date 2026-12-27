@@ -195,6 +195,8 @@ public enum LessonTask: Sendable, Equatable {
     case play(Set<Int>)
     /// Play all of these keys, in any order.
     case playEach(Set<Int>)
+    /// Play these keys one after another, as written (a melody; keys may repeat).
+    case playInOrder([Int])
 
     public func isSolved(byClicking position: Int) -> Bool {
         if case .clickStaff(let target) = self { position == target } else { false }
@@ -205,6 +207,17 @@ public enum LessonTask: Sendable, Equatable {
         switch self {
         case .clickStaff: nil
         case .play(let keys), .playEach(let keys): keys
+        case .playInOrder(let keys): Set(keys)
+        }
+    }
+
+    /// How many notes finish the task, for "2 of 5".
+    public var noteCount: Int {
+        switch self {
+        case .clickStaff: 0
+        case .play: 1
+        case .playEach(let keys): keys.count
+        case .playInOrder(let keys): keys.count
         }
     }
 
@@ -219,7 +232,7 @@ public struct LessonTaskState: Sendable, Equatable {
     public enum Outcome: Sendable, Equatable {
         /// The task is done.
         case solved
-        /// A right key, more to go (`playEach`).
+        /// A right key, more to go (`playEach`, `playInOrder`).
         case progress
         /// Not a key the task wants.
         case wrong
@@ -229,6 +242,8 @@ public struct LessonTaskState: Sendable, Equatable {
 
     public let task: LessonTask
     public private(set) var found: Set<Int> = []
+    /// Right notes so far: `found`, counting repeats in a melody.
+    public private(set) var progress = 0
     public private(set) var isSolved = false
 
     public init(task: LessonTask) {
@@ -243,12 +258,21 @@ public struct LessonTaskState: Sendable, Equatable {
         case .play(let keys):
             guard keys.contains(note) else { return .wrong }
             found.insert(note)
+            progress = 1
             isSolved = true
             return .solved
         case .playEach(let keys):
             guard keys.contains(note) else { return .wrong }
             guard found.insert(note).inserted else { return .ignored }
+            progress = found.count
             isSolved = found == keys
+            return isSolved ? .solved : .progress
+        case .playInOrder(let keys):
+            // A wrong key doesn't start the melody over: carry on from the same note, as in Practice.
+            guard note == keys[progress] else { return .wrong }
+            found.insert(note)
+            progress += 1
+            isSolved = progress == keys.count
             return isSolved ? .solved : .progress
         }
     }

@@ -31,6 +31,11 @@ A native macOS app for piano practice.
   voicing; written chords and slash chords need the right bass note. Judged when you let go, so chords can be
   rolled. A wrong answer names what you played. Major and minor triads to start; diminished, augmented,
   sevenths (dominant, major, minor, half-diminished, diminished), inversions and black-key roots in the Chords menu. Statistics per chord, for symbols and the staff.
+- **Key Signatures**: name the major or minor key of a signature, or read a note in a key. Up to two sharps or flats
+  to start, up to seven in the Keys menu. Statistics per signature and exercise.
+- **Sight-Reading Phrases**: a short melody in a key, played in order at your own pace. A cursor marks the next note
+  and waits if you miss it. Melodies are made up as you go, around the notes you find hardest in Note
+  Identification. Bass or treble clef, 4 to 8 notes. Statistics per key and clef.
 - Lessons are written for pianists who read music, improvise or produce in a DAW: fundamentals first, then where
   it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.

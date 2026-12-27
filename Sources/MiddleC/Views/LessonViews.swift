@@ -257,7 +257,7 @@ struct LessonPlayerView: View {
             show(.right)
         case .progress:
             wrongKey = nil
-            show(.progress(found: state.found.count, of: state.task.targets?.count ?? 0))
+            show(.progress(found: state.progress, of: state.task.noteCount))
         case .wrong:
             wrongKey = note
             let name = SpelledPitch(midi: note).name(settings.value.octaveNaming)
@@ -331,6 +331,7 @@ private struct LessonFooter: View {
                     switch step.task {
                     case .clickStaff: Text("Click on the staff").foregroundStyle(.tertiary)
                     case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
+                    case .playInOrder: Text("Play the notes in order").foregroundStyle(.tertiary)
                     case nil: EmptyView()
                     }
                 }

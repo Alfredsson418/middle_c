@@ -132,6 +132,7 @@ private struct PickingBar: View {
 struct SessionSummary<Item: QuizItem>: View {
     let session: Quiz<Item>
     let lifetimeAttempts: Int
+    var timeTitle = "Average Time"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -140,7 +141,7 @@ struct SessionSummary<Item: QuizItem>: View {
                 StatTile(title: "Accuracy",
                          value: session.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
                          detail: session.attempts.isEmpty ? "No answers yet" : "\(session.correctCount) of \(session.attempts.count) correct")
-                StatTile(title: "Average Time",
+                StatTile(title: timeTitle,
                          value: session.averageCorrectResponseTime.map(SessionSummaryFormat.seconds) ?? "—",
                          detail: "Correct answers only")
                 StatTile(title: "Answered", value: "\(session.attempts.count)",

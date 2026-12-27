@@ -27,6 +27,9 @@ struct SettingsView: View {
             Tab("Keys", systemImage: "music.note.list") {
                 KeySignatureSettingsForm()
             }
+            Tab("Phrases", systemImage: "music.quarternote.3") {
+                SightReadingSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }
