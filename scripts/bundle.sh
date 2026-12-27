@@ -16,9 +16,9 @@ APP="$ROOT/build/$APP_NAME.app"
 ICON="$ROOT/build/AppIcon.icns"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
-# The placeholder icon is generated once and cached: rendering it takes a few seconds.
-if [[ ! -f "$ICON" ]]; then
-    echo "Generating placeholder icon…"
+# The icon is cached, as rendering it takes a few seconds, and drawn again when its script changes.
+if [[ ! -f "$ICON" || "$ROOT/scripts/make-icon.swift" -nt "$ICON" ]]; then
+    echo "Generating icon…"
     ICONSET="$ROOT/build/AppIcon.iconset"
     rm -rf "$ICONSET"
     mkdir -p "$ICONSET"
