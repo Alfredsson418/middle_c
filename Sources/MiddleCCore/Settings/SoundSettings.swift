@@ -75,6 +75,13 @@ public enum PlaybackPolicy {
         return event.source.isMIDI ? settings.echoMIDIInput : settings.echoComputerInput
     }
 
+    /// Sound the drum kit for a hit? Most pad controllers have no sound of their own, but with MIDI output whatever listens
+    /// most likely hears the controller already.
+    public static func shouldSoundPad(_ event: NoteEvent, settings: PracticeSettings) -> Bool {
+        guard event.source.isMIDI, settings.soundOutput != .midiOutput else { return shouldEcho(event, settings: settings) }
+        return settings.soundOutput != .off && settings.drums.soundsMIDIPads
+    }
+
     /// Offer to turn on MIDI echo? Once, when a MIDI keyboard is played silently. Not for MIDI output: that
     /// usually goes to the piano itself or to Logic, which already hears the keyboard, so notes would double.
     public static func shouldHintMIDIEcho(_ event: NoteEvent, settings: PracticeSettings) -> Bool {

@@ -5,7 +5,7 @@ import Testing
 struct LessonTests {
     static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
         + IntervalLessons.all + ScaleLessons.all + ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-        + RhythmLessons.all + ScalePracticeLessons.all
+        + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all
 
     @Test("Lines and spaces are named from the bottom")
     func names() {
@@ -41,6 +41,13 @@ struct LessonTests {
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case .playRhythm:
                 #expect(step.rhythm?.pattern.onsets.first == 0, "\(lesson.id): a rhythm to play starts on the first beat")
+            case .hitPads(let pieces):
+                #expect(!pieces.isEmpty, "\(lesson.id): a task with nothing to hit")
+                #expect(PadLayout.generalMIDI.pieces.isSuperset(of: pieces))
+                if let groove = step.groove {
+                    #expect(pieces == groove.hits.map(\.piece), "\(lesson.id): what's hit is what the grid shows")
+                    #expect(Set(groove.hits.map(\.step)).count == groove.hits.count, "\(lesson.id): hits to play in order don't fall together")
+                }
             case nil: break
             }
             if let rhythm = step.rhythm { checkLabels(rhythm, in: lesson) }
@@ -136,7 +143,7 @@ struct LessonTests {
         }
         let terms = sheet.rows.map(\.term)
         #expect(Set(terms).count == terms.count, "\(lesson.id): repeated term")
-        #expect([sheet.staff != nil, sheet.keyboard != nil, sheet.rhythm != nil].count { $0 } <= 1, "\(lesson.id): one drawing per cheat sheet")
+        #expect([sheet.staff != nil, sheet.keyboard != nil, sheet.rhythm != nil, sheet.groove != nil].count { $0 } <= 1, "\(lesson.id): one drawing per cheat sheet")
         if let rhythm = sheet.rhythm { checkLabels(rhythm, in: lesson) }
         for position in sheet.staff?.positions ?? [] {
             #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")

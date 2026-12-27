@@ -37,7 +37,7 @@ final class BeatSession<Run: TimedRun> {
     }
 
     private(set) var phase = Phase.waiting
-    /// Its own metronome, so the Piano screen's tempo and accents stay as they are.
+    /// Its own metronome, so the Play Freely screen's tempo and accents stay as they are.
     let metronome = Metronome()
     @ObservationIgnored var onFinish: ((Run) -> Void)?
 

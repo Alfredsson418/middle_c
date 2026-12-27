@@ -47,13 +47,23 @@ public struct PracticeTrend: Sendable, Equatable {
     /// As many days, right before: today counts as a whole day in both.
     public let before: PracticeActivity
 
+    /// One mode, or every one with nil.
     public init(_ history: PracticeHistory, period: TrendPeriod, mode: String? = nil, today: Date, calendar: Calendar) {
+        self.init(period: period, today: today, calendar: calendar) { history.activity(on: $0, mode: mode) }
+    }
+
+    /// Every mode of an instrument.
+    public init(_ history: PracticeHistory, period: TrendPeriod, instrument: Instrument, today: Date, calendar: Calendar) {
+        self.init(period: period, today: today, calendar: calendar) { history.activity(on: $0, instrument: instrument) }
+    }
+
+    private init(period: TrendPeriod, today: Date, calendar: Calendar, activity: (PracticeDay) -> PracticeActivity?) {
         func sum(from start: Date, to end: Date) -> (activity: PracticeActivity, days: Int, practised: Int) {
             var result = (activity: PracticeActivity(), days: 0, practised: 0)
             // By noon, so that a change of the clocks can't skip or repeat a day.
             var day = calendar.date(byAdding: .hour, value: 12, to: start)!
             while day < end {
-                if let activity = history.activity(on: PracticeDay(day, calendar: calendar), mode: mode) {
+                if let activity = activity(PracticeDay(day, calendar: calendar)) {
                     result.activity = result.activity + activity
                     result.practised += 1
                 }
@@ -97,16 +107,17 @@ public struct ModeStanding: Sendable, Equatable {
         solid = scores.count { Mastery.tier(for: $0) >= 3 }
     }
 
-    /// One degree of a scale (`scales:Eb-major:4`), which the scale itself already counts.
+    /// One degree of a scale (`scales:Eb-major:4`), or one piece of the kit in grooves (`drumGrooves:hit:snare`), which the scale or
+    /// the groove itself already counts.
     static func isPart(_ key: String) -> Bool {
-        key.hasPrefix("scales:") && key.split(separator: ":").count > 2
+        key.hasPrefix("scales:") && key.split(separator: ":").count > 2 || key.hasPrefix("\(DrumSettings.groovesMode):hit:")
     }
 }
 
 extension Mastery.Measure {
     public init(mode: String) {
         self = switch mode {
-        case "rhythm": .beatDistance
+        case "rhythm", DrumSettings.groovesMode: .beatDistance
         case ScaleRunItem.mode: .unevenness
         default: .responseTime
         }

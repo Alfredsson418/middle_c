@@ -15,6 +15,8 @@ struct CheatSheetCard: View {
             if let rhythm = sheet.rhythm {
                 RhythmStaffView(pattern: rhythm.pattern, labels: rhythm.labels)
                     .frame(height: 130)
+            } else if let groove = sheet.groove {
+                StepGridView(groove: groove, rowHeight: 22)
             } else if let staff = sheet.staff {
                 LessonStaffView(illustration: staff)
                     .frame(height: 150)

@@ -11,6 +11,15 @@ import Observation
 final class MusicalTypingInput: NoteInputSource {
     private(set) var keyboard = MusicalTypingKeyboard()
     var isEnabled = true
+    /// Set while a screen has pads: the keys are then a 4×4 block (`PadTypingKeyboard`) instead of a piano.
+    var pads: PadLayout? {
+        didSet {
+            guard pads != oldValue else { return }
+            releaseAll()
+            padKeyboard = pads.map(PadTypingKeyboard.init)
+        }
+    }
+    @ObservationIgnored private var padKeyboard: PadTypingKeyboard?
 
     @ObservationIgnored let events: AsyncStream<NoteEvent>
     @ObservationIgnored private let continuation: AsyncStream<NoteEvent>.Continuation
@@ -47,7 +56,8 @@ final class MusicalTypingInput: NoteInputSource {
 
     /// Returns true if the event was handled and should be consumed.
     private func handle(_ event: NSEvent) -> Bool {
-        guard isEnabled, MusicalTypingKeyboard.handles(keyCode: event.keyCode) else { return false }
+        let isOurs = padKeyboard == nil ? MusicalTypingKeyboard.handles(keyCode: event.keyCode) : PadTypingKeyboard.keyPads[event.keyCode] != nil
+        guard isEnabled, isOurs else { return false }
         // Let shortcuts (⌘Q, ⌃⌘F, …) through untouched.
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         // Never type notes while editing text. SwiftUI's TextField is backed by an NSText field editor.
@@ -56,9 +66,9 @@ final class MusicalTypingInput: NoteInputSource {
         switch event.type {
         case .keyDown:
             if event.isARepeat { return true }  // swallow repeats so they neither play nor beep
-            if let output = keyboard.keyDown(event.keyCode) { emit(output, at: event.pressTime) }
+            if let output = padKeyboard == nil ? keyboard.keyDown(event.keyCode) : padKeyboard?.keyDown(event.keyCode) { emit(output, at: event.pressTime) }
         case .keyUp:
-            if let output = keyboard.keyUp(event.keyCode) { emit(output, at: event.pressTime) }
+            if let output = padKeyboard == nil ? keyboard.keyUp(event.keyCode) : padKeyboard?.keyUp(event.keyCode) { emit(output, at: event.pressTime) }
         default:
             return false
         }
@@ -66,7 +76,7 @@ final class MusicalTypingInput: NoteInputSource {
     }
 
     private func releaseAll() {
-        for output in keyboard.releaseAll() { emit(output) }
+        for output in keyboard.releaseAll() + (padKeyboard?.releaseAll() ?? []) { emit(output) }
     }
 
     private func emit(_ output: MusicalTypingKeyboard.Output, at time: ContinuousClock.Instant = .now) {

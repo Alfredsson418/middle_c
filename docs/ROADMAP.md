@@ -27,7 +27,8 @@ place in the order are under [Future work](#future-work).
 
 | Area | Status |
 |---|---|
-| Piano (free play, note/interval/chord naming) | Done |
+| Instruments: Piano or Finger Drumming, chosen on top of the sidebar; each with its own modes, daily session and progress, and shared practice days | Done |
+| Play Freely (free play, note/interval/chord naming) | Done |
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
@@ -36,12 +37,13 @@ place in the order are under [Future work](#future-work).
 | Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page; stats per scale | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
+| Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Learning paths: First Steps (5 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
-| Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
+| Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
@@ -220,7 +222,7 @@ Each new mode adds its lessons when it's built.
 
 ## What's next
 
-In order. Steps 1.1 to 12, and 14, are done. A step is specified when it's about to be built; the order can change.
+In order. All of these are done. A step is specified when it's about to be built; the order can change.
 
 | Step | Feature | Why here | Size |
 |---|---|---|---|
@@ -232,7 +234,7 @@ In order. Steps 1.1 to 12, and 14, are done. A step is specified when it's about
 | 12 | ✓ **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | ✓ **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Technique, and a place to try scales out | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
-| 15 | **Finger Drumming** (below) | Decided: it belongs in the app | L |
+| 15 | ✓ **Finger Drumming** (below) | Decided: it belongs in the app | L |
 
 ### Daily Practice
 
@@ -359,21 +361,21 @@ nothing is judged in time.
   space per instrument) comes later, if at all.
 - **An on-screen pad grid** replaces the piano keyboard in this section, and Musical Typing gets a 4×4 block of
   Mac keys for it (by `keyCode`, as for the piano).
-- Its own sidebar row, stats keys prefixed `drums:`, lessons tagged `.production` (and `.improvising`
+- An instrument of its own, next to the piano, with two modes (`drumPads:`, `drumGrooves:`); lessons tagged `.production` (and `.improvising`
   where they're about jamming).
 
 **Possible steps:**
 
-1. **Pad Geography (S–M, no timing):** a kit piece is named ("snare", "open hi-hat"); hit its pad. Needs the
+1. ✓ **Pad Geography (S–M, no timing):** a kit piece is named ("snare", "open hi-hat"); hit its pad. Needs the
    pad grid, the drum-kit sound in `AudioEngineSink`, the layout setting, and lessons: the kit, the GM drum
    map, pad layouts and how DAW drum kits use them. Useful on its own and waits on nothing.
-2. **Timing engine**, shared with Rhythm Reading (step 6) and Songs: the metronome, `BeatGrid`, `RhythmJudge` and calibration
+2. ✓ **Timing engine**, shared with Rhythm Reading (step 6) and Songs: the metronome, `BeatGrid`, `RhythmJudge` and calibration
    exist. Left for drums: judging *which* pad was hit as well as when.
-3. **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
+3. ✓ **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
    variations, simple fills), looped; every hit judged. Stats per pattern and per kit piece, including whether
    a pad tends to land early or late. Tempo goes up as accuracy holds.
 4. **Later:** velocity and dynamics (accents, ghost notes), swing, rudiments split between two hands, and
-   reading drum notation.
+   reading drum notation. Also a stage on the Producing path, and playing a whole groove with the click inside a lesson.
 
 ## Not planned
 

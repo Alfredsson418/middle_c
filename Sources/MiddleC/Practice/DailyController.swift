@@ -19,6 +19,7 @@ final class DailyController {
     /// What the plan was made for; a new one is only made when this changes, so it doesn't reshuffle by itself.
     private struct PlanKey: Equatable {
         let day: PracticeDay
+        let instrument: Instrument
         let minutes: Int
         let modes: [String]
         let step: PathStep?
@@ -43,15 +44,18 @@ final class DailyController {
         }
     }
 
+    private var instrument: Instrument { settings.value.instrument }
+
     /// The session being run, or today's. One left over from yesterday doesn't count, unless it's still going at midnight.
     var session: DailySession? {
-        guard let session = stats.book.dailySession else { return nil }
+        guard let session = stats.book[sessionOn: instrument] else { return nil }
         return isRunning || session.day == PracticeDay(.now, calendar: .current).id ? session : nil
     }
 
     /// The path's next step, if sessions should start with it.
     private var pathStep: PathStep? {
-        guard settings.value.daily.followsPath, path.progress.isStarted else { return nil }
+        // The paths are for the piano.
+        guard instrument == .piano, settings.value.daily.followsPath, path.progress.isStarted else { return nil }
         return path.progress.next(in: path.chosen.stages, lessons: lessons.progress.completed)
     }
 
@@ -59,10 +63,10 @@ final class DailyController {
     func updatePlan() {
         path.update()
         let daily = settings.value.daily
-        let key = PlanKey(day: PracticeDay(.now, calendar: .current), minutes: daily.minutes,
-                          modes: PracticeMode.all.map(\.id).filter(daily.includes), step: pathStep)
+        let key = PlanKey(day: PracticeDay(.now, calendar: .current), instrument: instrument, minutes: daily.minutes,
+                          modes: PracticeMode.modes(of: instrument).map(\.id).filter(daily.includes), step: pathStep)
         guard key != planKey else { return }
-        if let planKey, planKey.day != key.day { wantsNewPlan = false }
+        if let planKey, planKey.day != key.day || planKey.instrument != key.instrument { wantsNewPlan = false }
         planKey = key
         var rng = SystemRandomNumberGenerator()
         plannedPath = nil
@@ -83,7 +87,7 @@ final class DailyController {
     func start() {
         updatePlan()
         guard let session = DailySession(blocks: plan, day: PracticeDay(.now, calendar: .current)) else { return }
-        stats.setDailySession(session)
+        stats.setDailySession(session, on: instrument)
         wantsNewPlan = false
         isRunning = true
     }
@@ -98,6 +102,14 @@ final class DailyController {
     func stop() {
         disappeared()
         isRunning = false
+    }
+
+    /// To another instrument. A session that's running stops, and can be continued when you're back.
+    func change(to instrument: Instrument) {
+        guard instrument != self.instrument else { return }
+        stop()
+        settings.value.instrument = instrument
+        updatePlan()
     }
 
     /// The lesson on screen was read to the end.
@@ -138,8 +150,8 @@ final class DailyController {
     }
 
     private func change(_ body: (inout DailySession) -> Void) {
-        guard isRunning, var session = stats.book.dailySession else { return }
+        guard isRunning, var session = stats.book[sessionOn: instrument] else { return }
         body(&session)
-        stats.setDailySession(session)
+        stats.setDailySession(session, on: instrument)
     }
 }

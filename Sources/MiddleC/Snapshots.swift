@@ -19,10 +19,10 @@ enum Snapshots {
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
@@ -99,7 +99,7 @@ enum Snapshots {
         let calendar = Calendar.current, today = Date.now
         var days: [String: [String: PracticeActivity]] = [:]
         var book = StatsBook()
-        for (index, mode) in PracticeMode.all.dropLast(2).enumerated() {
+        for (index, mode) in PracticeMode.modes(of: .piano).dropLast(2).enumerated() {
             for back in 0..<(330 - index * 40) where Double.random(in: 0..<1, using: &rng) < 0.3 {
                 var activity = PracticeActivity()
                 activity.answers = Int.random(in: 5...60, using: &rng)
@@ -120,9 +120,9 @@ enum Snapshots {
         }
         book.history = (try? JSONDecoder().decode(PracticeHistory.self, from: JSONEncoder().encode(days))) ?? PracticeHistory()
         return VStack(spacing: 40) {
-            ProgressContent(book: book, period: .month, mode: .constant(""), today: today)
-            ProgressContent(book: book, period: .year, mode: .constant("noteID"), today: today)
-            ProgressContent(book: StatsBook(), period: .quarter, mode: .constant(""), today: today)
+            ProgressContent(book: book, instrument: .piano, period: .month, mode: .constant(""), today: today)
+            ProgressContent(book: book, instrument: .piano, period: .year, mode: .constant("noteID"), today: today)
+            ProgressContent(book: StatsBook(), instrument: .drums, period: .quarter, mode: .constant(""), today: today)
         }
     }
 
@@ -237,6 +237,63 @@ enum Snapshots {
             ForEach(1..<3, id: \.self) { ScoreView(score: phrases[$0].score!).frame(height: 180) }
             ScoreView(score: twoStaves, cursor: 60).frame(height: 300)
             ScoreView(score: twoStaves, spacing: 10).frame(width: 460, height: 640)
+        }
+    }
+
+    /// Made up.
+    private static var drumBook: StatsBook {
+        var rng = SeededRandomNumberGenerator(seed: 3)
+        var book = StatsBook()
+        func add(_ key: String, _ seconds: ClosedRange<Double>, offset: Double? = nil) {
+            var stats = NoteStats()
+            for _ in 0..<10 {
+                stats.record(isCorrect: Int.random(in: 0..<5, using: &rng) > 0, responseTime: .seconds(.random(in: seconds, using: &rng)),
+                             offset: offset.map { .seconds($0) }, at: .now)
+            }
+            book.entries[key] = stats
+        }
+        for piece in DrumKitSize.common.pieces.prefix(8) { add(DrumPieceItem.statsKey(piece), 0.8...4) }
+        for groove in Groove.all.prefix(6) { add(groove.statsKey, 0.01...0.07) }
+        for (piece, offset) in [(DrumPiece.kick, -0.002), (.snare, 0.024), (.closedHat, -0.017), (.clap, 0.009)] {
+            add(Groove.hitKey(piece), 0.01...0.05, offset: offset)
+        }
+        return book
+    }
+
+    /// Finger Drumming's two screens: looking for a pad, and a groove halfway through with mistakes.
+    private static var drumSheet: some View {
+        let layout = PadLayout.generalMIDI
+        let groove = Groove.groove(id: "rockPush")!
+        let marks: [Groove.Cell: TempoResult.Mark] = Dictionary(uniqueKeysWithValues: groove.hits.filter { $0.step < 9 }.map {
+            ($0, $0 == .init(.snare, 4) ? .late : $0 == .init(.closedHat, 6) ? .missed : .right)
+        })
+        let keys = Dictionary(uniqueKeysWithValues: groove.pieces.compactMap { piece in
+            layout.pad(for: piece).map { (piece, PadTypingKeyboard.labels[$0]) }
+        })
+        return VStack(spacing: 24) {
+            VStack(spacing: 18) {
+                Text("Open Hi-Hat").font(.system(size: 72, weight: .semibold, design: .rounded)).foregroundStyle(.red)
+                Text("You hit the clap").font(.title3).foregroundStyle(.secondary)
+                Divider()
+                PadGridView(layout: layout, marks: [.openHat: .green, .clap: .red], showsNames: false).frame(width: 460, height: 230)
+            }
+            Divider().padding(.vertical, 12)
+            VStack(spacing: 18) {
+                Text(groove.title).font(.title2.weight(.semibold))
+                StepGridView(groove: groove, marks: marks, playhead: 9, keyLabels: keys)
+                HStack(spacing: 10) {
+                    Button("Stop", systemImage: "stop.fill") {}
+                    Button("75 BPM", systemImage: "metronome") {}
+                    Button("Listen", systemImage: "speaker.wave.2") {}
+                }
+                Divider()
+                PadGridView(layout: layout, heldNotes: [42]).frame(width: 460, height: 230)
+            }
+            StepGridView(groove: Groove.groove(id: "tomFill")!, playhead: 20, keyLabels: keys, rowHeight: 20).frame(width: 690)
+            VStack(alignment: .leading, spacing: 24) {
+                PadHeatmap(book: drumBook)
+                GrooveHeatmaps(book: drumBook)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

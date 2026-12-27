@@ -33,19 +33,39 @@ final class LessonStore {
     }
 }
 
-/// Hands note-ons to the lesson on screen, if any. Registered with `InputHub` once; the player sets
-/// `handler` while it's visible.
+/// Hands note-ons to the lesson on screen, if any. Registered with `InputHub` once; the player calls `begin` when it appears
+/// and `end` when it's gone.
 @MainActor
 @Observable
 final class LessonInput {
-    @ObservationIgnored var handler: ((NoteEvent) -> Void)?
+    @ObservationIgnored private var handler: ((NoteEvent) -> Void)?
+    @ObservationIgnored private var owner: UUID?
     /// Plays and judges the rhythms in lessons.
     let rhythm = RhythmSession()
+    /// Plays the drum beats in lessons.
+    let groove = KeySession()
+
+    func begin(_ owner: UUID, onFinish: @escaping (RhythmRun) -> Void, handler: @escaping (NoteEvent) -> Void) {
+        self.owner = owner
+        self.handler = handler
+        rhythm.onFinish = onFinish
+    }
+
+    /// Does nothing once another lesson has begun: when one replaces another, the new one appears first.
+    func end(_ owner: UUID) {
+        guard owner == self.owner else { return }
+        self.owner = nil
+        handler = nil
+        rhythm.onFinish = nil
+        rhythm.cancel()
+        groove.cancel()
+    }
 
     init(input: InputHub) {
         input.addEventHandler { [weak self] event in if event.isNoteOn { self?.handler?(event) } }
         input.addPauseHandler { [weak self] paused in
             if paused, let rhythm = self?.rhythm, rhythm.isRunning { rhythm.cancel() }
+            if paused { self?.groove.cancel() }
         }
     }
 }

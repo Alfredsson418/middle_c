@@ -27,7 +27,7 @@ public struct RhythmSettings: Codable, Sendable, Equatable {
     /// Quarter-note beats in a bar.
     public var beatsPerBar = 4
     public var bars = 2
-    /// Within `MetronomeSettings.tempoRange`. Separate from the Piano screen's metronome.
+    /// Within `MetronomeSettings.tempoRange`. Separate from the Play Freely screen's metronome.
     public var bpm = 70
     public var strictness: RhythmStrictness = .normal
     /// Write the count ("1 & 2 &") under the notes.

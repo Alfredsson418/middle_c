@@ -98,6 +98,8 @@ extension PracticeSettings {
         case "chords": Set(chords.candidates().map(\.statsKey))
         case "keySignatures": Set(keySignatures.candidates().map(\.statsKey))
         case "rhythm": Set(rhythm.level.figures.map(\.statsKey))
+        case DrumSettings.padsMode: Set(drums.candidates().map(\.statsKey))
+        case DrumSettings.groovesMode: Set(Groove.all.map(\.statsKey))
         // Phrases are made up as you go; what's known is the key, in a clef or with both hands.
         case "sightReading": Set(keySignatures.signatures.map {
             sightReading.hands == .one ? PhraseItem.statsKey(clef: sightReading.clef, key: $0)
