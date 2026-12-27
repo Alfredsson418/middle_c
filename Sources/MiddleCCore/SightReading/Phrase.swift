@@ -5,15 +5,25 @@ public struct PhraseItem: QuizItem {
     public var key: KeySignature
     /// The notes in order, as the key makes them (F♯ in G major, with no sign drawn).
     public var pitches: [SpelledPitch]
+    /// The written rhythm, with a note for every pitch. Nil: notes without values, one per beat when there's a beat.
+    public var rhythm: RhythmPattern?
 
     public static let statsPrefix = "sightReading:"
 
-    public init(clef: Clef, key: KeySignature, pitches: [SpelledPitch]) {
+    public init(clef: Clef, key: KeySignature, pitches: [SpelledPitch], rhythm: RhythmPattern? = nil) {
         precondition(!pitches.isEmpty, "a phrase needs notes")
+        precondition(rhythm == nil || rhythm?.onsets.count == pitches.count, "a pitch for every note")
         self.clef = clef
         self.key = key
         self.pitches = pitches
+        self.rhythm = rhythm
     }
+
+    /// The music as written, when it has a rhythm.
+    public var score: Score? { rhythm.map { Score(clef: clef, key: key, pitches: pitches, rhythm: $0) } }
+
+    /// What to play when there's a beat to keep.
+    public var pattern: RhythmPattern { rhythm ?? .steady(noteCount: pitches.count) }
 
     public var pitch: SpelledPitch { pitches[0] }
 

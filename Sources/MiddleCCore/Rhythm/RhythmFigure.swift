@@ -107,17 +107,7 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
     /// Notes shorter than a quarter that fall in the same beat are joined by beams.
     public var beams: [RhythmBeam] {
         guard beats == 1, noteCount > 1 else { return [] }
-        let symbols = symbols
-        var beams = [RhythmBeam(level: 1, first: 0, last: symbols.count - 1, stubPointsRight: nil)]
-        var index = 0
-        while index < symbols.count {
-            guard symbols[index].value == .sixteenth else { index += 1; continue }
-            var last = index
-            while last + 1 < symbols.count, symbols[last + 1].value == .sixteenth { last += 1 }
-            beams.append(RhythmBeam(level: 2, first: index, last: last, stubPointsRight: index == last ? index == 0 : nil))
-            index = last + 1
-        }
-        return beams
+        return RhythmBeam.beams(for: symbols)
     }
 }
 

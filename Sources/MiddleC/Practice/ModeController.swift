@@ -12,10 +12,11 @@ import SwiftUI
 final class ModeController<Item: QuizItem> {
     typealias Attempt = Quiz<Item>.Attempt
 
-    /// How an item is played with the beat: one of these notes on each.
+    /// How an item is played with the beat: its notes, each where the rhythm has one.
     struct Pace: Equatable {
         var bpm: Int
         var notes: [Int]
+        var rhythm: RhythmPattern
         var anyOctave: Bool
     }
 
@@ -173,7 +174,7 @@ final class ModeController<Item: QuizItem> {
         // The same one again after a mistake.
         if let attempt = lastAttempt { attempt.isCorrect ? next() : session.present(attempt.item) }
         guard isActive, let tempo, let pace else { return }
-        var take = settings.value.rhythmTake(.steady(noteCount: pace.notes.count), bpm: pace.bpm,
+        var take = settings.value.rhythmTake(pace.rhythm, bpm: pace.bpm,
                                              tolerance: settings.value.rhythm.strictness.tolerance)
         take.endsWithLastNote = true
         tempo.start(take)
@@ -349,7 +350,8 @@ extension ModeController where Item == ScaleItem {
             },
             pace: { settings, item in
                 guard settings.scales.tempo.isOn, item.answerMode == .ascending else { return nil }
-                return Pace(bpm: settings.scales.tempo.bpm, notes: item.pitches.map(\.midiNumber), anyOctave: true)
+                return Pace(bpm: settings.scales.tempo.bpm, notes: item.pitches.map(\.midiNumber),
+                            rhythm: .steady(noteCount: item.pitches.count), anyOctave: true)
             }
         ))
     }
@@ -408,7 +410,7 @@ extension ModeController where Item == PhraseItem {
             },
             pace: { settings, item in
                 guard settings.sightReading.tempo.isOn else { return nil }
-                return Pace(bpm: settings.sightReading.tempo.bpm, notes: item.pitches.map(\.midiNumber), anyOctave: false)
+                return Pace(bpm: settings.sightReading.tempo.bpm, notes: item.pitches.map(\.midiNumber), rhythm: item.pattern, anyOctave: false)
             }
         ))
     }

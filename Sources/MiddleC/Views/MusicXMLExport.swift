@@ -14,6 +14,11 @@ struct ExportableScore: Equatable {
         xml = MusicXML.document(for: pattern, bpm: bpm, title: title)
     }
 
+    init(_ score: Score, title: String) {
+        self.title = title
+        xml = MusicXML.document(for: score, title: title)
+    }
+
     init(_ phrase: PhraseItem) {
         title = "Phrase in \(phrase.key.majorTonic) major"
         xml = MusicXML.document(for: phrase, title: title)

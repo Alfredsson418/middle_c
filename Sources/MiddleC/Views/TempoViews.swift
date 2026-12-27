@@ -63,6 +63,7 @@ struct TempoStatus: View {
     @Binding var tempo: TempoSettings
     let session: RhythmSession
     let result: TempoResult?
+    var instruction = "One note per beat."
     let startOrStop: () -> Void
 
     var body: some View {
@@ -86,7 +87,7 @@ struct TempoStatus: View {
             } else if let problem = session.metronome.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             } else {
-                Text("One note per beat. Play any key, or press Space, to start the count-in")
+                Text("\(instruction) Play any key, or press Space, to start the count-in")
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
@@ -95,6 +96,16 @@ struct TempoStatus: View {
 }
 
 extension TempoResult.Mark {
+    /// Under the note, where the staff has room for it.
+    var symbol: String? {
+        switch self {
+        case .right: nil
+        case .early: "arrow.left"
+        case .late: "arrow.right"
+        case .wrongKey, .missed: "xmark"
+        }
+    }
+
     /// Off the beat stands apart from a wrong key.
     var color: Color {
         switch self {
@@ -116,7 +127,7 @@ struct TempoSettingsSection: View {
         } header: {
             Text("Tempo")
         } footer: {
-            Text("A bar is counted in, then you play one note per beat. The music doesn’t wait: a note is right when both the key and the timing are. How close it has to be is set under Rhythm.")
+            Text("A bar is counted in, then you play: one note per beat, or the written rhythm. The music doesn’t wait: a note is right when both the key and the timing are. How close it has to be is set under Rhythm.")
         }
     }
 }

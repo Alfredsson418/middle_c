@@ -144,7 +144,7 @@ private struct StaffRenderer {
             system.move(to: CGPoint(x: left, y: top))
             system.addLine(to: CGPoint(x: left, y: bottom))
             context.stroke(system, with: ink, lineWidth: max(1, 0.16 * s))
-            context.fill(bracePath(in: CGRect(x: left - 1.45 * s, y: top, width: 1.05 * s, height: bottom - top)), with: ink)
+            context.fill(NotationDrawing.bracePath(in: CGRect(x: left - 1.45 * s, y: top, width: 1.05 * s, height: bottom - top)), with: ink)
         }
 
         for ((event, layout), x) in zip(zip(events, layouts), xs) {
@@ -187,11 +187,107 @@ private struct StaffRenderer {
                           height: bottom - top)
         context.fill(Path(roundedRect: rect, cornerRadius: 0.5 * s), with: .color(.accentColor.opacity(0.15)))
     }
+}
+
+/// Note and clef drawing shared by every staff (practice, lessons). Sizes are in staff spaces.
+enum NotationDrawing {
+    static let headHalfWidth: CGFloat = 0.7
+    /// Distance from a head's centre to the stem.
+    static let stemOffset: CGFloat = 0.6
+
+    /// An upright notehead around the origin; drawn tilted by `headTilt`.
+    static func headRect(_ s: CGFloat) -> CGRect { CGRect(x: -0.64 * s, y: -0.45 * s, width: 1.28 * s, height: 0.9 * s) }
+    static let headTilt: Angle = .degrees(-20)
+
+    /// A quarter note (filled head, stem) with its ledger lines and accidental, centred at `x`.
+    static func drawNote(position: Int, accidental: Accidental, geometry g: StaffGeometry, x: CGFloat,
+                         color: Color, in context: inout GraphicsContext) {
+        drawChord(ChordLayout(notes: [(position, accidental)]), geometry: g, x: x, color: color,
+                  noteColor: { _ in color }, in: &context)
+    }
+
+    /// A chord on one stem. `x` is the centre of the heads on the normal side of the stem; heads a second
+    /// away sit on the other side. `noteColor` gives each head's colour (with its accidental) by its index in
+    /// the notes the layout was made from; stem and ledger lines use `color`. Under a beam, `stemTip` is where the stem
+    /// meets it (and there are no flags).
+    static func drawChord(_ layout: ChordLayout, geometry g: StaffGeometry, x: CGFloat, color: Color,
+                          noteColor: (Int) -> Color, symbol: RhythmSymbol = RhythmSymbol(.quarter), stemTip: CGFloat? = nil,
+                          in context: inout GraphicsContext) {
+        guard let stemStart = layout.stemStart, let stemEnd = layout.stemEnd else { return }
+        let s = g.spacing
+        let ink = GraphicsContext.Shading.color(color)
+        let flipOffset = 2 * stemOffset * s * (layout.stem == .up ? 1 : -1)
+        func headX(_ head: ChordLayout.Head) -> CGFloat { head.side == .normal ? x : x + flipOffset }
+
+        // Ledger lines span every head that reaches them: they belong to the notes, not the staff.
+        var ledgers = Path()
+        for line in layout.ledgerLines {
+            let reaching = layout.heads.filter { line < Clef.bottomLinePosition ? $0.position <= line + 1 : $0.position >= line - 1 }
+            guard let minX = reaching.map(headX).min(), let maxX = reaching.map(headX).max() else { continue }
+            let ly = g.y(forPosition: line)
+            ledgers.move(to: CGPoint(x: minX - (headHalfWidth + ledgerOverhang) * s, y: ly))
+            ledgers.addLine(to: CGPoint(x: maxX + (headHalfWidth + ledgerOverhang) * s, y: ly))
+        }
+        context.stroke(ledgers, with: ink, lineWidth: max(1, 0.14 * s))
+
+        // Noteheads: tilted ellipses, hollow from half notes up. A dot on a line moves to the space above.
+        for head in layout.heads {
+            var headContext = context
+            headContext.translateBy(x: headX(head), y: g.y(forPosition: head.position))
+            if symbol.value != .whole { headContext.rotate(by: headTilt) }
+            let shape = switch symbol.value {
+            case .whole: RhythmGlyph.wholeHead(s: s)
+            case .half: RhythmGlyph.halfHead(s: s)
+            default: Path(ellipseIn: headRect(s))
+            }
+            headContext.fill(shape, with: .color(noteColor(head.sourceIndex)), style: FillStyle(eoFill: true))
+            if symbol.isDotted {
+                let y = g.y(forPosition: head.position.isMultiple(of: 2) ? head.position + 1 : head.position)
+                let right = (layout.heads.map(headX).max() ?? x) + 1.05 * s
+                context.fill(Path(ellipseIn: CGRect(x: right, y: y - 0.21 * s, width: 0.42 * s, height: 0.42 * s)),
+                             with: .color(noteColor(head.sourceIndex)))
+            }
+        }
+
+        // Stem: right side going up, left side going down, reaching at least 3.5 spaces past the last head and
+        // always the middle line when the chord is far outside the staff.
+        if symbol.value != .whole {
+            let up = layout.stem == .up
+            let sx = x + (up ? stemOffset : -stemOffset) * s
+            let tip = stemTip ?? Self.stemTip(up: up, end: stemEnd.position, geometry: g)
+            let width = max(1, 0.11 * s)
+            context.stroke(Path { stem in
+                stem.move(to: CGPoint(x: sx, y: g.y(forPosition: stemStart.position) + (up ? -0.1 : 0.1) * s))
+                stem.addLine(to: CGPoint(x: sx, y: tip))
+            }, with: ink, lineWidth: width)
+            if stemTip == nil {
+                for flag in 0..<symbol.value.flagCount {
+                    let shape = RhythmGlyph.flag(s: s).applying(CGAffineTransform(scaleX: 1, y: up ? 1 : -1))
+                    context.fill(shape.offsetBy(dx: sx - width / 2, dy: tip + CGFloat(flag) * (up ? 0.85 : -0.85) * s), with: ink)
+                }
+            }
+        }
+
+        drawAccidentals(layout, geometry: g, x: x, flipOffset: flipOffset, noteColor: noteColor, in: &context)
+    }
+
+    /// Where a stem ends when it isn't under a beam.
+    static func stemTip(up: Bool, end: Int, geometry g: StaffGeometry) -> CGFloat {
+        let y = g.y(forPosition: end), middle = g.y(forPosition: 4)
+        return up ? min(y - 3.5 * g.spacing, middle) : max(y + 3.5 * g.spacing, middle)
+    }
+
+    private static let sharpHeight: CGFloat = 2.8
+    private static let flatHeight: CGFloat = 2.5
+    private static let naturalHeight: CGFloat = 2.8
+    private static let accidentalGap: CGFloat = 0.3
+    private static let accidentalColumnGap: CGFloat = 0.15
+    private static let ledgerOverhang: CGFloat = 0.4
 
     // MARK: Brace
 
     /// A curly brace drawn as a filled shape between two curves: thin at the tips, thick in the arms.
-    private func bracePath(in rect: CGRect) -> Path {
+    static func bracePath(in rect: CGRect) -> Path {
         let (x, y, w, h) = (rect.minX, rect.minY, rect.width, rect.height)
         let mid = y + h / 2
         var path = Path()
@@ -214,83 +310,6 @@ private struct StaffRenderer {
         path.closeSubpath()
         return path
     }
-}
-
-/// Note and clef drawing shared by every staff (practice, lessons). Sizes are in staff spaces.
-enum NotationDrawing {
-    static let headHalfWidth: CGFloat = 0.7
-    /// Distance from a head's centre to the stem.
-    static let stemOffset: CGFloat = 0.6
-
-    /// An upright notehead around the origin; drawn tilted by `headTilt`.
-    static func headRect(_ s: CGFloat) -> CGRect { CGRect(x: -0.64 * s, y: -0.45 * s, width: 1.28 * s, height: 0.9 * s) }
-    static let headTilt: Angle = .degrees(-20)
-
-    /// A quarter note (filled head, stem) with its ledger lines and accidental, centred at `x`.
-    static func drawNote(position: Int, accidental: Accidental, geometry g: StaffGeometry, x: CGFloat,
-                         color: Color, in context: inout GraphicsContext) {
-        drawChord(ChordLayout(notes: [(position, accidental)]), geometry: g, x: x, color: color,
-                  noteColor: { _ in color }, in: &context)
-    }
-
-    /// A chord on one stem. `x` is the centre of the heads on the normal side of the stem; heads a second
-    /// away sit on the other side. `noteColor` gives each head's colour (with its accidental) by its index in
-    /// the notes the layout was made from; stem and ledger lines use `color`.
-    static func drawChord(_ layout: ChordLayout, geometry g: StaffGeometry, x: CGFloat, color: Color,
-                          noteColor: (Int) -> Color, in context: inout GraphicsContext) {
-        guard let stemStart = layout.stemStart, let stemEnd = layout.stemEnd else { return }
-        let s = g.spacing
-        let ink = GraphicsContext.Shading.color(color)
-        let flipOffset = 2 * stemOffset * s * (layout.stem == .up ? 1 : -1)
-        func headX(_ head: ChordLayout.Head) -> CGFloat { head.side == .normal ? x : x + flipOffset }
-
-        // Ledger lines span every head that reaches them: they belong to the notes, not the staff.
-        var ledgers = Path()
-        for line in layout.ledgerLines {
-            let reaching = layout.heads.filter { line < Clef.bottomLinePosition ? $0.position <= line + 1 : $0.position >= line - 1 }
-            guard let minX = reaching.map(headX).min(), let maxX = reaching.map(headX).max() else { continue }
-            let ly = g.y(forPosition: line)
-            ledgers.move(to: CGPoint(x: minX - (headHalfWidth + ledgerOverhang) * s, y: ly))
-            ledgers.addLine(to: CGPoint(x: maxX + (headHalfWidth + ledgerOverhang) * s, y: ly))
-        }
-        context.stroke(ledgers, with: ink, lineWidth: max(1, 0.14 * s))
-
-        // Filled noteheads: tilted ellipses.
-        for head in layout.heads {
-            var headContext = context
-            headContext.translateBy(x: headX(head), y: g.y(forPosition: head.position))
-            headContext.rotate(by: headTilt)
-            headContext.fill(Path(ellipseIn: headRect(s)),
-                             with: .color(noteColor(head.sourceIndex)))
-        }
-
-        // Stem: right side going up, left side going down, reaching at least 3.5 spaces past the last head and
-        // always the middle line when the chord is far outside the staff.
-        let startY = g.y(forPosition: stemStart.position)
-        let endY = g.y(forPosition: stemEnd.position)
-        let middleY = g.y(forPosition: 4)
-        var stem = Path()
-        switch layout.stem {
-        case .up:
-            let sx = x + stemOffset * s
-            stem.move(to: CGPoint(x: sx, y: startY - 0.1 * s))
-            stem.addLine(to: CGPoint(x: sx, y: min(endY - 3.5 * s, middleY)))
-        case .down:
-            let sx = x - stemOffset * s
-            stem.move(to: CGPoint(x: sx, y: startY + 0.1 * s))
-            stem.addLine(to: CGPoint(x: sx, y: max(endY + 3.5 * s, middleY)))
-        }
-        context.stroke(stem, with: ink, lineWidth: max(1, 0.11 * s))
-
-        drawAccidentals(layout, geometry: g, x: x, flipOffset: flipOffset, noteColor: noteColor, in: &context)
-    }
-
-    private static let sharpHeight: CGFloat = 2.8
-    private static let flatHeight: CGFloat = 2.5
-    private static let naturalHeight: CGFloat = 2.8
-    private static let accidentalGap: CGFloat = 0.3
-    private static let accidentalColumnGap: CGFloat = 0.15
-    private static let ledgerOverhang: CGFloat = 0.4
 
     /// How far a chord's ink reaches left and right of its `x`, in staff spaces.
     struct Extent {

@@ -43,7 +43,8 @@ public struct ChordLayout: Sendable, Equatable {
     }
 
     /// Notes with the signs to write in front of them (from `KeySignature.sign(for:)` when there's a key).
-    public init(signs notes: [(position: Int, sign: AccidentalSign?)]) {
+    /// `stem` forces a direction, for notes under one beam.
+    public init(signs notes: [(position: Int, sign: AccidentalSign?)], stem forced: StemDirection? = nil) {
         var seen = Set<Int>()
         var heads: [Head] = []
         for (index, note) in notes.enumerated() where seen.insert(note.position).inserted {
@@ -54,7 +55,9 @@ public struct ChordLayout: Sendable, Equatable {
 
         let middle = (Clef.bottomLinePosition + Clef.topLinePosition) / 2
         let stem: StemDirection
-        if let low = heads.first?.position, let high = heads.last?.position {
+        if let forced {
+            stem = forced
+        } else if let low = heads.first?.position, let high = heads.last?.position {
             stem = middle - low > high - middle ? .up : .down
         } else {
             stem = .up

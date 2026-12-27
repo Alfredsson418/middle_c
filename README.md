@@ -95,7 +95,7 @@ MIDI output to Logic or a digital piano.
 - **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for
   60 seconds.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
-- **Sight-Reading Phrases**: play short melodies in a key, at your own pace or one note per beat with a click. They're made up
+- **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. They're made up
   as you go, around the notes you find hardest.
 - **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late.
 
