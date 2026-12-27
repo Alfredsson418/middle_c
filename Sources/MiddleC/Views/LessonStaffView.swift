@@ -14,13 +14,13 @@ struct LessonStaffView: View {
 
     var body: some View {
         Canvas { context, size in
-            let layout = LessonStaffLayout(size: size, hasClef: illustration.clef != nil)
+            let layout = LessonStaffLayout(size: size, hasClef: illustration.clef != nil, key: illustration.key)
             draw(layout, in: &context)
         }
         .overlay {
             if onClick != nil {
                 GeometryReader { proxy in
-                    let layout = LessonStaffLayout(size: proxy.size, hasClef: illustration.clef != nil)
+                    let layout = LessonStaffLayout(size: proxy.size, hasClef: illustration.clef != nil, key: illustration.key)
                     Color.clear
                         .contentShape(.rect)
                         .onContinuousHover { phase in
@@ -45,6 +45,7 @@ struct LessonStaffView: View {
 
     private var accessibilityText: String {
         var parts = [illustration.clef.map { "\($0.title) staff" } ?? "Staff"]
+        if let key = illustration.key { parts[0] += ", key signature \(key.name.lowercased())" }
         if !illustration.notes.isEmpty {
             parts.append(illustration.notes.map { StaffPositionName.name(of: $0.position) }.joined(separator: ", "))
         }
@@ -88,6 +89,10 @@ struct LessonStaffView: View {
 
         if let clef = illustration.clef {
             context.fill(NotationDrawing.clefPath(clef, geometry: g, x: layout.left + 0.5 * s), with: ink)
+            if let key = illustration.key {
+                NotationDrawing.drawKeySignature(key, clef: clef, geometry: g,
+                                                 x: layout.left + NotationDrawing.keySignatureStart * s, in: &context)
+            }
         }
 
         for (position, label) in illustration.positionLabels {
@@ -98,7 +103,7 @@ struct LessonStaffView: View {
         let columns = illustration.columns
         let xs = layout.noteXs(count: columns.count)
         for (column, x) in zip(columns, xs) {
-            let chord = ChordLayout(notes: column.map { ($0.position, $0.accidental) })
+            let chord = ChordLayout(signs: column.map { ($0.position, illustration.sign(for: $0)) })
             NotationDrawing.drawChord(chord, geometry: g, x: x, color: .primary, noteColor: { _ in .primary },
                                       in: &context)
             let labels = column.compactMap(\.label)
@@ -118,13 +123,14 @@ private struct LessonStaffLayout {
     let right: CGFloat
     let notesLeft: CGFloat
 
-    init(size: CGSize, hasClef: Bool) {
+    init(size: CGSize, hasClef: Bool, key: KeySignature? = nil) {
         // Height budget in spaces: the staff (4), two ledger lines and stems either side, note labels below.
         let s = max(2, min(size.height / 15, size.width / 22))
         let width = min(size.width - 4 * s, 20 * s)
         left = (size.width - width) / 2 + s
         right = left + width - s
-        notesLeft = left + (hasClef ? 4 : 1.5) * s
+        let clefRoom: CGFloat = hasClef ? (key.map { NotationDrawing.leadIn(key: $0) } ?? 4) : 1.5
+        notesLeft = left + clefRoom * s
         geometry = StaffGeometry(spacing: s, bottomLineY: size.height / 2 + 2.5 * s)
     }
 

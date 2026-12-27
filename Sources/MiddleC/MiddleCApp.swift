@@ -33,6 +33,7 @@ struct MiddleCApp: App {
     @State private var intervals: IntervalController
     @State private var scales: ScaleController
     @State private var chords: ChordController
+    @State private var keySignatures: KeySignatureController
     @State private var lessons = LessonStore()
     @State private var lessonInput: LessonInput
     @State private var stats: StatsController
@@ -55,6 +56,7 @@ struct MiddleCApp: App {
         _intervals = State(initialValue: .intervals(settings: settings, stats: stats, sound: sound, input: input))
         _scales = State(initialValue: .scales(settings: settings, stats: stats, sound: sound, input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
+        _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _lessonInput = State(initialValue: LessonInput(input: input))
         appDelegate.onTerminate = { sound.saveState() }
     }
@@ -70,6 +72,7 @@ struct MiddleCApp: App {
                 .environment(intervals)
                 .environment(scales)
                 .environment(chords)
+                .environment(keySignatures)
                 .environment(lessons)
                 .environment(lessonInput)
                 .environment(stats)

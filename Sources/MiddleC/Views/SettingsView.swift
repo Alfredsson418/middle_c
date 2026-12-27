@@ -24,6 +24,9 @@ struct SettingsView: View {
             Tab("Chords", systemImage: "pianokeys.inverse") {
                 ChordSettingsForm()
             }
+            Tab("Keys", systemImage: "music.note.list") {
+                KeySignatureSettingsForm()
+            }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
             }

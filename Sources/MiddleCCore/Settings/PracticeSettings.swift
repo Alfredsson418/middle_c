@@ -49,6 +49,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var scales = ScaleSettings()
     /// Chord Identification's own settings.
     public var chords = ChordSettings()
+    /// Key Signatures' own settings.
+    public var keySignatures = KeySignatureSettings()
 
     // Sound
     public var soundOutput: SoundOutputKind = .builtInPiano
@@ -121,6 +123,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
+        case keySignatures
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
     }
 
@@ -144,6 +147,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales
         chords = (try? c.decodeIfPresent(ChordSettings.self, forKey: .chords)) ?? d.chords
+        keySignatures = (try? c.decodeIfPresent(KeySignatureSettings.self, forKey: .keySignatures)) ?? d.keySignatures
         soundOutput = try c.decodeIfPresent(SoundOutputKind.self, forKey: .soundOutput) ?? d.soundOutput
         audioUnit = try c.decodeIfPresent(AudioUnitID.self, forKey: .audioUnit)
         midiOutputTarget = try c.decodeIfPresent(MIDIOutputTarget.self, forKey: .midiOutputTarget) ?? d.midiOutputTarget

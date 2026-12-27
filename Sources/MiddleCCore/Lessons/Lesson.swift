@@ -151,12 +151,25 @@ public struct StaffIllustration: Sendable, Equatable {
     public var highlighted: Set<Int>
     /// Labels at the left of the staff, beside a line or space (e.g. "1" … "5").
     public var positionLabels: [Int: String]
+    /// Drawn after the clef (needs one). Notes keep their real accidental (F♯ in G major is `.sharp`); only
+    /// the signs the key doesn't supply are drawn.
+    public var key: KeySignature?
 
-    public init(clef: Clef? = nil, notes: [Note] = [], highlighted: Set<Int> = [], positionLabels: [Int: String] = [:]) {
+    public init(clef: Clef? = nil, notes: [Note] = [], highlighted: Set<Int> = [], positionLabels: [Int: String] = [:],
+                key: KeySignature? = nil) {
         self.clef = clef
         self.notes = notes
         self.highlighted = highlighted
         self.positionLabels = positionLabels
+        self.key = key
+    }
+
+    /// The sign drawn before a note: from the key when there is one, otherwise the note's own accidental.
+    public func sign(for note: Note) -> AccidentalSign? {
+        guard let key, let clef else { return AccidentalSign(note.accidental) }
+        var pitch = clef.pitch(atStaffPosition: note.position)
+        pitch.accidental = note.accidental
+        return key.sign(for: pitch)
     }
 
     /// The notes grouped into what's drawn at each x: single notes, or chords of stacked notes.

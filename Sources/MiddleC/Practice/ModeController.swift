@@ -106,6 +106,7 @@ typealias PlayBackController = ModeController<PlayBackItem>
 typealias IntervalController = ModeController<IntervalItem>
 typealias ScaleController = ModeController<ScaleItem>
 typealias ChordController = ModeController<ChordItem>
+typealias KeySignatureController = ModeController<KeySignatureItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -191,6 +192,19 @@ extension ModeController where Item == ChordItem {
             answered: { attempt in
                 sound.playTargetIfNeeded(after: attempt, notes: attempt.item.pitches.map(\.midiNumber), gap: nil)
             }
+        ))
+    }
+}
+
+extension ModeController where Item == KeySignatureItem {
+    /// Each item decides whether the octave counts (naming: no; reading: yes), so `acceptAnyOctave` is unused.
+    static func keySignatures(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                              input: InputHub) -> KeySignatureController {
+        KeySignatureController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            candidates: { $0.keySignatures.candidates() },
+            acceptAnyOctave: { _ in false },
+            spokenName: { $0.spokenName($1) },
+            answered: { sound.playTargetIfNeeded(after: $0) }
         ))
     }
 }

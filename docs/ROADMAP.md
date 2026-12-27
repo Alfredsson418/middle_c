@@ -33,7 +33,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) as symbols or on the staff, inversions as slash chords | Done |
-| Lessons: player, progress; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 5 for Chord Identification; audience tags | Done |
+| Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 5 for Chord Identification, 3 for Key Signatures; audience tags | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -63,7 +64,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 2.2 | ✓ **Interval Reading**: two notes on the staff (stacked or one after the other), play both | Seeing a 3rd/5th/6th as a shape; the bridge from notes to chords | M |
 | 3.1 | ✓ **Scale Identification** (major, minor, pentatonic, blues, modes): the app names a scale ("E♭ major"), you play its notes | What each scale contains, and how it's spelled | M |
 | 3.2 | ✓ **Chord Identification** (triads; sevenths next): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
-| 4 | **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
+| 4 | ✓ **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
 
 1.1–1.4 needed no new groundwork: Keyboard Geography and Play It Back share `ModeController<Item>`, a
@@ -90,6 +91,15 @@ needing a double sharp or flat, like B+, are left out). Symbols are judged on pi
 slash chords also need the bass. Stats are keyed `chords:A-minor-symbol` / `-staff` (inversions share their
 chord's key); the heatmap is roots × qualities per presentation. Sevenths are more `ChordQuality` cases (the
 templates exist), plus 4-note voicings.
+
+**Key Signatures.** Two exercises, both answered with one key. *Name the Key*: a signature on its own and
+"Major key?" (or "Minor key?"); play the key note in any octave. *Read in the Key*: a signature and a note
+with no sign of its own; play it as the signature makes it, at the written pitch (F on the top line in G
+major is F♯5). Signatures up to 2 sharps or flats by default (C, G, D, F, B♭, as in Scale Identification),
+up to 7 in settings; reading skips C major, and can ask only the notes the key changes. Stats are keyed per
+signature, written as its major key: `keySignatures:name-major-Eb`, `name-minor-Eb` (C minor), `read-Eb`
+(every note read in the key shares it). Lessons: what a key signature is, naming the major key (last sharp,
+second-to-last flat), minor keys.
 
 **Sight-Reading Phrases** is the mode closest to real playing, and the one the earlier steps lead to. First
 version: one clef, quarter notes only, no rhythm judged, in C major plus the keys you've enabled in Key
@@ -124,6 +134,7 @@ our own.
 | Play It Back | High and low · Steps up from C |
 | Interval Reading | What is an interval? · Seconds and thirds · Fourths and fifths · Sixths, sevenths and octaves |
 | Chord Identification | Triads · Major and minor · Diminished and augmented · Chords in a key · Inversions |
+| Key Signatures | What a key signature is · Naming the major key · Minor keys |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 
 Each new mode adds its lessons when it's built.

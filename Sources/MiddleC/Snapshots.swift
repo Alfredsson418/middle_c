@@ -14,7 +14,8 @@ enum Snapshots {
                                            ("scales", AnyView(scaleSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet)),
-                                           ("keys", AnyView(keySignatureSheet))]
+                                           ("keys", AnyView(keySignatureSheet)),
+                                           ("key-mode", AnyView(keySignatureModeSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -90,6 +91,29 @@ enum Snapshots {
                 }
             }
             .frame(height: 260)
+        }
+    }
+
+    /// Key Signatures mode: its lesson staffs (signatures drawn by the lesson staff) and the heatmap with
+    /// random stats.
+    private static var keySignatureModeSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 21)
+        var book = StatsBook()
+        var settings = KeySignatureSettings()
+        settings.qualities = [.major, .minor]
+        for fifths in -4...4 {
+            let key = KeySignature(fifths: fifths)!
+            for stat in [KeySignatureItem.statsKey(key, .name, .major), KeySignatureItem.statsKey(key, .name, .minor),
+                         KeySignatureItem.statsKey(key, .read)] where Int.random(in: 0..<3, using: &rng) > 0 {
+                var stats = NoteStats()
+                stats.attempts = Int.random(in: 3...20, using: &rng)
+                stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+                book.entries[stat] = stats
+            }
+        }
+        return VStack(alignment: .leading, spacing: 20) {
+            lessonStaffs(KeySignatureLessons.all)
+            KeySignatureHeatmap(settings: settings, book: book)
         }
     }
 

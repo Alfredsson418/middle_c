@@ -31,6 +31,9 @@ struct PracticeMode: Identifiable {
         PracticeMode(id: "chords", title: "Chord Identification", practiceSymbol: "pianokeys.inverse",
                      lessons: ChordLessons.all,
                      practice: { AnyView(ChordPracticeView()) }, statistics: { AnyView(ChordStatisticsView()) }),
+        PracticeMode(id: "keySignatures", title: "Key Signatures", practiceSymbol: "music.note.list",
+                     lessons: KeySignatureLessons.all,
+                     practice: { AnyView(KeySignaturePracticeView()) }, statistics: { AnyView(KeySignatureStatisticsView()) }),
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
