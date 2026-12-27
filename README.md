@@ -1,6 +1,4 @@
-<img src="docs/images/icon.png" alt="Middle C's icon: the piano keys C, D and E, with C lit up in blue" width="128">
-
-# Middle C
+<h1><img src="docs/images/icon.png" alt="Middle C's icon: the piano keys C, D and E, with C lit up in blue" width="72" align="center"> Middle C</h1>
 
 A Mac app for practising piano: reading notes and rhythms, chords, scales and keys, and finding notes by ear. Play the
 answers on a MIDI keyboard, on the Mac's own keyboard, or by clicking the on-screen piano.
