@@ -108,7 +108,7 @@ MIDI output to Logic or a digital piano.
 ### Keyboard and ear
 
 - **Keyboard Geography**: a note is named; find its key.
-- **Play It Back**: hear a note, then find it.
+- **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Every day
 

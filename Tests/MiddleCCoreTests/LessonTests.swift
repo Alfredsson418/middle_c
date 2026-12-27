@@ -82,7 +82,11 @@ struct LessonTests {
     func melodyMatchesStaff(_ lesson: Lesson) throws {
         for step in lesson.steps {
             guard case .playInOrder(let keys) = step.task else { continue }
-            let staff = try #require(step.staff, "\(lesson.id): a melody needs a staff")
+            // By ear, there's nothing drawn: what's asked is what's heard.
+            guard let staff = step.staff else {
+                #expect(keys == step.sound, "\(lesson.id): \(step.text)")
+                continue
+            }
             let clef = try #require(staff.clef)
             let drawn = staff.notes.map { note in
                 var pitch = clef.pitch(atStaffPosition: note.position)

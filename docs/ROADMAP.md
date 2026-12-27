@@ -30,13 +30,13 @@ place in the order are under [Future work](#future-work).
 | Piano (free play, note/interval/chord naming) | Done |
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
-| Play It Back (hear a note after a reference C, play it; own stats) | Done |
+| Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Learning paths: First Steps (5 stages) and Producing (10 stages), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
@@ -223,7 +223,7 @@ In order. Steps 1.1 to 7 are done. A step is specified when it's about to be bui
 |---|---|---|---|
 | 7 | ✓ **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
 | 8 | **Learning paths** (below): First Steps, Producing and the daily session are done; Sheet Music and Improvising are left | Lessons and modes are all there, but nothing says where to begin | M |
-| 9 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
+| 9 | ✓ **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |

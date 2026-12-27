@@ -46,4 +46,73 @@ struct PlayBackTests {
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: data) == settings)
     }
+
+    private func settings(_ exercise: PlayBackExercise) -> PlayBackSettings {
+        var settings = PlayBackSettings()
+        settings.exercise = exercise
+        return settings
+    }
+
+    @Test("Intervals: both notes, the first one shown, from any white key; stats per distance and direction")
+    func intervals() throws {
+        var settings = settings(.interval)
+        settings.directions = [.up, .down]
+        #expect(settings.candidates().count == 7 * 4 * 2)
+        #expect(settings.statsKeys.count == 8 && settings.statsKeys.contains("playBack:interval-7-down"))
+        let fifth = PlayBackItem(midi: 67, octaveMatters: false, sound: .interval(semitones: 7, .down))
+        #expect(settings.allows(fifth) && fifth.notes == [67, 60] && fifth.givenNote == 67 && !fifth.usesReference)
+        #expect(fifth.expectation(acceptAnyOctave: true) == .sequence([67, 60], anyOctave: false))
+        #expect(fifth.name(.scientific) == "perfect 5th down")
+        // Nothing off the end of a piano.
+        settings.lowestOctave = 1
+        settings.highestOctave = 7
+        settings.intervals = [12]
+        #expect(settings.candidates().allSatisfy { $0.notes.allSatisfy((21...108).contains) })
+    }
+
+    @Test("Chords: any voicing counts; stats per kind of chord")
+    func chords() {
+        let settings = settings(.chord)
+        #expect(settings.statsKeys == ["playBack:chord-major", "playBack:chord-minor"])
+        let chord = PlayBackItem(midi: 65, octaveMatters: false, sound: .chord(.minor))
+        #expect(settings.allows(chord) && chord.notes == [65, 68, 72] && chord.name(.scientific) == "F minor")
+        var judge = AnswerJudge(chord.expectation(acceptAnyOctave: false))
+        _ = judge.handle(noteOn: 53)
+        _ = judge.handle(noteOn: 60)
+        #expect(judge.handle(noteOn: 56) == .finished(correct: true))
+    }
+
+    @Test("Melodies stay on the white keys within an octave, always move, and vary", arguments: 3...6)
+    func melodies(length: Int) throws {
+        var settings = settings(.melody)
+        settings.melodyLength = length
+        var rng = SeededRandomNumberGenerator(seed: 7)
+        var previous: PlayBackItem?
+        var seen: Set<PlayBackItem> = []
+        for _ in 0..<200 {
+            let item = try #require(settings.next(stats: StatsBook(), excluding: previous, using: &rng))
+            #expect(item != previous && settings.allows(item) && settings.statsKeys == [item.statsKey])
+            #expect(item.notes.count == length && item.timedNoteCount == length)
+            #expect(item.notes.allSatisfy { (60...72).contains($0) && SpelledPitch(midi: $0).accidental == .natural })
+            #expect(zip(item.notes, item.notes.dropFirst()).allSatisfy { $0 != $1 && abs($0 - $1) <= 6 })
+            #expect([0, 4, 7].contains(item.notes[0] % 12))
+            seen.insert(item)
+            previous = item
+        }
+        #expect(seen.count > 15)
+        settings.melodyLength = length == 3 ? 4 : 3
+        #expect(!settings.allows(previous!))
+    }
+
+    @Test("The exercises' settings survive saving; empty or odd ones fall back")
+    func exerciseSettings() throws {
+        var settings = settings(.chord)
+        settings.intervals = [1, 12]
+        settings.directions = [.down]
+        settings.chordQualities = [.diminished7]
+        settings.melodyLength = 5
+        #expect(try JSONDecoder().decode(PlayBackSettings.self, from: JSONEncoder().encode(settings)) == settings)
+        let odd = #"{"exercise":"drums","intervals":[0,40],"directions":[],"chordQualities":["x"],"melodyLength":3}"#
+        #expect(try JSONDecoder().decode(PlayBackSettings.self, from: Data(odd.utf8)) == PlayBackSettings())
+    }
 }
