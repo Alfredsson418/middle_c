@@ -111,6 +111,7 @@ struct SidebarSection: Identifiable {
 struct ContentView: View {
     /// Remembered per window across launches.
     @SceneStorage("sidebarSelection") private var selection: SidebarItem = .defaultItem
+    @Environment(SoundController.self) private var sound
 
     var body: some View {
         NavigationSplitView {
@@ -126,6 +127,9 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             detail
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if sound.showsMIDIEchoHint { MIDIEchoHint() }
+                }
         }
         .onAppear {
             if let page = LaunchOptions.openPage.flatMap(SidebarItem.init(rawValue:)) { selection = page }

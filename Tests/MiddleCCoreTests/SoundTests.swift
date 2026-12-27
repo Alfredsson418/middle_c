@@ -33,6 +33,28 @@ struct PlaybackPolicyTests {
         #expect(!PlaybackPolicy.shouldPlayTarget(after: attempt(correct: false), settings: settings))
     }
 
+    @Test("MIDI echo hint: only for a silent MIDI note-on, and only until it's been seen")
+    func midiEchoHint() {
+        let midi = event(.on, 60, .midi(endpoint: 1))
+        var settings = PracticeSettings()
+        #expect(PlaybackPolicy.shouldHintMIDIEcho(midi, settings: settings))
+        #expect(!PlaybackPolicy.shouldHintMIDIEcho(event(.off, 60, .midi(endpoint: 1)), settings: settings))
+        #expect(!PlaybackPolicy.shouldHintMIDIEcho(event(.on, 60, .musicalTyping), settings: settings))
+        settings.midiEchoHintSeen = true
+        #expect(!PlaybackPolicy.shouldHintMIDIEcho(midi, settings: settings))
+        settings.midiEchoHintSeen = false
+        settings.echoMIDIInput = true
+        #expect(!PlaybackPolicy.shouldHintMIDIEcho(midi, settings: settings))
+    }
+
+    @Test("MIDI echo hint: only when the app makes the sound itself", arguments: SoundOutputKind.allCases)
+    func midiEchoHintOutput(output: SoundOutputKind) {
+        var settings = PracticeSettings()
+        settings.soundOutput = output
+        let expected = output == .builtInPiano || output == .audioUnit
+        #expect(PlaybackPolicy.shouldHintMIDIEcho(event(.on, 60, .midi(endpoint: 1)), settings: settings) == expected)
+    }
+
     @Test("Correct note: always / after mistakes (default) / never")
     func target() {
         var settings = PracticeSettings()
@@ -126,6 +148,7 @@ struct SoundSettingsTests {
         var settings = PracticeSettings()
         settings.midiOutputTarget = .destination(uniqueID: -12345, name: "Logic Pro Virtual In")
         settings.soundOutput = .midiOutput
+        settings.midiEchoHintSeen = true
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: data) == settings)
 
@@ -133,5 +156,6 @@ struct SoundSettingsTests {
         let clamped = try JSONDecoder().decode(PracticeSettings.self, from: Data(json.utf8))
         #expect(clamped.midiChannel == 16)
         #expect(clamped.volume == 1)
+        #expect(!clamped.midiEchoHintSeen)
     }
 }

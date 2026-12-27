@@ -75,6 +75,21 @@ public enum PlaybackPolicy {
         return event.source.isMIDI ? settings.echoMIDIInput : settings.echoComputerInput
     }
 
+    /// Offer to turn on MIDI echo? Once, when a MIDI keyboard is played silently. Not for MIDI output: that
+    /// usually goes to the piano itself or to Logic, which already hears the keyboard, so notes would double.
+    public static func shouldHintMIDIEcho(_ event: NoteEvent, settings: PracticeSettings) -> Bool {
+        event.kind == .on && event.source.isMIDI && !settings.midiEchoHintSeen && canOfferMIDIEcho(settings)
+    }
+
+    /// Whether the offer still makes sense: it goes away if echo is turned on or the output changes meanwhile.
+    public static func canOfferMIDIEcho(_ settings: PracticeSettings) -> Bool {
+        guard !settings.echoMIDIInput else { return false }
+        switch settings.soundOutput {
+        case .builtInPiano, .audioUnit: return true
+        case .off, .midiOutput: return false
+        }
+    }
+
     public static func shouldPlayTarget<Item>(after attempt: Quiz<Item>.Attempt, settings: PracticeSettings) -> Bool {
         guard settings.soundOutput != .off else { return false }
         switch settings.targetPlayback {

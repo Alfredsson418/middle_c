@@ -8,6 +8,7 @@ import Observation
 final class SoundController {
     private(set) var isLoading = false
     private(set) var loadProblem: String?
+    private var midiEchoHintPending = false
 
     @ObservationIgnored let audio = AudioEngineSink()
     @ObservationIgnored let midiOut = MIDIOutputSink()
@@ -26,6 +27,14 @@ final class SoundController {
     }
 
     var problem: String? { loadProblem ?? midiOut.problem }
+
+    /// The one-time offer to play the MIDI keyboard's notes through the app.
+    var showsMIDIEchoHint: Bool { midiEchoHintPending && PlaybackPolicy.canOfferMIDIEcho(settings.value) }
+
+    func answerMIDIEchoHint(turnOn: Bool) {
+        midiEchoHintPending = false
+        if turnOn { settings.value.echoMIDIInput = true }
+    }
 
     private var sink: (any NoteSink)? {
         switch settings.value.soundOutput {
@@ -115,9 +124,20 @@ final class SoundController {
         }
     }
 
+    private func updateMIDIEchoHint(for event: NoteEvent) {
+        if PlaybackPolicy.shouldHintMIDIEcho(event, settings: settings.value) {
+            settings.value.midiEchoHintSeen = true
+            midiEchoHintPending = true
+        } else if event.source.isMIDI, settings.value.echoMIDIInput, !settings.value.midiEchoHintSeen {
+            // Already found the setting: don't hint if it's turned off again later.
+            settings.value.midiEchoHintSeen = true
+        }
+    }
+
     private func echo(_ event: NoteEvent) {
         switch event.kind {
         case .on:
+            updateMIDIEchoHint(for: event)
             guard PlaybackPolicy.shouldEcho(event, settings: settings.value), let sink else { return }
             sink.noteOn(event.midiNote, velocity: event.velocity)
             echoed[event.midiNote] = sink

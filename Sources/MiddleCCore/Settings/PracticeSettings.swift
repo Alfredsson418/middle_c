@@ -63,6 +63,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var echoComputerInput = true
     /// Off by default: a digital piano already sounds.
     public var echoMIDIInput = false
+    /// The one-time hint about `echoMIDIInput` was shown, or isn't needed because echo has been used.
+    public var midiEchoHintSeen = false
     /// 0…1, for the built-in piano and Audio Unit instruments.
     public var volume = 0.8
 
@@ -125,6 +127,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
         case keySignatures
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
+        case midiEchoHintSeen
     }
 
     public init(from decoder: any Decoder) throws {
@@ -155,6 +158,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         targetPlayback = try c.decodeIfPresent(TargetPlayback.self, forKey: .targetPlayback) ?? d.targetPlayback
         echoComputerInput = try c.decodeIfPresent(Bool.self, forKey: .echoComputerInput) ?? d.echoComputerInput
         echoMIDIInput = try c.decodeIfPresent(Bool.self, forKey: .echoMIDIInput) ?? d.echoMIDIInput
+        midiEchoHintSeen = try c.decodeIfPresent(Bool.self, forKey: .midiEchoHintSeen) ?? d.midiEchoHintSeen
         volume = (try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume).clamped(to: 0...1)
     }
 }
