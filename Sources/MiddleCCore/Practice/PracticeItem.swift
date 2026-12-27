@@ -9,10 +9,14 @@ public protocol QuizItem: Hashable, Sendable {
     /// How many notes the response time is spread over in the stats, so a phrase's time is comparable with a
     /// single note's (and isn't always over `NoteStats.maxResponseTime`). Defaults to 1.
     var timedNoteCount: Int { get }
+    /// The time kept in the stats for a right answer. Defaults to the response time per note.
+    func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration?
 }
 
 extension QuizItem {
     public var timedNoteCount: Int { 1 }
+
+    public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? { responseTime / timedNoteCount }
 
     public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
         .note(pitch.midiNumber, anyOctave: acceptAnyOctave)

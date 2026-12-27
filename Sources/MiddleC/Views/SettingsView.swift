@@ -31,6 +31,9 @@ struct SettingsView: View {
                 Tab("Chords", systemImage: "pianokeys.inverse", value: "chords") {
                     ChordSettingsForm()
                 }
+                Tab("Technique", systemImage: "waveform.path", value: ScaleRunItem.mode) {
+                    ScaleRunSettingsForm()
+                }
                 Tab("Keys", systemImage: "music.note.list", value: "keySignatures") {
                     KeySignatureSettingsForm()
                 }
@@ -51,7 +54,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 800)
+        .frame(width: 860)
         .frame(minHeight: 420)
     }
 }

@@ -14,6 +14,8 @@ public struct Quiz<Item: QuizItem>: Sendable {
         public let played: UInt8
         /// Every key played, in order.
         public let playedNotes: [UInt8]
+        /// When each of them went down; empty when judged with the beat.
+        public let onsets: [ContinuousClock.Instant]
         public let isCorrect: Bool
         /// Wrong notes within a sequence or set answer.
         public let mistakes: Int
@@ -23,11 +25,12 @@ public struct Quiz<Item: QuizItem>: Sendable {
         /// How each note went, when it was played with the beat.
         public let tempo: TempoResult?
 
-        public init(item: Item, played: UInt8, playedNotes: [UInt8]? = nil, isCorrect: Bool, mistakes: Int = 0,
+        public init(item: Item, played: UInt8, playedNotes: [UInt8]? = nil, onsets: [ContinuousClock.Instant] = [], isCorrect: Bool, mistakes: Int = 0,
                     responseTime: Duration, answeredAt: ContinuousClock.Instant, tempo: TempoResult? = nil) {
             self.item = item
             self.played = played
             self.playedNotes = playedNotes ?? [played]
+            self.onsets = onsets
             self.isCorrect = isCorrect
             self.mistakes = mistakes
             self.responseTime = responseTime
@@ -46,6 +49,8 @@ public struct Quiz<Item: QuizItem>: Sendable {
     public private(set) var attempts: [Attempt] = []
     /// The answer in progress, from the first note of it; nil before then.
     public private(set) var judge: AnswerJudge?
+    /// When the notes of the answer in progress went down.
+    private var onsets: [ContinuousClock.Instant] = []
     /// The latest step of a sequence or set answer, for per-note feedback.
     public private(set) var lastStep: (note: Int, correct: Bool)?
 
@@ -72,7 +77,9 @@ public struct Quiz<Item: QuizItem>: Sendable {
         let note = Int(event.midiNote)
         let outcome: AnswerJudge.Outcome
         if event.isNoteOn {
+            if judge == nil { onsets = [] }
             var judge = judge ?? AnswerJudge(item.expectation(acceptAnyOctave: acceptAnyOctave))
+            onsets.append(event.timestamp)
             outcome = judge.handle(noteOn: note)
             self.judge = judge
         } else {
@@ -90,7 +97,7 @@ public struct Quiz<Item: QuizItem>: Sendable {
         case .finished(let correct):
             let judge = self.judge!
             let notes = judge.played.compactMap(UInt8.init(exactly:))
-            let attempt = Attempt(item: item, played: notes.first ?? event.midiNote, playedNotes: notes,
+            let attempt = Attempt(item: item, played: notes.first ?? event.midiNote, playedNotes: notes, onsets: onsets,
                                   isCorrect: correct, mistakes: judge.mistakes,
                                   responseTime: shownAt.duration(to: event.timestamp), answeredAt: event.timestamp)
             attempts.append(attempt)

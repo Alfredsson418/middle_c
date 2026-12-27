@@ -12,13 +12,14 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)),
@@ -429,7 +430,7 @@ enum Snapshots {
 
     /// Keyboard illustrations from the Keyboard Geography and Play It Back lessons.
     private static var lessonKeysSheet: some View {
-        let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all + ScaleLessons.all).flatMap { lesson in
+        let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all + ScaleLessons.all + ScalePracticeLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.keyboard.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 10) {
@@ -624,6 +625,42 @@ enum Snapshots {
                 }
             }
             ScaleHeatmap(settings: settings, book: book)
+        }
+    }
+
+    /// Scale Practice: on the way up, on the way down after a wrong key, finished with a wait, improvising, statistics.
+    private static var scaleRunSheet: some View {
+        let one = ScaleRunItem(scale: Scale(tonic: PitchName("D")!, type: .major))
+        let two = ScaleRunItem(scale: Scale(tonic: PitchName("Eb")!, type: .harmonicMinor), octaves: 2)
+        let keys = one.pitches.map(\.midiNumber)
+        let start = ContinuousClock.now
+        func attempt(_ gaps: [Double], mistakes: Int = 0) -> ScaleRunController.Attempt {
+            let times = gaps.reduce(into: [0.0]) { $0.append($0.last! + $1) }
+            return .init(item: one, played: 62, playedNotes: keys.map { UInt8($0) }, onsets: times.map { start + .seconds($0) },
+                         isCorrect: mistakes == 0, mistakes: mistakes, responseTime: .seconds(4), answeredAt: start)
+        }
+        let waited = attempt([0.26, 0.25, 0.42, 0.24, 0.25, 0.27, 0.25, 0.24, 0.26, 0.25, 0.3, 0.25, 0.26, 0.24])
+        var play = ScaleImprovisation(scale: Scale(tonic: PitchName("A")!, type: .blues)), outside = play
+        for key in [57, 60, 62, 63, 64, 67, 69, 67, 64] { play.play(key) }
+        for key in [57, 61] { outside.play(key) }
+        var rng = SeededRandomNumberGenerator(seed: 4)
+        var book = StatsBook()
+        var settings = ScalePracticeSettings()
+        settings.types = [.major, .blues]
+        for scale in settings.scales + Scale.tonics(for: .major).prefix(9).map({ Scale(tonic: $0, type: .major) }) {
+            var stats = NoteStats()
+            for _ in 0..<12 { stats.record(isCorrect: Int.random(in: 0..<5, using: &rng) > 0, responseTime: .seconds(.random(in: 0.03...0.3, using: &rng)), at: .now) }
+            book.entries[ScaleRunItem.statsKey(scale)] = stats
+        }
+        return VStack(spacing: 16) {
+            ScaleRunStaff(item: one, played: Array(keys.prefix(3)), progress: 3, attempt: nil).frame(height: 150)
+            ScaleRunStaff(item: two, played: Array(two.pitches.map(\.midiNumber).prefix(18)) + [60], progress: 18, attempt: nil).frame(height: 170)
+            ScaleRunFeedback(item: one, attempt: waited).frame(height: 130)
+            ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
+            ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
+            ImproviseReadout(play: play)
+            ImproviseReadout(play: outside)
+            ScaleRunHeatmap(settings: settings, book: book)
         }
     }
 

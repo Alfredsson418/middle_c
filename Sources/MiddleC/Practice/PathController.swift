@@ -21,6 +21,7 @@ final class PathController {
     fileprivate let playBack: PlayBackController
     fileprivate let intervals: IntervalController
     fileprivate let scales: ScaleController
+    fileprivate let scaleRuns: ScaleRunController
     fileprivate let chords: ChordController
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
@@ -43,6 +44,7 @@ final class PathController {
         playBack = .playBack(settings: own, stats: stats, sound: sound, input: input)
         intervals = .intervals(settings: own, stats: stats, sound: sound, input: input)
         scales = .scales(settings: own, stats: stats, sound: sound, input: input)
+        scaleRuns = .scaleRuns(settings: own, stats: stats, input: input)
         chords = .chords(settings: own, stats: stats, sound: sound, input: input)
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
@@ -130,6 +132,7 @@ extension View {
             .environment(path.playBack)
             .environment(path.intervals)
             .environment(path.scales)
+            .environment(path.scaleRuns)
             .environment(path.chords)
             .environment(path.keySignatures)
             .environment(path.sightReading)

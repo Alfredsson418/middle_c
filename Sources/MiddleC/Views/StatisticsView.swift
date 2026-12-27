@@ -327,9 +327,12 @@ struct HeatmapCell: View {
         var parts = [name,
                      "\(stats.correct) of \(stats.attempts) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = stats.averageResponseTime {
-            parts.append(measure == .beatDistance
-                         ? "\(Int((time * 1000).rounded())) ms off the beat on average"
-                         : "average \(time.formatted(.number.precision(.fractionLength(1)))) s")
+            let average = switch measure {
+            case .beatDistance: "\(Int((time * 1000).rounded())) ms off the beat on average"
+            case .unevenness: "notes \(time.formatted(.percent.precision(.fractionLength(0)))) off a steady pace on average"
+            case .responseTime: "average \(time.formatted(.number.precision(.fractionLength(1)))) s"
+            }
+            parts.append(average)
         }
         if let seen = stats.lastSeen {
             parts.append("last practised \(seen.formatted(.relative(presentation: .named)))")

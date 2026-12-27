@@ -32,6 +32,8 @@ struct MiddleCApp: App {
     @State private var playBack: PlayBackController
     @State private var intervals: IntervalController
     @State private var scales: ScaleController
+    @State private var scaleRuns: ScaleRunController
+    @State private var improvisation: ImprovisationController
     @State private var chords: ChordController
     @State private var keySignatures: KeySignatureController
     @State private var sightReading: SightReadingController
@@ -44,6 +46,7 @@ struct MiddleCApp: App {
     @State private var path: PathController
     @State private var sound: SoundController
     @State private var metronome = Metronome()
+    @State private var drone = Drone()
 
     init() {
         let settings = SettingsStore()
@@ -61,6 +64,8 @@ struct MiddleCApp: App {
         _playBack = State(initialValue: .playBack(settings: settings, stats: stats, sound: sound, input: input))
         _intervals = State(initialValue: .intervals(settings: settings, stats: stats, sound: sound, input: input))
         _scales = State(initialValue: .scales(settings: settings, stats: stats, sound: sound, input: input))
+        _scaleRuns = State(initialValue: .scaleRuns(settings: settings, stats: stats, input: input))
+        _improvisation = State(initialValue: ImprovisationController(input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
@@ -89,6 +94,8 @@ struct MiddleCApp: App {
                 .environment(playBack)
                 .environment(intervals)
                 .environment(scales)
+                .environment(scaleRuns)
+                .environment(improvisation)
                 .environment(chords)
                 .environment(keySignatures)
                 .environment(sightReading)
@@ -100,6 +107,7 @@ struct MiddleCApp: App {
                 .environment(lessonInput)
                 .environment(stats)
                 .environment(sound)
+                .environment(drone)
                 .environment(metronome)
                 .task { input.start() }
                 // Paused from when the monitor comes to the front until this window does, or the monitor closes.

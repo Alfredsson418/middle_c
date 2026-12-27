@@ -9,6 +9,8 @@ public enum ExpectedAnswer: Sendable, Equatable {
     case sequence([Int], anyOctave: Bool)
     /// Groups of exact keys in order; the keys of a group in any order. A wrong key is flagged and the group stays.
     case groups([[Int]])
+    /// Like `sequence`, starting in any octave and staying in it.
+    case run([Int])
     /// Pitch classes (0…11) in any order, each once.
     case pitchClasses(Set<Int>)
 }
@@ -44,6 +46,8 @@ public struct AnswerJudge: Sendable, Equatable {
     public private(set) var progress = 0
     public private(set) var isFinished = false
     private var held: Set<Int> = []
+    /// How far from the written octave a run is played.
+    private var octaveOffset = 0
     private var found: Set<Int> = []
 
     public init(_ expectation: ExpectedAnswer) {
@@ -79,6 +83,13 @@ public struct AnswerJudge: Sendable, Equatable {
                 found = []
             }
             if progress == groups.count { return finish(correct: mistakes == 0) }
+            return .step(note: note, correct: correct)
+
+        case .run(let notes):
+            let correct = progress == 0 ? Self.matches(note, notes[0], anyOctave: true) : note == notes[progress] + octaveOffset
+            if progress == 0, correct { octaveOffset = note - notes[0] }
+            if correct { progress += 1 } else { mistakes += 1 }
+            if progress == notes.count { return finish(correct: mistakes == 0) }
             return .step(note: note, correct: correct)
 
         case .pitchClasses(let classes):

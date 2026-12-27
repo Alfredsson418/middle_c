@@ -13,9 +13,23 @@ public enum Mastery {
         case responseTime
         /// Seconds off the beat (Rhythm Reading). A rest has none, and counts as exact.
         case beatDistance
+        /// How far from a steady pace, as a share of the time between two notes (Scale Practice).
+        case unevenness
 
-        var best: Double { self == .responseTime ? fluentTime : 0.02 }
-        var worst: Double { self == .responseTime ? slowTime : 0.08 }
+        var best: Double {
+            switch self {
+            case .responseTime: fluentTime
+            case .beatDistance: 0.02
+            case .unevenness: 0.06
+            }
+        }
+        var worst: Double {
+            switch self {
+            case .responseTime: slowTime
+            case .beatDistance: 0.08
+            case .unevenness: 0.25
+            }
+        }
     }
 
     /// 0…1, or nil for a note never attempted. 70% smoothed accuracy, 30% speed.

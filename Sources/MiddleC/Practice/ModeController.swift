@@ -251,6 +251,7 @@ typealias GeographyController = ModeController<GeographyItem>
 typealias PlayBackController = ModeController<PlayBackItem>
 typealias IntervalController = ModeController<IntervalItem>
 typealias ScaleController = ModeController<ScaleItem>
+typealias ScaleRunController = ModeController<ScaleRunItem>
 typealias ChordController = ModeController<ChordItem>
 typealias KeySignatureController = ModeController<KeySignatureItem>
 typealias SightReadingController = ModeController<PhraseItem>
@@ -369,6 +370,27 @@ extension ModeController where Item == ScaleItem {
                 return Pace(bpm: settings.scales.tempo.bpm, notes: item.pitches.map(\.midiNumber),
                             rhythm: .steady(noteCount: item.pitches.count), anyOctave: true)
             }
+        ))
+    }
+}
+
+extension ModeController where Item == ScaleRunItem {
+    static func scaleRuns(settings: SettingsStore, stats: StatsController, input: InputHub) -> ScaleRunController {
+        // The scale to play again. Skipping goes past it.
+        var again: ScaleRunItem?
+        return ScaleRunController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, stats, previous in
+                defer { again = nil }
+                if let again, settings.scalePractice.candidates().contains(again) { return again }
+                var rng = SystemRandomNumberGenerator()
+                return WeightedSelector().select(from: settings.scalePractice.candidates(), stats: stats, excluding: previous, using: &rng)
+            },
+            allows: { $0.scalePractice.candidates().contains($1) },
+            acceptAnyOctave: { _ in true },
+            spokenName: { item, _ in item.scale.name },
+            answered: { again = !$0.isCorrect && settings.value.scalePractice.repeatsAfterMistakes ? $0.item : nil },
+            // Time to look at how even it was.
+            minimumReview: { _ in .seconds(2.5) }
         ))
     }
 }

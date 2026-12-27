@@ -53,7 +53,7 @@ public struct PathPractice: Sendable {
     /// statistics, wherever they were practised.
     public func progress(in book: StatsBook) -> PathGoal {
         let keys = statsKeys
-        let measure: Mastery.Measure = mode == "rhythm" ? .beatDistance : .responseTime
+        let measure = Mastery.Measure(mode: mode)
         let known = keys.count { key in
             guard let stats = book.entries[key], stats.correct >= PathGoal.correct,
                   let score = Mastery.score(stats, measure: measure) else { return false }
@@ -94,6 +94,7 @@ extension PracticeSettings {
         case "playBack": playBack.statsKeys
         case "intervals": Set(intervals.candidates().map(\.statsKey))
         case "scales": Set(scales.candidates().map(\.statsKey))
+        case ScaleRunItem.mode: Set(scalePractice.candidates().map(\.statsKey))
         case "chords": Set(chords.candidates().map(\.statsKey))
         case "keySignatures": Set(keySignatures.candidates().map(\.statsKey))
         case "rhythm": Set(rhythm.level.figures.map(\.statsKey))

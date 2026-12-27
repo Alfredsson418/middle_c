@@ -47,6 +47,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var intervals = IntervalSettings()
     /// Scale Identification's own settings.
     public var scales = ScaleSettings()
+    /// Scale Practice's own settings.
+    public var scalePractice = ScalePracticeSettings()
     /// Chord Identification's own settings.
     public var chords = ChordSettings()
     /// Key Signatures' own settings.
@@ -132,7 +134,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, daily
+        case keySignatures, sightReading, rhythm, daily, scalePractice
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -156,6 +158,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         playBack = try c.decodeIfPresent(PlayBackSettings.self, forKey: .playBack) ?? d.playBack
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales
+        scalePractice = (try? c.decodeIfPresent(ScalePracticeSettings.self, forKey: .scalePractice)) ?? d.scalePractice
         chords = (try? c.decodeIfPresent(ChordSettings.self, forKey: .chords)) ?? d.chords
         keySignatures = (try? c.decodeIfPresent(KeySignatureSettings.self, forKey: .keySignatures)) ?? d.keySignatures
         sightReading = (try? c.decodeIfPresent(SightReadingSettings.self, forKey: .sightReading)) ?? d.sightReading
