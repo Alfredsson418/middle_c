@@ -1,0 +1,150 @@
+/// One written note or rest: a value, perhaps dotted. Lengths are counted in sixteenths.
+public struct RhythmSymbol: Sendable, Hashable {
+    public enum Value: Int, Sendable, CaseIterable {
+        case sixteenth = 1, eighth = 2, quarter = 4, half = 8, whole = 16
+
+        /// Flags on a single note, or beams in a group.
+        public var flagCount: Int {
+            switch self {
+            case .sixteenth: 2
+            case .eighth: 1
+            default: 0
+            }
+        }
+    }
+
+    public let value: Value
+    public let isDotted: Bool
+    public let isRest: Bool
+
+    public init(_ value: Value, dotted: Bool = false, rest: Bool = false) {
+        precondition(!(dotted && value == .sixteenth), "a dotted sixteenth doesn't fit the grid of sixteenths")
+        self.value = value
+        isDotted = dotted
+        isRest = rest
+    }
+
+    /// In sixteenths. A dot adds half the value.
+    public var length: Int { isDotted ? value.rawValue * 3 / 2 : value.rawValue }
+}
+
+/// A beam between notes of one figure, or a stub on a single note when `first == last`.
+public struct RhythmBeam: Sendable, Hashable {
+    /// 1 is the beam eighths share, 2 the extra one for sixteenths.
+    public let level: Int
+    /// Indices into the figure's symbols.
+    public let first: Int
+    public let last: Int
+    /// Which way a stub points; nil for a full beam.
+    public let stubPointsRight: Bool?
+}
+
+/// The building blocks of a rhythm, each starting on a beat and filling whole beats. They're what's read at a glance,
+/// so they're also what practice picks and what stats are kept for. Raw values are stats keys: don't rename.
+public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
+    case quarter, half, dottedHalf, whole, quarterRest
+    case eighths, offbeatEighth
+    case dottedQuarterEighth, eighthQuarterEighth
+    case sixteenths, eighthTwoSixteenths, twoSixteenthsEighth, dottedEighthSixteenth, sixteenthEighthSixteenth
+
+    public var symbols: [RhythmSymbol] {
+        switch self {
+        case .quarter: [.init(.quarter)]
+        case .half: [.init(.half)]
+        case .dottedHalf: [.init(.half, dotted: true)]
+        case .whole: [.init(.whole)]
+        case .quarterRest: [.init(.quarter, rest: true)]
+        case .eighths: [.init(.eighth), .init(.eighth)]
+        case .offbeatEighth: [.init(.eighth, rest: true), .init(.eighth)]
+        case .dottedQuarterEighth: [.init(.quarter, dotted: true), .init(.eighth)]
+        case .eighthQuarterEighth: [.init(.eighth), .init(.quarter), .init(.eighth)]
+        case .sixteenths: Array(repeating: .init(.sixteenth), count: 4)
+        case .eighthTwoSixteenths: [.init(.eighth), .init(.sixteenth), .init(.sixteenth)]
+        case .twoSixteenthsEighth: [.init(.sixteenth), .init(.sixteenth), .init(.eighth)]
+        case .dottedEighthSixteenth: [.init(.eighth, dotted: true), .init(.sixteenth)]
+        case .sixteenthEighthSixteenth: [.init(.sixteenth), .init(.eighth), .init(.sixteenth)]
+        }
+    }
+
+    public var beats: Int { symbols.reduce(0) { $0 + $1.length } / 4 }
+
+    public var noteCount: Int { symbols.count { !$0.isRest } }
+
+    /// "quarter note", for descriptions.
+    public var title: String {
+        switch self {
+        case .quarter: "Quarter note"
+        case .half: "Half note"
+        case .dottedHalf: "Dotted half note"
+        case .whole: "Whole note"
+        case .quarterRest: "Quarter rest"
+        case .eighths: "Two eighths"
+        case .offbeatEighth: "Eighth rest, eighth"
+        case .dottedQuarterEighth: "Dotted quarter, eighth"
+        case .eighthQuarterEighth: "Eighth, quarter, eighth"
+        case .sixteenths: "Four sixteenths"
+        case .eighthTwoSixteenths: "Eighth, two sixteenths"
+        case .twoSixteenthsEighth: "Two sixteenths, eighth"
+        case .dottedEighthSixteenth: "Dotted eighth, sixteenth"
+        case .sixteenthEighthSixteenth: "Sixteenth, eighth, sixteenth"
+        }
+    }
+
+    public static let statsPrefix = "rhythm:"
+    public var statsKey: String { Self.statsPrefix + rawValue }
+
+    /// Whether it may start on this beat (from 0) of a bar. In 4/4, two-beat figures start on beat 1 or 3, so the middle
+    /// of the bar is always easy to see.
+    public func fits(atBeat beat: Int, beatsPerBar: Int) -> Bool {
+        guard beat + beats <= beatsPerBar else { return false }
+        switch beats {
+        case 1: return true
+        case 2: return beatsPerBar != 4 || beat.isMultiple(of: 2)
+        default: return beat == 0
+        }
+    }
+
+    /// Notes shorter than a quarter that fall in the same beat are joined by beams.
+    public var beams: [RhythmBeam] {
+        guard beats == 1, noteCount > 1 else { return [] }
+        let symbols = symbols
+        var beams = [RhythmBeam(level: 1, first: 0, last: symbols.count - 1, stubPointsRight: nil)]
+        var index = 0
+        while index < symbols.count {
+            guard symbols[index].value == .sixteenth else { index += 1; continue }
+            var last = index
+            while last + 1 < symbols.count, symbols[last + 1].value == .sixteenth { last += 1 }
+            beams.append(RhythmBeam(level: 2, first: index, last: last, stubPointsRight: index == last ? index == 0 : nil))
+            index = last + 1
+        }
+        return beams
+    }
+}
+
+/// How much is in the mix. Each level keeps the figures of the ones before.
+public enum RhythmLevel: String, CaseIterable, Codable, Sendable {
+    case quarters, eighths, offbeats, sixteenths
+
+    public var title: String {
+        switch self {
+        case .quarters: "Quarters and Halves"
+        case .eighths: "Eighths"
+        case .offbeats: "Dotted and Off-Beat"
+        case .sixteenths: "Sixteenths"
+        }
+    }
+
+    public var newFigures: [RhythmFigure] {
+        switch self {
+        case .quarters: [.quarter, .half, .dottedHalf, .whole, .quarterRest]
+        case .eighths: [.eighths, .offbeatEighth]
+        case .offbeats: [.dottedQuarterEighth, .eighthQuarterEighth]
+        case .sixteenths: [.sixteenths, .eighthTwoSixteenths, .twoSixteenthsEighth, .dottedEighthSixteenth,
+                           .sixteenthEighthSixteenth]
+        }
+    }
+
+    public var figures: [RhythmFigure] {
+        Self.allCases.prefix(through: Self.allCases.firstIndex(of: self)!).flatMap(\.newFigures)
+    }
+}

@@ -22,6 +22,10 @@ final class Metronome {
     @ObservationIgnored private var firstBeat = 0
     /// The next beat to schedule.
     @ObservationIgnored private var nextBeat = 0
+    /// Clicks stop before this beat; nil goes on until stopped.
+    @ObservationIgnored private var endBeat: Int?
+    /// Called instead of starting over when the sound output changes while running (the beats would jump).
+    @ObservationIgnored var onInterruption: (() -> Void)?
     /// Where the beats were meant to fall, until the player reports where they do.
     @ObservationIgnored private var plannedGrid: BeatGrid?
     @ObservationIgnored private var scheduler: Task<Void, Never>?
@@ -40,16 +44,19 @@ final class Metronome {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.isRunning else { return }
+                let endBeat = self.endBeat
                 self.stop()
-                self.start()
+                if let onInterruption = self.onInterruption { onInterruption() } else { self.start(beats: endBeat) }
             }
         }
     }
 
     func toggle() { isRunning ? stop() : start() }
 
-    func start() {
+    /// `beats` limits how many clicks sound; the beat goes on silently after them until `stop()`.
+    func start(beats: Int? = nil) {
         guard !isRunning else { return }
+        endBeat = beats
         do { try prepare() } catch {
             problem = "Couldn’t start the metronome: \(error.localizedDescription)"
             return
@@ -131,7 +138,7 @@ final class Metronome {
         guard isRunning, let grid, let click, let accent else { return }
         let end = grid.beat(at: .now + Self.lookahead)
         let framesPerBeat = click.format.sampleRate * 60 / grid.bpm
-        while Double(nextBeat) < max(end, Double(firstBeat) + 1) {
+        while Double(nextBeat) < max(end, Double(firstBeat) + 1), nextBeat < endBeat ?? .max {
             let frame = AVAudioFramePosition((Double(nextBeat - firstBeat) * framesPerBeat).rounded())
             player.scheduleBuffer(settings.isAccented(nextBeat) ? accent : click,
                                   at: AVAudioTime(sampleTime: frame, atRate: click.format.sampleRate),

@@ -27,25 +27,15 @@ struct MetronomeOptions: View {
 
     var body: some View {
         @Bindable var settings = settings
-        let tempo = Binding { Double(settings.value.metronome.bpm) } set: { settings.value.metronome.bpm = Int($0.rounded()) }
         Form {
-            LabeledContent("Tempo") {
-                HStack {
-                    Slider(value: tempo, in: Double(MetronomeSettings.tempoRange.lowerBound)...Double(MetronomeSettings.tempoRange.upperBound))
-                        .labelsHidden()
-                    Stepper("\(settings.value.metronome.bpm) BPM", value: $settings.value.metronome.bpm,
-                            in: MetronomeSettings.tempoRange)
-                        .monospacedDigit()
-                        .fixedSize()
-                }
-            }
+            TempoRow(bpm: $settings.value.metronome.bpm)
             Picker("Accent", selection: $settings.value.metronome.beatsPerBar) {
                 ForEach(MetronomeSettings.beatsPerBarChoices, id: \.self) { beats in
                     Text(beats == 1 ? "None" : "Every \(beats) beats").tag(beats)
                 }
             }
             LabeledContent("Volume") { Slider(value: $settings.value.metronome.volume, in: 0...1).labelsHidden() }
-            LabeledContent("Beat") { BeatLights() }
+            LabeledContent("Beat") { BeatLights(metronome: metronome) }
             if let problem = metronome.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
@@ -57,9 +47,28 @@ struct MetronomeOptions: View {
     }
 }
 
+/// A form row to set a tempo: a slider for big steps, a stepper for small ones.
+struct TempoRow: View {
+    @Binding var bpm: Int
+
+    var body: some View {
+        let range = MetronomeSettings.tempoRange
+        LabeledContent("Tempo") {
+            HStack {
+                Slider(value: Binding { Double(bpm) } set: { bpm = Int($0.rounded()) },
+                       in: Double(range.lowerBound)...Double(range.upperBound))
+                    .labelsHidden()
+                Stepper("\(bpm) BPM", value: $bpm, in: range)
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+        }
+    }
+}
+
 /// One dot per beat of the bar, the current one lit in time with the click.
 struct BeatLights: View {
-    @Environment(Metronome.self) private var metronome
+    let metronome: Metronome
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !metronome.isRunning)) { _ in

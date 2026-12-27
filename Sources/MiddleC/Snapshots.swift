@@ -20,7 +20,8 @@ enum Snapshots {
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet))]
+                                           ("phrases", AnyView(phraseSheet)),
+                                           ("rhythm", AnyView(rhythmSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -45,6 +46,48 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Rhythm Reading: every figure, the practice sizes, and a played rhythm with each kind of result.
+    private static var rhythmSheet: some View {
+        let patterns: [(String, RhythmPattern)] = [
+            ("Quarters, halves, rests", RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .quarterRest, .half], [.dottedHalf, .quarter]])!),
+            ("Whole, eighths", RhythmPattern(beatsPerBar: 4, bars: [[.whole], [.eighths, .offbeatEighth, .quarter, .eighths]])!),
+            ("Dotted and off-beat", RhythmPattern(beatsPerBar: 4, bars: [[.dottedQuarterEighth, .eighthQuarterEighth],
+                                                                         [.eighthQuarterEighth, .quarterRest, .quarter]])!),
+            ("Sixteenths, 3/4", RhythmPattern(beatsPerBar: 3, bars: [[.sixteenths, .eighthTwoSixteenths, .twoSixteenthsEighth],
+                                                                     [.dottedEighthSixteenth, .sixteenthEighthSixteenth, .quarter]])!),
+            ("2/4", RhythmPattern(beatsPerBar: 2, bars: [[.quarter, .eighths], [.half]])!),
+            ("Densest: sixteenths throughout", RhythmPattern(beatsPerBar: 4, bars: Array(repeating: Array(repeating: .sixteenths, count: 4), count: 2))!),
+            ("Four bars", RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .half], [.sixteenths, .quarter, .quarterRest, .quarter],
+                                                                [.dottedQuarterEighth, .half], [.eighths, .eighths, .half]])!),
+        ]
+        let played = RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .offbeatEighth, .quarter], [.dottedQuarterEighth, .half]])!
+        func run(offsets: [Double?], extra: [Double] = []) -> RhythmRun {
+            let start = ContinuousClock.now
+            var run = RhythmRun(pattern: played, grid: BeatGrid(start: start, bpm: 60))
+            let taps = zip(played.onsets, offsets).compactMap { beat, offset in offset.map { beat + $0 } } + extra
+            for tap in taps.sorted() { run.handle(noteOnAt: start + .seconds(tap)) }
+            run.advance(to: run.end + .seconds(1))
+            return run
+        }
+        let runs = [run(offsets: [0, 0.01, -0.02, 0, 0.03, 0, 0.01, 0]),
+                    run(offsets: [0, -0.1, 0.02, nil, 0.09, 0, 0.12, 0.05], extra: [2.02])]
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(patterns.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(patterns[i].0).font(.caption).foregroundStyle(.secondary)
+                    RhythmStaffView(pattern: patterns[i].1)
+                        .frame(height: patterns[i].1.bars.count > 2 ? 280 : 140).background(.quaternary.opacity(0.3))
+                }
+            }
+            ForEach(runs.indices, id: \.self) { i in
+                VStack(spacing: 8) {
+                    RhythmStaffView(pattern: played, results: runs[i].judge.results).frame(height: 140)
+                    RhythmFeedback(run: runs[i])
+                }
+            }
         }
     }
 

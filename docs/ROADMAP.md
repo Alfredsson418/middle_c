@@ -36,6 +36,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases; audience tags | Done |
+| Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4 | Practice done; calibration, statistics and lessons next |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
@@ -47,7 +48,7 @@ and left-to-right sequences. What's left is below:
 | Piece | Today | Limitation |
 |---|---|---|
 | `PracticeItem` | spelled pitch + clef | one note only |
-| `StaffView` | chords, sequences and key signatures | no rhythm |
+| `StaffView` | chords, sequences and key signatures | no rhythm; `RhythmStaffView` draws rhythm on one line, without pitch |
 | `HeatmapGrid` | built from `PracticeItem`s | each mode lays out its own grid (`HeatmapCell` is shared) |
 
 ## Plan
@@ -127,8 +128,11 @@ rhythm, so attention stays on the durations.
    missed and extra notes) in Core, tested with made-up timestamps. `Metronome` schedules its clicks ahead on the audio
    clock and reports when each one is heard. Note events carry the time the key went down (CoreMIDI's packet time, the
    Mac key event's time), not when the app got round to them. `make sound-check` measures the clicks against the grid.
-2. **Rhythm notation and practice screen**: note values, rests, beams and bar lines on a one-line staff; a count-in,
-   then play the rhythm over the click and see each note marked early, on time or late.
+2. ✓ **Rhythm notation and practice screen**: note values, rests, beams and bar lines on a one-line staff; a count-in,
+   then play the rhythm over the click and see each note marked early, on time or late. Rhythms are built from
+   `RhythmFigure`s (a quarter, two eighths, a dotted quarter with an eighth …), which are also what stats are kept for
+   (`rhythm:eighths`); the time stored is how far off the beat the notes were. Four levels, in 2/4, 3/4 or 4/4. No ties
+   or triplets yet.
 3. **Latency calibration** (tap along to the click, keep the average offset), **statistics**, **settings** and
    **lessons**.
 

@@ -1,0 +1,88 @@
+import Foundation
+
+
+/// One time through a rhythm: the pattern, when its beats fall, and how the playing went.
+public struct RhythmRun: Sendable, Equatable {
+    /// How one figure went, for the stats.
+    public struct FigureResult: Sendable, Equatable {
+        public let figure: RhythmFigure
+        /// Every note on time, and nothing played that isn't written.
+        public let isCorrect: Bool
+        /// How far off its notes were on average, early or late. Nil when nothing was played (a rest, or all missed).
+        public let averageDistance: Duration?
+    }
+
+    public let pattern: RhythmPattern
+    /// Beat 0 is the first beat of the pattern, after the count-in.
+    public let grid: BeatGrid
+    public private(set) var judge: RhythmJudge
+
+    public init(pattern: RhythmPattern, grid: BeatGrid) {
+        self.pattern = pattern
+        self.grid = grid
+        judge = RhythmJudge(beats: pattern.onsets, grid: grid)
+    }
+
+    public var end: ContinuousClock.Instant { grid.time(ofBeat: Double(pattern.beatCount)) }
+
+    /// Any key counts. Tapping along with the count-in is fine, and so is a last tap on the beat after the end.
+    public mutating func handle(noteOnAt time: ContinuousClock.Instant) {
+        guard time >= grid.start - judge.window else { return }
+        var next = judge
+        if case .extra = next.handle(noteOnAt: time), time >= end - judge.tolerance { return }
+        judge = next
+    }
+
+    public mutating func advance(to time: ContinuousClock.Instant) { judge.advance(to: time) }
+
+    /// Every note is settled and the last bar is over.
+    public func isOver(at time: ContinuousClock.Instant) -> Bool { judge.isFinished && time >= end }
+
+    public var isClean: Bool { judge.isClean }
+
+    public var figureResults: [FigureResult] {
+        let extraBeats = judge.extraTimes.map(grid.beat(at:))
+        return pattern.placed.enumerated().map { index, place in
+            let hits = judge.results[place.notes].compactMap { if case .hit(let hit) = $0 { hit } else { nil } }
+            let start = index == 0 ? -.infinity : Double(place.startBeat)
+            let end = index == pattern.placed.count - 1 ? .infinity : Double(place.startBeat + place.figure.beats)
+            let hasExtra = extraBeats.contains { (start..<end).contains($0) }
+            let distance = hits.isEmpty ? nil : hits.reduce(Duration.zero) { $0 + max($1.offset, .zero - $1.offset) } / hits.count
+            return FigureResult(figure: place.figure,
+                                isCorrect: !hasExtra && hits.count == place.notes.count && hits.allSatisfy { $0.timing == .onTime },
+                                averageDistance: distance)
+        }
+    }
+
+    public struct Summary: Sendable, Equatable {
+        public var onTime = 0, early = 0, late = 0, missed = 0, extra = 0
+    }
+
+    public var summary: Summary {
+        var summary = Summary(extra: judge.extras)
+        for result in judge.results {
+            switch result {
+            case .hit(let hit):
+                switch hit.timing {
+                case .onTime: summary.onTime += 1
+                case .early: summary.early += 1
+                case .late: summary.late += 1
+                }
+            case .missed: summary.missed += 1
+            case .pending: break
+            }
+        }
+        return summary
+    }
+}
+
+extension StatsBook {
+    /// Adds a finished run, figure by figure. The time kept per figure is how far off the beat its notes were, so the
+    /// selector's "slow" figures are here the sloppy ones.
+    public mutating func record(_ run: RhythmRun, at date: Date) {
+        for result in run.figureResults {
+            entries[result.figure.statsKey, default: NoteStats()]
+                .record(isCorrect: result.isCorrect, responseTime: result.averageDistance, at: date)
+        }
+    }
+}

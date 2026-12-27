@@ -34,7 +34,8 @@ public struct RhythmJudge: Sendable, Equatable {
     public let window: Duration
     public private(set) var results: [Result]
     /// Notes that didn't belong to any due note.
-    public private(set) var extras = 0
+    public private(set) var extraTimes: [ContinuousClock.Instant] = []
+    public var extras: Int { extraTimes.count }
 
     /// `due` must be in ascending order.
     public init(due: [ContinuousClock.Instant], tolerance: Duration = defaultTolerance, window: Duration = defaultWindow) {
@@ -54,7 +55,7 @@ public struct RhythmJudge: Sendable, Equatable {
     public mutating func handle(noteOnAt time: ContinuousClock.Instant) -> Outcome {
         advance(to: time)
         guard let index = due.indices.first(where: { opens($0) <= time && time < closes($0) }), results[index] == .pending else {
-            extras += 1
+            extraTimes.append(time)
             return .extra
         }
         let offset = due[index].duration(to: time)

@@ -84,6 +84,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   converts to and from host time. `NoteEvent` times are when the key went down, not when the event arrived. Judge
   playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in
   samples; `make sound-check` measures them against the grid.
+- **Rhythm** (`Sources/MiddleCCore/Rhythm/`): `RhythmPattern` is bars of `RhythmFigure`s; onsets, beams and stats all come
+  from the figures. `RhythmStaffView` draws it; rests and flags are our own paths (no macOS font has them). The
+  `rhythm` snapshot sheet shows every figure. `RhythmController` has its own state machine, as time doesn't wait.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players
   who improvise, and people producing music in a DAW (Logic, piano rolls, MIDI). For every lesson, new or
   revised:

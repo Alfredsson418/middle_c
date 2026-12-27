@@ -16,11 +16,13 @@ public struct NoteStats: Codable, Sendable, Equatable {
 
     public init() {}
 
-    public mutating func record(isCorrect: Bool, responseTime: Duration, at date: Date) {
+    /// `responseTime` is nil when there's nothing to time (a rest in a rhythm).
+    public mutating func record(isCorrect: Bool, responseTime: Duration?, at date: Date) {
         attempts += 1
         lastSeen = date
         guard isCorrect else { return }
         correct += 1
+        guard let responseTime else { return }
         let sample = min(responseTime.seconds, Self.maxResponseTime)
         averageResponseTime = averageResponseTime.map { $0 + Self.smoothing * (sample - $0) } ?? sample
     }

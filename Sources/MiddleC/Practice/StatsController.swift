@@ -59,6 +59,11 @@ final class StatsController {
         save()
     }
 
+    func record(_ run: RhythmRun) {
+        book.record(run, at: .now)
+        save()
+    }
+
     /// Returns the previous best for this configuration.
     func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
         let previous = book.recordSprint(result, key: key)

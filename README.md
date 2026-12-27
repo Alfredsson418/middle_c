@@ -36,6 +36,9 @@ A native macOS app for piano practice.
 - **Sight-Reading Phrases**: a short melody in a key, played in order at your own pace. A cursor marks the next note
   and waits if you miss it. Melodies are made up as you go, around the notes you find hardest in Note
   Identification. Bass or treble clef, 4 to 8 notes. Statistics per key and clef.
+- **Rhythm Reading**: a written rhythm, a count-in, and a click to play it against, on any key. Each note is marked on
+  time, early or late. From quarters and halves up to sixteenths, in 2/4, 3/4 or 4/4, at 40 to 208 BPM. The note
+  values you find hardest come up more.
 - Lessons are written for pianists who read music, improvise or produce in a DAW: fundamentals first, then where
   it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.

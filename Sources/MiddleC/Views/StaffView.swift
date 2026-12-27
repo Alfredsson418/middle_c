@@ -222,6 +222,10 @@ enum NotationDrawing {
     /// Distance from a head's centre to the stem.
     static let stemOffset: CGFloat = 0.6
 
+    /// An upright notehead around the origin; drawn tilted by `headTilt`.
+    static func headRect(_ s: CGFloat) -> CGRect { CGRect(x: -0.64 * s, y: -0.45 * s, width: 1.28 * s, height: 0.9 * s) }
+    static let headTilt: Angle = .degrees(-20)
+
     /// A quarter note (filled head, stem) with its ledger lines and accidental, centred at `x`.
     static func drawNote(position: Int, accidental: Accidental, geometry g: StaffGeometry, x: CGFloat,
                          color: Color, in context: inout GraphicsContext) {
@@ -255,8 +259,8 @@ enum NotationDrawing {
         for head in layout.heads {
             var headContext = context
             headContext.translateBy(x: headX(head), y: g.y(forPosition: head.position))
-            headContext.rotate(by: .degrees(-20))
-            headContext.fill(Path(ellipseIn: CGRect(x: -0.64 * s, y: -0.45 * s, width: 1.28 * s, height: 0.9 * s)),
+            headContext.rotate(by: headTilt)
+            headContext.fill(Path(ellipseIn: headRect(s)),
                              with: .color(noteColor(head.sourceIndex)))
         }
 
