@@ -49,6 +49,17 @@ final class PathController {
         rhythm = RhythmController(settings: own, stats: stats, input: input)
     }
 
+    /// The path the page shows and "Next" follows.
+    var chosen: LearningPath { LearningPath.all.first { $0.id == progress.chosen } ?? .firstSteps }
+
+    func choose(_ learningPath: LearningPath) {
+        change { $0.chosen = learningPath.id }
+    }
+
+    func percent(of learningPath: LearningPath, lessons: Set<String>) -> Int {
+        progress.percent(of: learningPath, lessons: lessons, book: stats.book)
+    }
+
     func goal(of stage: PathStage) -> PathGoal { stage.practice.progress(in: stats.book) }
 
     /// Takes in what the statistics show, from practice anywhere in the app.

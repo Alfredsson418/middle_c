@@ -81,6 +81,8 @@ public struct PathGoal: Sendable, Equatable {
 
     public var needed: Int { Int((Double(total) * Self.share).rounded(.up)) }
     public var isReached: Bool { known >= needed }
+    /// How much of the goal is done, 0…1.
+    public var share: Double { needed == 0 ? 0 : min(1, Double(known) / Double(needed)) }
 }
 
 extension PracticeSettings {
@@ -107,15 +109,18 @@ public struct PathProgress: Codable, Sendable, Equatable {
     public private(set) var reached: Set<String> = []
     /// Stages the player says they know.
     public private(set) var known: Set<String> = []
+    /// The path the player is on, by id.
+    public var chosen = LearningPath.firstSteps.id
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case reached, known }
+    private enum CodingKeys: String, CodingKey { case reached, known, chosen }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         reached = (try? c.decodeIfPresent(Set<String>.self, forKey: .reached)) ?? []
         known = (try? c.decodeIfPresent(Set<String>.self, forKey: .known)) ?? []
+        chosen = (try? c.decodeIfPresent(String.self, forKey: .chosen)) ?? LearningPath.firstSteps.id
     }
 
     public mutating func setKnown(_ isKnown: Bool, _ stage: PathStage) {
@@ -131,6 +136,23 @@ public struct PathProgress: Codable, Sendable, Equatable {
 
     public func isDone(_ stage: PathStage, lessons: Set<String>) -> Bool {
         known.contains(stage.id) || (reached.contains(stage.id) && stage.lessons.allSatisfy(lessons.contains))
+    }
+
+    /// How much of a path is done, 0…100. Every lesson and every practice weighs the same, and a practice on its way counts
+    /// in part. It's 100 only when every stage is done.
+    public func percent(of path: LearningPath, lessons: Set<String>, book: StatsBook) -> Int {
+        if path.stages.allSatisfy({ isDone($0, lessons: lessons) }) { return 100 }
+        var done = 0.0
+        for stage in path.stages {
+            if known.contains(stage.id) {
+                done += Double(stage.lessons.count + 1)
+                continue
+            }
+            done += Double(stage.lessons.count(where: lessons.contains))
+            done += reached.contains(stage.id) ? 1 : stage.practice.progress(in: book).share
+        }
+        let total = path.stages.reduce(0) { $0 + $1.lessons.count + 1 }
+        return min(99, Int(done / Double(total) * 100))
     }
 
     /// What to do next in a stage: its first lesson left, then the practice; nil when it's done.

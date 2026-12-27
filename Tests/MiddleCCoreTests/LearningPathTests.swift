@@ -105,10 +105,31 @@ struct LearningPathTests {
         #expect(progress.next(in: stages, lessons: []) == nil)
     }
 
+    @Test("The percentage counts lessons, practice on its way and known stages, and is 100 only at the end")
+    func percent() {
+        let path = LearningPath.firstSteps
+        // 9 lessons and 5 practices.
+        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 14)
+        var progress = PathProgress()
+        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 0)
+        #expect(progress.percent(of: path, lessons: ["geography.groups"], book: StatsBook()) == 7)
+        // Four of the eight bass notes needed: half a practice.
+        let some = mastered(path.stages[1].practice.statsKeys.sorted().prefix(4))
+        #expect(progress.percent(of: path, lessons: [], book: some) == 3)
+        for stage in path.stages.dropLast() { progress.setKnown(true, stage) }
+        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 78)
+        let last = path.stages.last!
+        #expect(progress.percent(of: path, lessons: Set(last.lessons), book: StatsBook()) == 92)
+        progress.setKnown(true, last)
+        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 100)
+        #expect(progress.percent(of: .producing, lessons: [], book: StatsBook()) == 0)
+    }
+
     @Test("Progress survives saving")
     func storage() throws {
         var progress = PathProgress()
         progress.setKnown(true, LearningPath.firstSteps.stages[0])
+        progress.chosen = LearningPath.producing.id
         progress.update(LearningPath.producing.stages, book: mastered(LearningPath.producing.stages[2].practice.statsKeys))
         #expect(progress.reached == ["majorScales"])
         #expect(try JSONDecoder().decode(PathProgress.self, from: JSONEncoder().encode(progress)) == progress)

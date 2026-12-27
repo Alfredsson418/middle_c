@@ -262,6 +262,7 @@ An order to learn things in, for those who don't know where to begin. A path sug
 
 - **A path per goal:** First Steps is shared by everyone, then Sheet Music, Improvising and Producing. No paths by level:
   what you already know is ticked off from the statistics, or by hand ("I Already Know This").
+- **One path at a time:** a card per path shows how much of it is done; the chosen one's stages are listed, and "Next" follows it.
 - **Stages:** a lesson or two and one practice with a goal. The goal is knowing 80 % of what the practice asks: at least three
   correct answers and "Solid" in the statistics, wherever it was practised. Goals stay reached.
 - **Practice with the stage's own setup,** on the mode's ordinary screen and into the same statistics, without changing the

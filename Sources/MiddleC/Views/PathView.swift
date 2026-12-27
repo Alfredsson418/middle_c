@@ -1,30 +1,28 @@
 import MiddleCCore
 import SwiftUI
 
-/// The learning paths: what's next on top, then every stage. Lessons and practice open on top of it.
+/// The learning paths to choose from, then the chosen one: what's next, and its stages. Lessons and practice open on top.
 struct PathView: View {
     @Environment(PathController.self) private var path
     @Environment(LessonStore.self) private var lessons
 
     private var next: PathStep? {
-        path.progress.next(in: LearningPath.all.flatMap(\.stages), lessons: lessons.progress.completed)
+        path.progress.next(in: path.chosen.stages, lessons: lessons.progress.completed)
     }
 
     var body: some View {
         @Bindable var path = path
         NavigationStack(path: $path.route) {
             Form {
+                Section {
+                    PathChooser()
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
                 PathNextSection(step: next)
-                ForEach(LearningPath.all) { learningPath in
-                    Section {
-                        ForEach(learningPath.stages) { stage in
-                            PathStageRow(stage: stage, isNext: next?.stage == stage.id)
-                        }
-                    } header: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(learningPath.title)
-                            Text(learningPath.summary).font(.callout).fontWeight(.regular).foregroundStyle(.secondary)
-                        }
+                Section(path.chosen.title) {
+                    ForEach(path.chosen.stages) { stage in
+                        PathStageRow(stage: stage, isNext: next?.stage == stage.id)
                     }
                 }
             }
@@ -48,13 +46,58 @@ struct PathView: View {
     }
 
     private var summary: String {
-        let stages = LearningPath.all.flatMap(\.stages)
+        let stages = path.chosen.stages
         let done = stages.count { path.progress.isDone($0, lessons: lessons.progress.completed) }
-        return "\(done) of \(stages.count) stages done"
+        return "\(path.chosen.title): \(done) of \(stages.count) stages done"
     }
 
     static func lesson(_ id: String) -> Lesson? {
         PracticeMode.all.lazy.flatMap(\.lessons).first { $0.id == id }
+    }
+}
+
+/// A card per path, with how much of it is done. The chosen one is outlined.
+private struct PathChooser: View {
+    @Environment(PathController.self) private var path
+    @Environment(LessonStore.self) private var lessons
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12, alignment: .top)], spacing: 12) {
+            ForEach(LearningPath.all) { card($0) }
+        }
+    }
+
+    private func card(_ learningPath: LearningPath) -> some View {
+        let isChosen = learningPath.id == path.chosen.id
+        let percent = path.percent(of: learningPath, lessons: lessons.progress.completed)
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return Button { path.choose(learningPath) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(learningPath.title).font(.headline)
+                    Spacer()
+                    if percent == 100 { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                    Text((Double(percent) / 100).formatted(.percent)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Text(learningPath.summary)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2, reservesSpace: true)
+                ProgressView(value: Double(percent), total: 100)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isChosen ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.quinary), in: shape)
+            .overlay { if isChosen { shape.strokeBorder(.tint, lineWidth: 2) } }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(learningPath.title)
+        .accessibilityValue("\(percent) percent done")
+        .accessibilityHint(learningPath.summary)
+        .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -79,8 +122,11 @@ private struct PathNextSection: View {
                 }
                 .padding(.vertical, 6)
             } else {
-                Label("You’ve finished every stage. The daily session keeps it all fresh.", systemImage: "checkmark.seal.fill")
-                    .symbolRenderingMode(.multicolor)
+                Label {
+                    Text("\(path.chosen.title) is done. Choose another path, or keep it fresh with the daily session.")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
                     .padding(.vertical, 6)
             }
         }
