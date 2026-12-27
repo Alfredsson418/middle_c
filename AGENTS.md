@@ -84,6 +84,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   converts to and from host time. `NoteEvent` times are when the key went down, not when the event arrived. Judge
   playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in
   samples; `make sound-check` measures them against the grid.
+- **Practice history** (`Sources/MiddleCCore/Daily/`): `StatsBook.record` also adds the answer to its day and mode, so every
+  mode must record through it (or call `history.record`, as rhythm runs do). Days are local-date strings; pass the
+  `Calendar` in.
 - **Rhythm** (`Sources/MiddleCCore/Rhythm/`): `RhythmPattern` is bars of `RhythmFigure`s; onsets, beams and stats all come
   from the figures. `RhythmStaffView` draws it; rests and flags are our own paths (no macOS font has them). The
   `rhythm` snapshot sheet shows every figure. `RhythmSession` runs one rhythm (count-in,
@@ -107,7 +110,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
-- **App structure**: the sidebar is Piano (free play, always first), one section per practice mode (Lessons,
+- **App structure**: the sidebar is Piano (free play, always first), Daily Practice (Today), one section per practice mode (Lessons,
   Practice, Statistics), then Tools (Input Monitor). Modes are registered in `PracticeMode.all`
   (`Views/ContentView.swift`); the sidebar and detail view are built from it. See `docs/ROADMAP.md`. A new
   practice mode is an entry there plus its own Settings tab, controller (`ModeController<Item>` for single-key

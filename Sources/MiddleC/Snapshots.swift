@@ -22,7 +22,8 @@ enum Snapshots {
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)),
-                                           ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet))]
+                                           ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
+                                           ("today", AnyView(todaySheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -63,6 +64,28 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Today: a year of made-up practice (the oldest days from before times were kept), and a first day.
+    private static var todaySheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 12)
+        let calendar = Calendar.current, today = Date.now
+        var days: [String: [String: PracticeActivity]] = [:]
+        for back in 0..<330 where Double.random(in: 0..<1, using: &rng) < (back < 60 ? 0.8 : 0.45) {
+            var activity = PracticeActivity()
+            if back < 250 {
+                activity.answers = Int.random(in: 5...150, using: &rng)
+                activity.seconds = Double(activity.answers) * Double.random(in: 3...12, using: &rng)
+            }
+            days[PracticeDay(calendar.date(byAdding: .day, value: -back, to: today)!, calendar: calendar).id] = ["noteID": activity]
+        }
+        let year = (try? JSONDecoder().decode(PracticeHistory.self, from: JSONEncoder().encode(days))) ?? PracticeHistory()
+        var first = PracticeHistory()
+        first.record(mode: "noteID", seconds: 40, on: PracticeDay(today, calendar: calendar))
+        return VStack(spacing: 40) {
+            TodayContent(history: year, today: today)
+            TodayContent(history: first, today: today)
         }
     }
 

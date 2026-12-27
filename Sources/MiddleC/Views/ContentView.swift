@@ -63,6 +63,7 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
 
     case mode(String, Page)
     case piano
+    case today
     case inputMonitor
 
     static let defaultItem = SidebarItem.mode("noteID", .practice)
@@ -74,6 +75,7 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         switch self {
         case .mode(let id, let page): "\(id).\(page.rawValue)"
         case .piano: "piano"
+        case .today: "today"
         case .inputMonitor: "inputMonitor"
         }
     }
@@ -81,6 +83,7 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
     init?(rawValue: String) {
         switch rawValue {
         case "piano": self = .piano
+        case "today": self = .today
         case "inputMonitor": self = .inputMonitor
         default:
             let parts = rawValue.split(separator: ".", maxSplits: 1).map(String.init)
@@ -96,6 +99,7 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         case .mode(_, .practice): "Practice"
         case .mode(_, .statistics): "Statistics"
         case .piano: "Piano"
+        case .today: "Today"
         case .inputMonitor: "Input Monitor"
         }
     }
@@ -106,6 +110,7 @@ enum SidebarItem: Hashable, Identifiable, RawRepresentable {
         case .mode(let id, .practice): PracticeMode.mode(id: id)?.practiceSymbol ?? "music.note"
         case .mode(_, .statistics): "chart.bar.xaxis"
         case .piano: "pianokeys"
+        case .today: "calendar"
         case .inputMonitor: "waveform.badge.magnifyingglass"
         }
     }
@@ -116,9 +121,9 @@ struct SidebarSection: Identifiable {
     let items: [SidebarItem]
     var id: String { title }
 
-    /// Piano first, then one section per practice mode, then Tools.
+    /// Piano first, then Daily Practice, then one section per practice mode, then Tools.
     static var all: [SidebarSection] {
-        [SidebarSection(title: "Piano", items: [.piano])]
+        [SidebarSection(title: "Piano", items: [.piano]), SidebarSection(title: "Daily Practice", items: [.today])]
             + PracticeMode.all.map { mode in
                 SidebarSection(title: mode.title, items: mode.pages.map { .mode(mode.id, $0) })
             }
@@ -167,6 +172,7 @@ struct ContentView: View {
                 }
             }
         case .piano: PianoView()
+        case .today: TodayView()
         case .inputMonitor: InputMonitorView()
         }
     }

@@ -248,12 +248,13 @@ One short session a day, put together from what needs work, so there's no decidi
 
 Possible steps:
 
-1. **Groundwork**: practice per day in the stats file, the calendar on a first Today page, and the **session planner** in
-   Core (picks blocks from the stats, with injected randomness and dates).
+1. ✓ **Groundwork**: practice per day in the stats file (`PracticeHistory`), the calendar on a first Today page, and the
+   **session planner** in Core (`DailyPlanner`: picks blocks from the stats, with injected randomness and dates).
 2. **Session**: running the blocks from the Today page, and the summary.
 3. **Reminders** with `UNUserNotificationCenter`: one notification per coming day, scheduled ahead and renewed whenever the
-   app is opened, with today's removed once the session is done. Check first that they work for this app as it's signed
-   (ad hoc, by `bundle.sh`).
+   app is opened, with today's removed once the session is done. Checked: an ad hoc signed app like ours may schedule
+   and deliver them. (A first test app, run from `/private/tmp`, was refused; one in the project folder, with a new
+   bundle id and version keys, was allowed. Which of these mattered wasn't pinned down.)
 
 ## Future work
 

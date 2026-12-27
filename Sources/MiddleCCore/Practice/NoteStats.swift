@@ -51,12 +51,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public var entries: [String: NoteStats] = [:]
     /// Best timed sprint per configuration (`PracticeSettings.sprintKey`).
     public var sprintBests: [String: SprintResult] = [:]
+    /// Practice per day and mode.
+    public var history = PracticeHistory()
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, history }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -67,6 +69,9 @@ public struct StatsBook: Codable, Sendable, Equatable {
             entries = Self.migrateToVersion2(entries)
             migratedFromVersion = fileVersion
         }
+        // Recovered after migrating, so the keys have their modes' prefixes.
+        history = (try? c.decodeIfPresent(PracticeHistory.self, forKey: .history))
+            ?? .recovered(from: entries, calendar: .current)
         version = Self.currentVersion
     }
 
@@ -75,6 +80,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         try c.encode(version, forKey: .version)
         try c.encode(entries, forKey: .entries)
         try c.encode(sprintBests, forKey: .sprintBests)
+        try c.encode(history, forKey: .history)
     }
 
     /// Version 1 keys of Note Identification (`treble:…`, `bass:…`) get the `noteID:` prefix; other modes'
@@ -98,7 +104,10 @@ public struct StatsBook: Codable, Sendable, Equatable {
         entries[item.statsKey]
     }
 
-    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date) {
+    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date,
+                                calendar: Calendar = .current) {
+        history.record(mode: PracticeHistory.modeID(ofKey: item.statsKey), seconds: responseTime.seconds,
+                       on: PracticeDay(date, calendar: calendar))
         entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect,
                                                              responseTime: responseTime / item.timedNoteCount, at: date)
     }
