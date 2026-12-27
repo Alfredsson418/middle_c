@@ -228,7 +228,7 @@ In order. Steps 1.1 to 7 are done. A step is specified when it's about to be bui
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
-| 14 | **Statistics overview** with trends over time, and export as CSV or JSON | More useful once there's more history | M |
+| 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
 
 ### Daily Practice
@@ -255,6 +255,13 @@ Possible steps:
 3. ✓ **Reminders** (`ReminderSettings` and `ReminderChanges` in Core, `ReminderController`): set two weeks ahead and
    renewed whenever the app is used. Checked with ad hoc signed apps: notification permission survives a rebuild, but
    access to Reminders doesn't, as macOS ties it to the exact build. A signing certificate of our own would fix that.
+
+### Statistics overview
+
+A **Progress** page in the sidebar: practice time and accuracy over 30 days, 13 weeks or 12 months, for every mode or one,
+compared with as many days before; and a row per mode with how many of its items are solid (`PracticeTrend`, `ModeStanding`).
+Right and wrong answers per day have been kept since this step, so accuracy starts there; time goes back further. Export
+(toolbar, or File → Export Statistics): practice per day and results per item as CSV, or everything as JSON (`StatsExport`).
 
 ### Learning paths
 

@@ -117,6 +117,7 @@ MIDI output to Logic or a digital piano.
   what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. Below it, a calendar of the past year.
+- **Progress**: your practice time and accuracy over weeks and months, for each kind of practice, with export for spreadsheets.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've
   already practised are skipped.
 

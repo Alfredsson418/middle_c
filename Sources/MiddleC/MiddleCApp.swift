@@ -133,6 +133,7 @@ struct MiddleCApp: App {
             }
             CommandGroup(replacing: .importExport) {
                 ExportMusicXMLCommand()
+                Menu("Export Statistics") { StatsExportButtons(stats: stats) }
             }
             CommandGroup(replacing: .printItem) {
                 PrintCheatSheetCommand()

@@ -23,7 +23,7 @@ enum Snapshots {
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
-                                           ("today", AnyView(todaySheet))]
+                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -86,6 +86,39 @@ enum Snapshots {
         return VStack(spacing: 40) {
             TodayContent(history: year, today: today)
             TodayContent(history: first, today: today)
+        }
+    }
+
+    /// Progress: every mode over a month and a year (results kept only lately), and nothing at all.
+    private static var progressSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 30)
+        let calendar = Calendar.current, today = Date.now
+        var days: [String: [String: PracticeActivity]] = [:]
+        var book = StatsBook()
+        for (index, mode) in PracticeMode.all.dropLast(2).enumerated() {
+            for back in 0..<(330 - index * 40) where Double.random(in: 0..<1, using: &rng) < 0.3 {
+                var activity = PracticeActivity()
+                activity.answers = Int.random(in: 5...60, using: &rng)
+                activity.seconds = Double(activity.answers) * Double.random(in: 3...12, using: &rng)
+                if back < 150 {
+                    activity.judged = activity.answers
+                    activity.correct = Int(Double(activity.answers) * (0.92 - Double(back) / 400) * Double.random(in: 0.85...1, using: &rng))
+                }
+                days[PracticeDay(calendar.date(byAdding: .day, value: -back, to: today)!, calendar: calendar).id, default: [:]][mode.id] = activity
+            }
+            for item in 0..<20 {
+                var stats = NoteStats()
+                stats.attempts = Int.random(in: 1...25, using: &rng)
+                stats.correct = Int.random(in: stats.attempts / 2...stats.attempts, using: &rng)
+                stats.averageResponseTime = Double.random(in: 1...4, using: &rng)
+                book.entries["\(mode.id):item\(item)"] = stats
+            }
+        }
+        book.history = (try? JSONDecoder().decode(PracticeHistory.self, from: JSONEncoder().encode(days))) ?? PracticeHistory()
+        return VStack(spacing: 40) {
+            ProgressContent(book: book, period: .month, mode: .constant(""), today: today)
+            ProgressContent(book: book, period: .year, mode: .constant("noteID"), today: today)
+            ProgressContent(book: StatsBook(), period: .quarter, mode: .constant(""), today: today)
         }
     }
 
