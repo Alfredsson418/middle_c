@@ -91,7 +91,7 @@ extension PracticeSettings {
         switch mode {
         case "noteID": Set(candidates().map(\.statsKey))
         case "geography": Set(geography.candidates().map(\.statsKey))
-        case "playBack": Set(playBack.candidates().map(\.statsKey))
+        case "playBack": playBack.statsKeys
         case "intervals": Set(intervals.candidates().map(\.statsKey))
         case "scales": Set(scales.candidates().map(\.statsKey))
         case "chords": Set(chords.candidates().map(\.statsKey))

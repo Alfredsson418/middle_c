@@ -161,7 +161,7 @@ public enum KeyboardGeographyLessons {
 
 /// Lessons for Play It Back, in order.
 public enum PlayBackLessons {
-    public static let all: [Lesson] = [highAndLow, stepsFromC]
+    public static let all: [Lesson] = [highAndLow, stepsFromC, hearingIntervals, majorOrMinor, tunes]
 
     public static let highAndLow = Lesson(
         id: "playBack.highLow",
@@ -245,6 +245,171 @@ public enum PlayBackLessons {
                 "C → G": "Strong and open: the sound that opens many tunes.",
                 "C → C": "The same note, higher: an **octave**.",
                 "By ear": "Work out a melody a note at a time against one you know. For a sample's key, find the note that sounds like home.",
+            ]
+        )
+    )
+
+    public static let hearingIntervals = Lesson(
+        id: "playBack.intervals",
+        title: "Hearing Intervals",
+        summary: "Knowing how far apart two notes are by their sound.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "The distance between two notes, an **interval**, has a sound of its own, wherever on the keyboard it's played. Listen to a small one, then a large one.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 62, 60, 67]
+            ),
+            LessonStep(
+                "Four semitones up is a **major 3rd**: bright and warm. Play both notes, C then E.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 64],
+                task: .playInOrder([60, 64])
+            ),
+            LessonStep(
+                "Three semitones is a **minor 3rd**: one key closer, and darker. Play C, then the black key E♭.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 63],
+                task: .playInOrder([60, 63])
+            ),
+            LessonStep(
+                "Seven semitones is a **perfect 5th**: open and steady, neither bright nor dark. It's the sound of a power chord. Play C, then G.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 67],
+                task: .playInOrder([60, 67])
+            ),
+            LessonStep(
+                "Five semitones is a **perfect 4th**: nearly as open, but it wants to move on. Play C, then F.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 65],
+                task: .playInOrder([60, 65])
+            ),
+            LessonStep(
+                "The same distance from another key sounds the same, only higher. This starts on F. Which of the four is it? Play both notes.",
+                keyboard: KeyboardIllustration(highlighted: [65]),
+                sound: [65, 69],
+                task: .playInOrder([65, 69])
+            ),
+            LessonStep(
+                "Intervals go **down** too. This is a perfect 5th down from G. Play both notes.",
+                keyboard: KeyboardIllustration(highlighted: [67]),
+                sound: [67, 60],
+                task: .playInOrder([67, 60])
+            ),
+            LessonStep(
+                "To find a melody by ear, you hear each move as an interval from the note before. In a **piano roll**, an interval is a number of rows: count them once, and you know how far to move the next note. In Practice, choose **Intervals**: the first key is marked, and you play both notes."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60], labels: [60: "C", 63: "3", 64: "4", 65: "5", 67: "7"]),
+            [
+                "Minor 3rd": "**3** semitones. Darker.",
+                "Major 3rd": "**4** semitones. Bright and warm.",
+                "Perfect 4th": "**5** semitones. Open, and wants to move on.",
+                "Perfect 5th": "**7** semitones. Open and steady: a power chord.",
+                "Anywhere": "The same number of semitones sounds the same from every key.",
+                "Piano roll": "An interval is a number of rows up or down.",
+            ]
+        )
+    )
+
+    public static let majorOrMinor = Lesson(
+        id: "playBack.chords",
+        title: "Major or Minor by Ear",
+        summary: "One note in the middle makes the difference.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "A **major chord** sounds bright. Here are its notes one at a time, from the lowest, the **root**: C, E, G. Play all three.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 64, 67],
+                task: .playEach([60, 64, 67])
+            ),
+            LessonStep(
+                "A **minor chord** sounds darker. Only the middle note changes: it's **one semitone lower**. Play C, E♭ and G.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 63, 67],
+                task: .playEach([60, 63, 67])
+            ),
+            LessonStep(
+                "So listen for the **middle note**. The outer two are the same in both: a perfect 5th apart. Hear major, then minor.",
+                keyboard: KeyboardIllustration(highlighted: [60, 67]),
+                sound: [60, 64, 67, 60, 63, 67]
+            ),
+            LessonStep(
+                "Bright or dark? The root is F. Play the three notes you hear.",
+                keyboard: KeyboardIllustration(highlighted: [65]),
+                sound: [65, 68, 72],
+                task: .playEach([65, 68, 72])
+            ),
+            LessonStep(
+                "And this one? The root is G.",
+                keyboard: KeyboardIllustration(highlighted: [67]),
+                sound: [67, 71, 74],
+                task: .playEach([67, 71, 74])
+            ),
+            LessonStep(
+                "When you jam, find the **bass note** first: it's most often the root. Then try the middle note above it: four semitones up for major, three for minor. One of them fits. In Practice, choose **Chords**: the notes sound together, and the root is marked."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60, 67], labels: [60: "root", 63: "minor", 64: "major", 67: "5th"]),
+            [
+                "Major": "**Bright.** Middle note 4 semitones above the root.",
+                "Minor": "**Darker.** Middle note 3 semitones above the root.",
+                "Outer notes": "The same in both: a perfect 5th, 7 semitones.",
+                "By ear": "Find the bass note, then try both middle notes. One fits.",
+            ]
+        )
+    )
+
+    public static let tunes = Lesson(
+        id: "playBack.melodies",
+        title: "Playing a Tune Back",
+        summary: "First note, direction, step or leap.",
+        audiences: [.improvising],
+        steps: [
+            LessonStep(
+                "To play back a tune, find its **first note**, then follow the moves: **up or down**, a **step** or a **leap**? This one starts on C and goes up by step.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 62, 64],
+                task: .playInOrder([60, 62, 64])
+            ),
+            LessonStep(
+                "This one starts on G and goes the other way.",
+                keyboard: KeyboardIllustration(highlighted: [67]),
+                sound: [67, 65, 64],
+                task: .playInOrder([67, 65, 64])
+            ),
+            LessonStep(
+                "Now with a **leap**: you skip over a key or more. It starts on C, leaps up, then takes a step.",
+                keyboard: KeyboardIllustration(highlighted: [60]),
+                sound: [60, 64, 65],
+                task: .playInOrder([60, 64, 65])
+            ),
+            LessonStep(
+                "**Sing or hum it** before you play. If you can hum it, you've already heard it right; what's left is finding the keys. This starts on E.",
+                keyboard: KeyboardIllustration(highlighted: [64]),
+                sound: [64, 62, 60, 67],
+                task: .playInOrder([64, 62, 60, 67])
+            ),
+            LessonStep(
+                "Listen for **home**, the note where a tune comes to rest. When you know it's C, you can hear where every other note lies. No key marked this time: it starts on G and comes home.",
+                sound: [67, 64, 62, 60],
+                task: .playInOrder([67, 64, 62, 60])
+            ),
+            LessonStep(
+                "Work out tunes you know in the same way, a few notes at a time. Then change a note or two: that's how **improvising** begins. In Practice, choose **Melodies**. C plays first, then the melody."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60], labels: [60: "home", 62: "D", 64: "E", 65: "F", 67: "G"]),
+            [
+                "First note": "Find it before anything else.",
+                "Each move": "Up or down? A step to the next key, or a leap?",
+                "Hum it": "What you can hum, you've heard right.",
+                "Home": "The note where the tune comes to rest.",
+                "A few at a time": "Three or four notes, then the next ones.",
             ]
         )
     )

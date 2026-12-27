@@ -163,27 +163,64 @@ extension ModeController where Item == GeographyItem {
 extension ModeController where Item == PlayBackItem {
     /// Gap between the reference C and the note.
     static let referenceGap: Duration = .milliseconds(800)
+    /// Between the notes of an interval or a melody.
+    static let noteGap: Duration = .milliseconds(550)
 
     static func playBack(settings: SettingsStore, stats: StatsController, sound: SoundController,
                          input: InputHub) -> PlayBackController {
-        PlayBackController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
-            candidates: { $0.playBack.candidates() },
+        let player = PlayBackPlayer(sound: sound)
+        return PlayBackController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, stats, previous in
+                var rng = SystemRandomNumberGenerator()
+                return settings.playBack.next(stats: stats, excluding: previous, using: &rng)
+            },
+            allows: { $0.playBack.allows($1) },
             acceptAnyOctave: { $0.playBack.octaveMode == .any },
             spokenName: { $0.name($1) },
             present: { item in
+                player.stop()
                 var delay = Duration.zero
-                if settings.value.playBack.playReference {
-                    sound.play(UInt8(item.referenceMIDI))
+                if settings.value.playBack.playReference, item.usesReference {
+                    player.play([item.referenceMIDI], gap: .zero, after: .zero)
                     delay = referenceGap
                 }
-                sound.play(UInt8(item.pitch.midiNumber), after: delay)
-                return delay
+                // Answers count from the last note on; before that there's nothing to answer yet.
+                return player.play(item.notes, gap: item.isTogether ? .zero : noteGap, after: delay)
             },
             answered: { attempt in
                 // Hearing the right note after a miss is the lesson, whatever the general playback setting.
-                if !attempt.isCorrect { sound.play(UInt8(attempt.item.pitch.midiNumber), after: .milliseconds(350)) }
+                guard !attempt.isCorrect else { return }
+                player.stop()
+                player.play(attempt.item.notes, gap: attempt.item.isTogether ? .zero : noteGap, after: .milliseconds(350))
+            },
+            minimumReview: { attempt in
+                guard !attempt.isCorrect, attempt.item.notes.count > 1 else { return .zero }
+                return .milliseconds(1250) + (attempt.item.isTogether ? .zero : noteGap * (attempt.item.notes.count - 1))
             }
         ))
+    }
+}
+
+/// Plays what's to be heard, and can stop: skipping halfway through a melody shouldn't leave it sounding under the next one.
+@MainActor
+private final class PlayBackPlayer {
+    private let sound: SoundController
+    private var playing: [Task<Void, Never>] = []
+
+    init(sound: SoundController) { self.sound = sound }
+
+    /// Returns when the last note starts.
+    @discardableResult
+    func play(_ notes: [Int], gap: Duration, after delay: Duration) -> Duration {
+        for (index, note) in notes.enumerated() {
+            if let task = sound.play(UInt8(clamping: note), after: delay + gap * index) { playing.append(task) }
+        }
+        return delay + gap * (notes.count - 1)
+    }
+
+    func stop() {
+        playing.forEach { $0.cancel() }
+        playing.removeAll()
     }
 }
 
