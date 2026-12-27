@@ -64,11 +64,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
-- **README screenshots** (`docs/images/screenshot-{light,dark}.png`) are real window captures, not snapshots:
+- **README screenshots** (`docs/images/*-{light,dark}.png`; all but `screenshot-*` scaled to 1280 pixels wide) are real window captures, not snapshots:
   launch with `--open noteID.practice` (light: run the binary with `-NSRequiresAquaSystemAppearance YES`, then
   `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
   `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
-  draw the sidebar and toolbar materials.
+  draw the sidebar and toolbar materials. Use a copy with another bundle id and made-up stats, never the user's own.
 - **App icon**: drawn by `scripts/make-icon.swift`. After changing it, renew the README's copy, `docs/images/icon.png` (the
   256-pixel size).
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines

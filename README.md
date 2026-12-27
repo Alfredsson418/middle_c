@@ -2,99 +2,156 @@
 
 # Middle C
 
-A native macOS app for piano practice.
+A Mac app for practising piano: reading notes and rhythms, chords, scales and keys, and finding notes by ear. Play the
+answers on a MIDI keyboard, on the Mac's own keyboard, or by clicking the on-screen piano.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img src="docs/images/screenshot-light.png" alt="Middle C practising Note Identification: a note on the bass staff, the sidebar with the practice modes, a switch between lessons, practice and statistics, and an on-screen piano with Musical Typing key caps." width="800">
+  <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the bass staff, the sidebar with the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
 </picture>
 
-Play on a MIDI keyboard, on the Mac keyboard (Logic-style Musical Typing), or by clicking the on-screen piano.
+- **Nine practice modes**, each with short lessons, and practice that brings up what you find hard more often
+- **A daily session** of 5 to 15 minutes that picks what to practise, with a calendar and reminders
+- **For sheet music, improvising and producing**: lessons start with the basics and go on to what they're good for
+- **Private**: no account, no tracking, and it works offline
+
+[Install](#install) · [Getting started](#getting-started) · [Features](#features) · [Your data](#your-data) ·
+[Building and contributing](#building-and-contributing)
+
+## Install
+
+You need a Mac with macOS 15 or later. There's no ready-made download yet, so you build the app yourself, with a few
+commands in Terminal.
+
+1. Install Apple's Command Line Tools (Swift 6.2 or later), if you don't have them. Xcode isn't needed.
+
+   ```sh
+   xcode-select --install
+   ```
+
+2. Get the code and install the app in your Applications folder:
+
+   ```sh
+   git clone https://github.com/Alfredsson418/middle_c.git
+   cd middle_c
+   make install
+   ```
+
+To update later, run `git pull` and `make install` in the same folder. Your statistics and settings are kept.
+
+## Getting started
+
+1. **Connect a MIDI keyboard**, if you have one. It's found by itself. Without one, use the Mac's keyboard:
+   `A S D F G H J K L ;` are the white keys from C, `W E T Y U O P` the black keys, and `Z` and `X` change octave.
+2. **New to reading music?** Open Note Identification and start with its lessons.
+3. **Already know the basics?** Pick a mode and practise, or press Start under Today. Use Choose Modes… to leave out what
+   you're not ready for.
+
+**No sound from your MIDI keyboard?** Middle C expects it to make its own sound. If it doesn't, turn on Echo MIDI keyboard
+in Settings → Sound. There you can also change the instrument: the built-in piano, any Audio Unit you have installed, or
+MIDI output to Logic or a digital piano.
+
+**Not sure your keyboard works?** Window → Input Monitor (⌥⌘I) shows every note that comes in.
 
 ## Features
 
-There are nine practice modes, in the same groups as in the app's sidebar. Each has interactive **lessons**, **practice**
-that brings up what you find hard more often, and its own **statistics**.
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
+        <img src="docs/images/today-light.png" alt="The Today page: a ten-minute session in three parts, days in a row, and a calendar with a square for each day of practice.">
+      </picture>
+      <br><b>Today</b>: a session picked for you, and your practice calendar
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/lesson-dark.png">
+        <img src="docs/images/lesson-light.png" alt="A lesson about chord inversions: C/E and C/G on a treble staff, with a Listen button.">
+      </picture>
+      <br><b>Lessons</b>: a step at a time, with things to hear and play
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/rhythm-dark.png">
+        <img src="docs/images/rhythm-light.png" alt="Rhythm Reading: two bars of 4/4 to play along with a click, on any key.">
+      </picture>
+      <br><b>Rhythm Reading</b>: play a rhythm with the click
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/statistics-dark.png">
+        <img src="docs/images/statistics-light.png" alt="Statistics for Note Identification: each note on the treble and bass staff, coloured by how well it's known.">
+      </picture>
+      <br><b>Statistics</b>: see which notes you know well
+    </td>
+  </tr>
+</table>
+
+(The practice data in these pictures is made up.)
 
 ### Reading
 
-- **Note Identification**: a note appears on the staff; play it. Practise all notes, landmark notes, lines or spaces only,
-  or your own pick from the statistics heatmap. A 60-second timed sprint (⌘T) keeps your best score per setup.
-- **Interval Reading**: two notes on the staff, stacked (play them together) or one after the other (play them in order).
-  The interval is named after you answer. 2nds to 5ths, naturals, treble clef to start; 6ths to octaves, sharps and
-  flats, bass or grand staff in Settings.
-- **Sight-Reading Phrases**: a short melody in a key, played in order at your own pace. A cursor marks the next note and
-  waits if you miss it. Melodies are made up as you go, around the notes you find hardest in Note Identification. Bass or
-  treble clef, 4 to 8 notes.
-- **Rhythm Reading**: a written rhythm, a count-in, and a click to play it against, on any key. Each note is marked on
-  time, early or late. From quarters and halves up to sixteenths, in 2/4, 3/4 or 4/4, at 40 to 208 BPM. If headphones
-  delay the sound, calibrate by tapping along to the click.
+- **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for
+  60 seconds.
+- **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
+- **Sight-Reading Phrases**: play short melodies in a key, at your own pace. They're made up as you go, around the notes you
+  find hardest.
+- **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late.
 
 ### Theory
 
-- **Scale Identification**: a scale is named ("E♭ major", "A minor pentatonic", "D dorian"); play it up an octave from the
-  tonic, or each note once in any order. Notes appear on the staff, spelled, as you find them. Major to start; natural
-  and harmonic minor, major and minor pentatonic, blues, and the Dorian, Phrygian, Lydian and Mixolydian modes in the
-  Scales menu. Keys are added around the circle of fifths.
-- **Chord Identification**: a chord symbol ("Am", "C/E") or a chord on the staff; play it. Symbols take any voicing;
-  written chords and slash chords need the right bass note. Judged when you let go, so chords can be rolled. A wrong
-  answer names what you played. Major and minor triads to start; diminished, augmented, sevenths, inversions and
-  black-key roots in the Chords menu.
-- **Key Signatures**: name the major or minor key of a signature, or read a note in a key. Up to two sharps or flats to
-  start, up to seven in the Keys menu.
+- **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes.
+- **Chord Identification**: play a chord from its symbol or from the staff, from triads to sevenths and inversions.
+- **Key Signatures**: name the key of a signature, and read notes in it.
 
 ### Keyboard and ear
 
-- **Keyboard Geography**: a note name such as "F♯" is shown and you find the key, anywhere or in a given octave ("F♯3").
-  No staff and no note names on the keys: it trains finding keys without looking.
-- **Play It Back**: a C plays, then a note; find the note on the keyboard by ear. Replay with Space. White keys in one
-  octave to start; black keys, more octaves and exact-octave answers in Settings.
+- **Keyboard Geography**: a note is named; find its key.
+- **Play It Back**: hear a note, then find it.
 
-### Daily practice
+### Every day
 
-- **Today**: a session of 5, 10 or 15 minutes, put together from what you find hard and what you haven't practised lately,
-  among the modes you include.
-- **Practice calendar**: a square per day for the last year, darker the longer you practised, with today's time and your
-  days in a row.
-- **Reminders** (Settings → Daily): at a time and on days you choose, as notifications on this Mac or through Apple's
-  Reminders on all your devices. Days you've already practised are skipped.
+- **Today**: a session put together from what you find hard and what you haven't practised lately, and a calendar of the past
+  year.
+- **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've
+  already practised are skipped.
 
-### Lessons
+### And also
 
-Short lessons, a step at a time, with things to try on the staff or the keyboard, and a cheat sheet for each to look at or
-print. They're written for pianists who read music, improvise or produce in a DAW: fundamentals first, then, where it
-applies, what the skill means for improvising (by ear, which notes fit) or producing (piano rolls, MIDI). Lessons with
-such material are labelled Sheet Music, Improvising or Production.
+- **Piano**: play freely and see the notes on the staff and the names of your chords, with a metronome.
+- **Cheat sheets**: a page to look at or print for every lesson.
+- **MusicXML export**: open the rhythm or phrase on screen in a notation program.
 
-### Tools
+What's planned is in the [roadmap](docs/ROADMAP.md).
 
-- **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or chord (with
-  inversion, slash bass and alternative readings). With a metronome (⌘K): 40 to 208 BPM, an accent every 2 to 6 beats or
-  none.
-- **MusicXML export** (File → Export as MusicXML…, ⇧⌘E): save the rhythm or phrase on screen to open it in a notation
-  program.
-- **Input Monitor** (Window menu, ⌥⌘I): every note that comes in, to check that a keyboard works. Practice is paused while
-  its window is in front.
+## Your data
 
-What's planned: see [docs/ROADMAP.md](docs/ROADMAP.md).
+Everything stays on your Mac, and Middle C never connects to the internet itself. The one thing that can leave your Mac is
+reminders, if you choose to get them on all your devices: those go through Apple's Reminders and iCloud.
 
-## Requirements
+Your statistics are in one file, which you can copy as a backup. Settings → General has a button that shows it in Finder:
 
-- macOS 15 or later
-- Swift 6.2+ (Xcode Command Line Tools are enough; Xcode is not needed)
-
-## Usage
-
-```sh
-make run                # build, bundle into build/MiddleC.app, launch
-make run ARGS=--debug   # with a fake input source for testing without hardware
-make test
-make bundle CONFIG=release
-make install            # release build into /Applications/Middle C.app (rerun to update)
-make clean
+```
+~/Library/Application Support/com.middlec.app/stats.json
 ```
 
-Musical Typing: `A S D F G H J K L ;` are white keys from C, `W E T Y U O P` black keys, `Z`/`X` change octave.
+## Building and contributing
 
-Sound (Settings → Sound): Apple's built-in piano, any installed Audio Unit instrument, or MIDI output to Logic
-(Middle C appears there as a MIDI input) or to a digital piano.
+```sh
+make run                # build and launch
+make run ARGS=--debug   # with made-up input, for testing without a keyboard
+make test               # run the tests
+make clean              # remove what was built
+```
+
+It's written in Swift and SwiftUI without third-party libraries. [AGENTS.md](AGENTS.md) explains how the code is organised
+and the conventions it follows.
+
+Found a bug or have an idea? [Open an issue](https://github.com/Alfredsson418/middle_c/issues).
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
