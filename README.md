@@ -8,7 +8,7 @@ answers on a MIDI keyboard, on the Mac's own keyboard, or by clicking the on-scr
   <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the bass staff, the sidebar with the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
 </picture>
 
-- **Nine practice modes**, each with short lessons, and practice that brings up what you find hard more often
+- **Ten practice modes**, each with short lessons, and practice that brings up what you find hard more often
 - **A daily session** of 5 to 15 minutes that picks what to practise, with a calendar and reminders
 - **For sheet music, improvising and producing**: lessons start with the basics and go on to what they're good for
 - **Private**: no account, no tracking, and it works offline
@@ -109,6 +109,8 @@ MIDI output to Logic or a digital piano.
 
 - **Keyboard Geography**: a note is named; find its key.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
+- **Finger Drumming**: learn where each drum is on a 4×4 pad controller, then play beats from a step grid with a click, and see
+  which drum comes early or late. Works with the pads you have, or with the Mac's keyboard: the rows from `1`, `Q`, `A` and `Z`.
 
 ### Your own pieces
 

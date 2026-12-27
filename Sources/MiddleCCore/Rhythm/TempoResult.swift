@@ -29,11 +29,14 @@ public struct TempoResult: Sendable, Equatable {
     public var mistakes: Int { extras + marks.count { $0 != .right } }
 
     /// "5 right, 1 late, 1 wrong key".
-    public var summary: String {
+    public var summary: String { summary(keyName: "key") }
+
+    /// `keyName` is what's played on: a key or a pad.
+    public func summary(keyName: String) -> String {
         if isClean { return "Every note right, and on the beat" }
         func count(_ mark: Mark) -> Int { marks.count { $0 == mark } }
         let parts = [(count(.right), "right"), (count(.early), "early"), (count(.late), "late"),
-                     (count(.wrongKey), count(.wrongKey) == 1 ? "wrong key" : "wrong keys"), (count(.missed), "missed"), (extras, "extra")]
+                     (count(.wrongKey), count(.wrongKey) == 1 ? "wrong \(keyName)" : "wrong \(keyName)s"), (count(.missed), "missed"), (extras, "extra")]
         return parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
     }
 }
@@ -60,6 +63,8 @@ public struct KeyRun: TimedRun {
     public let end: ContinuousClock.Instant
     /// One per note of each moment; nil while it's still to come.
     public private(set) var marks: [[TempoResult.Mark?]]
+    /// How far off each right key was, on time or not; negative is early.
+    public private(set) var offsets: [[Duration?]]
     /// Keys no note asked for.
     public private(set) var extras = 0
     /// Every key that counted, in order.
@@ -74,6 +79,7 @@ public struct KeyRun: TimedRun {
         self.grid = BeatGrid(start: grid.start + calibration, bpm: grid.bpm)
         end = self.grid.time(ofBeat: Double(beatCount))
         marks = moments.map { Array(repeating: nil, count: $0.notes.count) }
+        offsets = moments.map { Array(repeating: nil, count: $0.notes.count) }
         times = RhythmJudge(beats: moments.map(\.beat), grid: self.grid, tolerance: tolerance)
     }
 
@@ -89,7 +95,9 @@ public struct KeyRun: TimedRun {
         let notes = moments[index].notes
         let open = notes.indices.filter { marks[index][$0] == nil }
         if let note = open.first(where: { AnswerJudge.matches(key, notes[$0], anyOctave: anyOctave) }) {
-            marks[index][note] = switch times.timing(times.due[index].duration(to: time)) {
+            let offset = times.due[index].duration(to: time)
+            offsets[index][note] = offset
+            marks[index][note] = switch times.timing(offset) {
             case .onTime: .right
             case .early: .early
             case .late: .late

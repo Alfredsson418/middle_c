@@ -78,6 +78,12 @@ final class StatsController {
         save()
     }
 
+    func record(_ run: KeyRun, of take: GrooveTake) {
+        book.record(run, of: take, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
+        answered(mode: DrumSettings.mode, isCorrect: TempoResult(run).isClean)
+        save()
+    }
+
     /// Seconds since the answer before this one, in any mode; nil for the first since launch.
     private func secondsSinceLastAnswer() -> Double? {
         let now = ContinuousClock.now

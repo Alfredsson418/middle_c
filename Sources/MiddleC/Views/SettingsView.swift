@@ -40,6 +40,9 @@ struct SettingsView: View {
                 Tab("Rhythm", systemImage: "metronome", value: "rhythm") {
                     RhythmSettingsForm()
                 }
+                Tab("Drums", systemImage: "square.grid.3x3.fill", value: DrumSettings.mode) {
+                    DrumSettingsForm()
+                }
             }
             Tab("Daily", systemImage: "calendar", value: "daily") {
                 DailySettingsForm()
@@ -51,7 +54,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 800)
+        .frame(width: 860)
         .frame(minHeight: 420)
     }
 }

@@ -68,6 +68,10 @@ struct PracticeMode: Identifiable {
                      symbol: "ear",
                      lessons: PlayBackLessons.all,
                      practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
+        PracticeMode(id: DrumSettings.mode, title: "Finger Drumming", group: .keyboard,
+                     symbol: "square.grid.3x3.fill",
+                     lessons: DrumLessons.all,
+                     practice: { AnyView(DrumPracticeView()) }, statistics: { AnyView(DrumStatisticsView()) }),
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }

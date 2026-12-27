@@ -90,19 +90,29 @@ public struct ModeStanding: Sendable, Equatable {
     public let solid: Int
 
     public init(_ book: StatsBook, mode: String) {
-        let measure = Mastery.Measure(mode: mode)
         let scores = book.entries.filter { PracticeHistory.modeID(ofKey: $0.key) == mode && !Self.isPart($0.key) }
-            .compactMap { Mastery.score($0.value, measure: measure) }
+            .compactMap { Mastery.score($0.value, measure: Mastery.Measure(statsKey: $0.key)) }
         seen = scores.count
         solid = scores.count { Mastery.tier(for: $0) >= 3 }
     }
 
-    /// One degree of a scale (`scales:Eb-major:4`), which the scale itself already counts.
+    /// One degree of a scale (`scales:Eb-major:4`), or one piece of the kit in grooves (`drums:hit:snare`), which the scale or
+    /// the groove itself already counts.
     static func isPart(_ key: String) -> Bool {
-        key.hasPrefix("scales:") && key.split(separator: ":").count > 2
+        key.hasPrefix("scales:") && key.split(separator: ":").count > 2 || key.hasPrefix("\(DrumSettings.mode):hit:")
     }
 }
 
 extension Mastery.Measure {
+    /// What's kept under a key: in Finger Drumming, the time to find a pad but the distance from the beat in grooves.
+    public init(statsKey key: String) {
+        let mode = PracticeHistory.modeID(ofKey: key)
+        if mode == DrumSettings.mode {
+            self = key.hasPrefix("\(mode):pad:") ? .responseTime : .beatDistance
+        } else {
+            self.init(mode: mode)
+        }
+    }
+
     public init(mode: String) { self = mode == "rhythm" ? .beatDistance : .responseTime }
 }

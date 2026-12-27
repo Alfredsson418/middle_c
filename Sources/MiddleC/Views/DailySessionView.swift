@@ -209,7 +209,7 @@ struct DailyBlockList: View {
         }
         let result = session.results[index]
         // Rhythms are played clean or not.
-        let word = blocks[index].mode == "rhythm" ? "clean" : "correct"
+        let word = ["rhythm", DrumSettings.mode].contains(blocks[index].mode) ? "clean" : "correct"
         return "\(result.correct) of \(result.answers) \(word), \(PracticeTime.short(result.seconds))"
     }
 }

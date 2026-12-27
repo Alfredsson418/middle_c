@@ -121,6 +121,13 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   pace and `KeyRun` in time. A `Score` counts in its time signature's beats (`beatUnit`), its bars can differ in length, and a staff can
   have two voices. Songs are drawn a line at a time (`ScoreLineView`). The `song` snapshot sheet shows all that.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
+- **Finger Drumming** (`Sources/MiddleCCore/Drums/`): everything is judged as a `DrumPiece`, never as the note that came in: `PadLayout`
+  (the player's own, set up on the practice screen) turns one into the other, and `piece.note` stands for the piece from there on.
+  `Groove.all` is data, a row of `x` and `.` per piece; `GrooveTake` repeats one and is judged by `KeyRun`. A screen with pads uses
+  `.playsPads(layout)`: the Mac's keys are then pads, and hits sound `DrumKitSink` (or channel 10 over MIDI) instead of the
+  piano. Stats: `drums:pad:` is timed to find the pad, `drums:groove:` and `drums:hit:` by distance from the beat
+  (`Mastery.Measure(statsKey:)`). Keep what changes with every hit in small views of its own, so redrawing doesn't delay the next
+  hit's sound. Lessons use `groove:`, `pads:` and `.hitPads`. The `drums` snapshot sheet shows it.
 - **MusicXML** (`Sources/MiddleCCore/Export/MusicXML.swift`): element order matters. `make snapshot` writes examples to
   `build/snapshots/*.musicxml`; validate them against the official MusicXML 4.0 XSD after changing the writer.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players

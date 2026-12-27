@@ -26,6 +26,14 @@ enum SoundCheck {
             }
         }
         sink.suspend()
+        do {
+            let levels = try DrumKitSink.levels()
+            let silent = levels.filter { $0.peak < 0.01 }.map(\.piece.title), endless = levels.filter { $0.tail > 0.01 }.map(\.piece.title)
+            print(silent.isEmpty && endless.isEmpty ? "✔ Drum kit: all \(levels.count) pieces sound and ring out"
+                  : "✘ Drum kit: silent \(silent), never ends \(endless)")
+        } catch {
+            print("✘ Drum kit: \(error)")
+        }
         await checkMetronome()
 
         let midi = MIDIOutputSink()

@@ -7,6 +7,8 @@ public struct NoteStats: Codable, Sendable, Equatable {
     /// Exponentially weighted average response time of correct answers, in seconds; nil until the first
     /// correct answer. Recent answers count most, so it tracks improvement instead of the lifetime average.
     public var averageResponseTime: Double?
+    /// Where hits against a beat land, in seconds: negative is early. Averaged like the time; nil where it isn't kept.
+    public var averageOffset: Double?
     public var lastSeen: Date?
 
     /// Weight of the newest sample. 0.3 means roughly the last 5–6 answers dominate.
@@ -17,9 +19,10 @@ public struct NoteStats: Codable, Sendable, Equatable {
     public init() {}
 
     /// `responseTime` is nil when there's nothing to time (a rest in a rhythm).
-    public mutating func record(isCorrect: Bool, responseTime: Duration?, at date: Date) {
+    public mutating func record(isCorrect: Bool, responseTime: Duration?, offset: Duration? = nil, at date: Date) {
         attempts += 1
         lastSeen = date
+        if let offset = offset?.seconds { averageOffset = averageOffset.map { $0 + Self.smoothing * (offset - $0) } ?? offset }
         guard isCorrect else { return }
         correct += 1
         guard let responseTime else { return }

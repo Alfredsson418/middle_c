@@ -73,14 +73,16 @@ public struct CheatSheet: Sendable, Equatable {
     public var rhythm: RhythmIllustration?
     public var staff: StaffIllustration?
     public var keyboard: KeyboardIllustration?
+    public var groove: Groove?
 
     /// Rows in order, written as `["Term": "Detail", …]`.
     public init(staff: StaffIllustration? = nil, keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil,
-                _ rows: KeyValuePairs<String, String>) {
+                groove: Groove? = nil, _ rows: KeyValuePairs<String, String>) {
         self.rows = rows.map { Row($0.key, $0.value) }
         self.rhythm = rhythm
         self.staff = staff
         self.keyboard = keyboard
+        self.groove = groove
     }
 }
 
@@ -92,20 +94,37 @@ public struct LessonStep: Sendable, Equatable {
     public var keyboard: KeyboardIllustration?
     /// A rhythm, with a Listen button that plays it with the click.
     public var rhythm: RhythmIllustration?
+    /// A drum beat on the step grid, with a Listen button.
+    public var groove: Groove?
+    /// Shows the pads instead of a piano, these ones tinted and named.
+    public var pads: Set<DrumPiece>?
     /// MIDI notes played one after another: by a Listen button, and automatically when the step has a task.
     public var sound: [Int]
     public var task: LessonTask?
 
     public init(_ text: String, staff: StaffIllustration? = nil, grandStaff: GrandStaffIllustration? = nil,
-                keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil, sound: [Int] = [],
+                keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil,
+                groove: Groove? = nil, pads: Set<DrumPiece>? = nil, sound: [Int] = [],
                 task: LessonTask? = nil) {
         self.text = text
         self.staff = staff
         self.grandStaff = grandStaff
         self.keyboard = keyboard
         self.rhythm = rhythm
+        self.groove = groove
+        self.pads = pads
         self.sound = sound
         self.task = task
+    }
+
+    /// Whether a piece has to be hit.
+    public func asks(for piece: DrumPiece) -> Bool {
+        if case .hitPads(let pieces) = task { pieces.contains(piece) } else { false }
+    }
+
+    /// Played on pads: the Mac's keys are pads too then.
+    public var usesPads: Bool {
+        if case .hitPads = task { true } else { pads != nil || groove != nil }
     }
 }
 
@@ -228,6 +247,8 @@ public enum LessonTask: Sendable, Equatable {
     case playInOrder([Int])
     /// Play the step's rhythm with the click, on any key.
     case playRhythm
+    /// Hit these pads one after another, at any speed.
+    case hitPads([DrumPiece])
 
     public func isSolved(byClicking position: Int) -> Bool {
         if case .clickStaff(let target) = self { position == target } else { false }
@@ -236,7 +257,7 @@ public enum LessonTask: Sendable, Equatable {
     /// Keys the task accepts; nil for click tasks.
     public var targets: Set<Int>? {
         switch self {
-        case .clickStaff, .playRhythm: nil
+        case .clickStaff, .playRhythm, .hitPads: nil
         case .play(let keys), .playEach(let keys): keys
         case .playInOrder(let keys): Set(keys)
         }
@@ -249,6 +270,7 @@ public enum LessonTask: Sendable, Equatable {
         case .play: 1
         case .playEach(let keys): keys.count
         case .playInOrder(let keys): keys.count
+        case .hitPads(let pieces): pieces.count
         }
     }
 
@@ -298,14 +320,19 @@ public struct LessonTaskState: Sendable, Equatable {
             progress = found.count
             isSolved = found == keys
             return isSolved ? .solved : .progress
-        case .playInOrder(let keys):
-            // A wrong key doesn't start the melody over: carry on from the same note, as in Practice.
-            guard note == keys[progress] else { return .wrong }
-            found.insert(note)
-            progress += 1
-            isSolved = progress == keys.count
-            return isSolved ? .solved : .progress
+        case .playInOrder(let keys): return handle(note, of: keys)
+        // Pads arrive as their piece's own note.
+        case .hitPads(let pieces): return handle(note, of: pieces.map(\.note))
         }
+    }
+
+    /// A wrong key doesn't start the melody over: carry on from the same note, as in Practice.
+    private mutating func handle(_ note: Int, of keys: [Int]) -> Outcome {
+        guard note == keys[progress] else { return .wrong }
+        found.insert(note)
+        progress += 1
+        isSolved = progress == keys.count
+        return isSolved ? .solved : .progress
     }
 
     /// For tasks that aren't answered one key at a time: a click on the staff, or a rhythm.

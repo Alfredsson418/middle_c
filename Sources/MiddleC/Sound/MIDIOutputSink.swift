@@ -72,6 +72,12 @@ final class MIDIOutputSink: NoteSink {
         sounding.remove(note)
     }
 
+    /// On a channel of its own, for drums.
+    func send(_ kind: NoteEvent.Kind, note: UInt8, velocity: UInt8, channel: UInt8) {
+        onSent?(kind, note)
+        send(kind == .on ? UMPEncoder.noteOn(note: note, velocity: velocity, channel: channel) : UMPEncoder.noteOff(note: note, channel: channel))
+    }
+
     func allNotesOff() {
         for note in sounding { noteOff(note) }
         send(UMPEncoder.allNotesOff(channel: channel))

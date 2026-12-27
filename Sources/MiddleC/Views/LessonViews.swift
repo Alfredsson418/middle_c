@@ -100,6 +100,7 @@ struct LessonPlayerView: View {
     @Environment(SoundController.self) private var sound
     @Environment(SettingsStore.self) private var settings
     @Environment(LessonInput.self) private var lessonInput
+    @Environment(InputHub.self) private var input
     @Environment(\.dismiss) private var dismiss
 
     @State private var index = 0
@@ -107,6 +108,7 @@ struct LessonPlayerView: View {
     @State private var feedback: Feedback?
     @State private var wrongKey: Int?
     @State private var loaded = false
+    @State private var inputOwner = UUID()
     @State private var showsCheatSheet = false
     /// Times the step's rhythm was played through, clean or not.
     @State private var rhythmTries = 0
@@ -128,6 +130,20 @@ struct LessonPlayerView: View {
     private var canContinue: Bool { step.task == nil || task?.isSolved == true || rhythmTries >= 2 }
     private var showsKeyboard: Bool { step.keyboard != nil || step.task?.targets != nil || step.task == .playRhythm }
     private var rhythm: RhythmSession { lessonInput.rhythm }
+
+    /// The player's own pads, unless they leave out something the lesson needs.
+    private var padLayout: PadLayout {
+        let own = settings.value.drums.layout
+        return Set(DrumPiece.allCases.filter { piece in lesson.steps.contains { $0.asks(for: piece) } }).isSubset(of: own.pieces) ? own : .generalMIDI
+    }
+
+    private var padMarks: [DrumPiece: Color] {
+        var marks = Dictionary(uniqueKeysWithValues: (step.pads ?? []).map { ($0, Color.accentColor.opacity(0.6)) })
+        // With a grid to read, finding the pad is the exercise.
+        if step.groove != nil, step.task != nil { marks = [:] }
+        if let wrongKey, let piece = DrumPiece(generalMIDI: wrongKey) { marks[piece] = .red }
+        return marks
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -155,6 +171,13 @@ struct LessonPlayerView: View {
                 .frame(height: 44)
                 .padding(.vertical, 6)
 
+            if step.usesPads {
+                PadGridView(layout: padLayout, heldNotes: input.heldNotes, marks: padMarks,
+                            showsKeys: input.musicalTyping.isEnabled, input: input.onScreen)
+                    .frame(width: 440, height: 184)
+                    .padding(.bottom, 10)
+            }
+
             if showsKeyboard {
                 LessonKeyboard(step: step, found: task?.found ?? [], wrongKey: wrongKey)
                     .frame(height: 120)
@@ -174,18 +197,16 @@ struct LessonPlayerView: View {
         }
         .sheet(isPresented: $showsCheatSheet) { CheatSheetSheet(lesson: lesson) }
         .focusedSceneValue(\.cheatSheetLesson, lesson)
+        .playsPads(step.usesPads ? padLayout : nil)
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
-            lessonInput.handler = { event in handle(event) }
-            rhythm.onFinish = { run in rhythmFinished(run) }
+            lessonInput.begin(inputOwner, onFinish: { run in rhythmFinished(run) }, handler: { event in handle(event) })
             guard !loaded else { return }
             loaded = true
             enter(store.progress.startStep(for: lesson))
         }
         .onDisappear {
-            lessonInput.handler = nil
-            rhythm.onFinish = nil
-            rhythm.cancel()
+            lessonInput.end(inputOwner)
         }
     }
 
@@ -194,6 +215,12 @@ struct LessonPlayerView: View {
         if let illustration = step.rhythm {
             RhythmStaffView(pattern: illustration.pattern, results: rhythm.run?.judge.results ?? [], labels: illustration.labels)
                 .frame(maxHeight: 200)
+        } else if let groove = step.groove {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !lessonInput.groove.isRunning)) { _ in
+                StepGridView(groove: groove, marks: hitMarks(groove), playhead: playhead(groove))
+            }
+        } else if step.usesPads {
+            Spacer(minLength: 0)
         } else if let staff = step.staff {
             LessonStaffView(illustration: staff, mark: mark, onClick: clickHandler)
                 .frame(maxHeight: 280)
@@ -241,6 +268,20 @@ struct LessonPlayerView: View {
         .padding(16)
     }
 
+    // MARK: Drums
+
+    private func playhead(_ groove: Groove) -> Int? {
+        guard lessonInput.groove.isRunning, let beat = lessonInput.groove.metronome.grid?.beat(at: .now), beat >= 0,
+              beat < Double(groove.beatCount) else { return nil }
+        return Int(beat * Double(Groove.stepsPerBeat))
+    }
+
+    /// The hits played so far, green on the grid.
+    private func hitMarks(_ groove: Groove) -> [Groove.Cell: TempoResult.Mark] {
+        guard case .hitPads = step.task, let task else { return [:] }
+        return Dictionary(uniqueKeysWithValues: groove.hits.prefix(task.progress).map { ($0, .right) })
+    }
+
     // MARK: Staff clicks
 
     private var clickHandler: ((Int) -> Void)? {
@@ -272,7 +313,11 @@ struct LessonPlayerView: View {
             return
         }
         guard var state = task else { return }
-        let note = Int(event.midiNote)
+        var note = Int(event.midiNote)
+        if step.usesPads {
+            guard let piece = padLayout.piece(for: note) else { return }
+            note = piece.note
+        }
         let outcome = state.handle(note: note)
         task = state
         switch outcome {
@@ -284,7 +329,8 @@ struct LessonPlayerView: View {
             show(.progress(found: state.progress, of: state.task.noteCount))
         case .wrong:
             wrongKey = note
-            let name = SpelledPitch(midi: note).name(settings.value.octaveNaming)
+            let name = step.usesPads ? DrumPiece(generalMIDI: note).map { "the \($0.title.lowercased())" } ?? "another pad"
+                : SpelledPitch(midi: note).name(settings.value.octaveNaming)
             show(.wrong("That's \(name). Try again."))
         case .ignored:
             break
@@ -326,6 +372,7 @@ struct LessonPlayerView: View {
     private func enter(_ newIndex: Int) {
         guard lesson.steps.indices.contains(newIndex) else { return }
         rhythm.cancel()
+        lessonInput.groove.cancel()
         rhythmTries = 0
         index = newIndex
         let newStep = lesson.steps[newIndex]
@@ -345,6 +392,18 @@ struct LessonPlayerView: View {
     }
 
     private func listen(after delay: Duration = .zero) {
+        if let groove = step.groove {
+            if lessonInput.groove.isRunning { return lessonInput.groove.cancel() }
+            let take = GrooveTake(groove, loops: 1)
+            var moment = 0
+            lessonInput.groove.listen(.init(plan: take.plan, bpm: groove.bpm, clickVolume: settings.value.metronome.volume, makeRun: {
+                KeyRun(moments: take.moments, beatCount: take.plan.beatCount, anyOctave: false, grid: $0)
+            })) { [sound] _ in
+                take.pieces(atMoment: moment).forEach { sound.playDrum($0) }
+                moment += 1
+            }
+            return
+        }
         if let illustration = step.rhythm {
             feedback = nil
             rhythm.listen(settings.value.rhythmTake(illustration.pattern, bpm: illustration.bpm, tolerance: .zero)) { length in
@@ -395,6 +454,7 @@ private struct LessonFooter: View {
                     case .clickStaff: Text("Click on the staff").foregroundStyle(.tertiary)
                     case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
                     case .playInOrder: Text("Play the notes in order").foregroundStyle(.tertiary)
+                    case .hitPads(let pieces): Text(pieces.count == 1 ? "Hit the pad" : "Hit the pads in order").foregroundStyle(.tertiary)
                     case .playRhythm: Text("Play any key to start the count-in").foregroundStyle(.tertiary)
                     case nil: EmptyView()
                     }
@@ -412,6 +472,12 @@ private struct LessonFooter: View {
                     .keyboardShortcut(playsRhythm ? nil : KeyboardShortcut(.space, modifiers: []))
                     .disabled(soundOff || rhythm.isRunning)
                     .help(soundOff ? "Sound is off (Settings → Sound)" : "Hear the rhythm with the click")
+            }
+            if step.groove != nil {
+                Button("Listen", systemImage: "speaker.wave.2", action: listen)
+                    .keyboardShortcut(.space, modifiers: [])
+                    .disabled(soundOff)
+                    .help(soundOff ? "Sound is off (Settings → Sound)" : "Hear the beat with the click (Space)")
             }
             if !step.sound.isEmpty {
                 Button("Listen", systemImage: "speaker.wave.2", action: listen)

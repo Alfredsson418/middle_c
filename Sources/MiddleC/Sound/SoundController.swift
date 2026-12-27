@@ -1,3 +1,4 @@
+import Foundation
 import MiddleCCore
 import Observation
 
@@ -15,11 +16,19 @@ final class SoundController {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private var loopback = LoopbackGuard()
     /// Which sink each echoed note went to, so its note-off follows even if the output changes meanwhile.
-    @ObservationIgnored private var echoed: [UInt8: any NoteSink] = [:]
+    @ObservationIgnored private var echoed: [UInt8: (sink: any NoteSink, note: UInt8)] = [:]
+    @ObservationIgnored private let drumKit = DrumKitSink()
+    @ObservationIgnored private let drumChannel: DrumChannelSink
+    @ObservationIgnored private weak var input: InputHub?
+    /// The pads on screen, latest last: a new screen appears before the old one is gone.
+    @ObservationIgnored private var pads: [(owner: UUID, layout: PadLayout)] = []
+    private(set) var drumProblem: String?
     @ObservationIgnored private var applied: PracticeSettings?
 
     init(settings: SettingsStore, input: InputHub) {
         self.settings = settings
+        self.input = input
+        drumChannel = DrumChannelSink(midiOut)
         input.onEvent = { [weak self] event in self?.echo(event) }
         input.shouldDrop = { [weak self] event in self?.loopback.shouldSuppress(event) ?? false }
         midiOut.onSent = { [weak self] kind, note in self?.loopback.recordSent(kind, note: note) }
@@ -48,6 +57,8 @@ final class SoundController {
     func apply(_ value: PracticeSettings) async {
         defer { applied = value }
         audio.volume = value.volume
+        drumKit.volume = value.volume
+        prepareDrums()
         midiOut.channel = UInt8(value.midiChannel - 1)
         if midiOut.target != value.midiOutputTarget {
             midiOut.allNotesOff()
@@ -103,6 +114,45 @@ final class SoundController {
         }
     }
 
+    // MARK: Drums
+
+    /// While a screen has pads, the Mac's keys are pads and hits sound the kit. Nil when it's gone.
+    func usePads(_ layout: PadLayout?, owner: UUID) {
+        let index = pads.firstIndex { $0.owner == owner }
+        switch (index, layout) {
+        case (let index?, let layout?): pads[index].layout = layout
+        case (let index?, nil): pads.remove(at: index)
+        case (nil, let layout?): pads.append((owner, layout))
+        case (nil, nil): return
+        }
+        input?.musicalTyping.pads = pads.last?.layout
+        prepareDrums()
+    }
+
+    private func prepareDrums() {
+        let output = settings.value.soundOutput
+        if pads.isEmpty || output == .off || output == .midiOutput { drumKit.stop() } else { drumKit.start() }
+        if drumProblem != drumKit.problem { drumProblem = drumKit.problem }
+    }
+
+    private var drumSink: (any NoteSink)? {
+        switch settings.value.soundOutput {
+        case .off: nil
+        case .builtInPiano, .audioUnit: drumKit
+        case .midiOutput: drumChannel
+        }
+    }
+
+    func playDrum(_ piece: DrumPiece) {
+        guard let sink = drumSink else { return }
+        let note = UInt8(piece.note)
+        sink.noteOn(note, velocity: 90)
+        Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            sink.noteOff(note)
+        }
+    }
+
     func playTestNote() {
         play(60, after: .zero)
     }
@@ -140,12 +190,19 @@ final class SoundController {
     private func echo(_ event: NoteEvent) {
         switch event.kind {
         case .on:
+            if let layout = pads.last?.layout {
+                guard PlaybackPolicy.shouldSoundPad(event, settings: settings.value), let sink = drumSink,
+                      let note = layout.piece(for: Int(event.midiNote))?.note else { return }
+                sink.noteOn(UInt8(note), velocity: event.velocity)
+                echoed[event.midiNote] = (sink, UInt8(note))
+                return
+            }
             updateMIDIEchoHint(for: event)
             guard PlaybackPolicy.shouldEcho(event, settings: settings.value), let sink else { return }
             sink.noteOn(event.midiNote, velocity: event.velocity)
-            echoed[event.midiNote] = sink
+            echoed[event.midiNote] = (sink, event.midiNote)
         case .off:
-            echoed.removeValue(forKey: event.midiNote)?.noteOff(event.midiNote)
+            if let (sink, note) = echoed.removeValue(forKey: event.midiNote) { sink.noteOff(note) }
         }
     }
 }

@@ -25,6 +25,7 @@ final class PathController {
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
     fileprivate let rhythm: RhythmController
+    fileprivate let drums: DrumController
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
@@ -47,6 +48,7 @@ final class PathController {
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
         rhythm = RhythmController(settings: own, stats: stats, input: input)
+        drums = DrumController(settings: own, stats: stats, sound: sound, input: input)
     }
 
     /// The path the page shows and "Next" follows.
@@ -134,5 +136,6 @@ extension View {
             .environment(path.keySignatures)
             .environment(path.sightReading)
             .environment(path.rhythm)
+            .environment(path.drums)
     }
 }
