@@ -141,3 +141,19 @@ The work follows milestones: (1) input layer + debug view, (2) pitch model + tes
 Musical Typing key caps on the piano keys it plays (following the Z/X octave shift) and highlights held notes,
 (4) quiz loop, (5) persistence + adaptive selection, (6) stats view, (7) sound. Commit after each milestone
 with a clear message. Run `make test` and `make build` before committing.
+
+## Git
+
+- **`main` always works.** It's what gets installed and pushed. New work goes on a branch; only small fixes to these
+  instructions or the docs go straight to `main`.
+- **One branch per feature**, named for what it does: `feature/ear-training`, `fix/late-clicks`, `docs/readme-screenshots`.
+  Start it from `main`. If it needs a feature that isn't merged yet, start it from that branch and say so in the first
+  commit message.
+- **Commits** are small and complete: each one builds and passes the tests. The first line says what changed for the player or
+  the code, in under 72 characters; why goes in the body. Tests, the roadmap, README and this file change in the same branch as
+  the feature.
+- **Before switching branches**, commit, so nothing is left lying around. Look at `git status` before `git add`, and add files
+  by name or folder. Never add `songs/` (the user's own files), build products or anything personal.
+- **Merging, pushing and installing are the user's decision.** Ask first, each time. Merge with `git merge --no-ff` so a feature
+  stays one unit, run `make test` and `make build` on the result, then delete the merged branch.
+- **Never** force-push, rewrite commits that were pushed, or discard changes you didn't make.
