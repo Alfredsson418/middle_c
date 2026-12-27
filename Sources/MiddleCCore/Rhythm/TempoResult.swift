@@ -1,5 +1,4 @@
-/// Playing written notes at a tempo, one per beat: how each went, by key and by timing. The timing comes from a
-/// `RhythmRun`; this adds which key was played.
+/// Playing written notes with the beat: how each went, by key and by timing, in the order of the `KeyRun`'s notes.
 public struct TempoResult: Sendable, Equatable {
     public enum Mark: Sendable, Equatable {
         case right
@@ -17,21 +16,9 @@ public struct TempoResult: Sendable, Equatable {
     /// Keys played that no note asked for.
     public let extras: Int
 
-    public init(run: RhythmRun, notes: [Int], anyOctave: Bool) {
-        marks = zip(run.judge.results, notes).enumerated().map { index, pair in
-            switch pair.0 {
-            case .pending: return nil
-            case .missed: return .missed
-            case .hit(let hit):
-                guard let key = run.keys[index], AnswerJudge.matches(key, pair.1, anyOctave: anyOctave) else { return .wrongKey }
-                return switch hit.timing {
-                case .onTime: .right
-                case .early: .early
-                case .late: .late
-                }
-            }
-        }
-        extras = run.judge.extras
+    public init(_ run: KeyRun) {
+        marks = run.marks.flatMap { $0 }
+        extras = run.extras
     }
 
     /// The note to play next; nil once they're all past.
@@ -49,6 +36,81 @@ public struct TempoResult: Sendable, Equatable {
                      (count(.wrongKey), count(.wrongKey) == 1 ? "wrong key" : "wrong keys"), (count(.missed), "missed"), (extras, "extra")]
         return parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
     }
+}
+
+/// One time through written notes with the beat, judging key and timing. Several notes can fall together (a chord, or both
+/// hands); each is judged by itself.
+public struct KeyRun: TimedRun {
+    /// Notes that start together.
+    public struct Moment: Sendable, Hashable {
+        /// From the start, after the count-in.
+        public var beat: Double
+        public var notes: [Int]
+
+        public init(beat: Double, notes: [Int]) {
+            self.beat = beat
+            self.notes = notes
+        }
+    }
+
+    public let moments: [Moment]
+    public let anyOctave: Bool
+    /// When the player is expected on each beat: the click, moved by their calibration.
+    public let grid: BeatGrid
+    public let end: ContinuousClock.Instant
+    /// One per note of each moment; nil while it's still to come.
+    public private(set) var marks: [[TempoResult.Mark?]]
+    /// Keys no note asked for.
+    public private(set) var extras = 0
+    /// Every key that counted, in order.
+    public private(set) var played: [Int] = []
+    /// Only for which moment a key belongs to; what happens there is in `marks`.
+    private let times: RhythmJudge
+
+    public init(moments: [Moment], beatCount: Int, anyOctave: Bool, grid: BeatGrid,
+                tolerance: Duration = RhythmJudge.defaultTolerance, calibration: Duration = .zero) {
+        self.moments = moments
+        self.anyOctave = anyOctave
+        self.grid = BeatGrid(start: grid.start + calibration, bpm: grid.bpm)
+        end = self.grid.time(ofBeat: Double(beatCount))
+        marks = moments.map { Array(repeating: nil, count: $0.notes.count) }
+        times = RhythmJudge(beats: moments.map(\.beat), grid: self.grid, tolerance: tolerance)
+    }
+
+    public mutating func handle(noteOnAt time: ContinuousClock.Instant, key: Int) {
+        // Playing along with the count-in is fine.
+        guard time >= grid.start - times.window else { return }
+        advance(to: time)
+        guard let index = times.index(at: time) else {
+            if time < end - times.tolerance { extras += 1 }
+            return
+        }
+        played.append(key)
+        let notes = moments[index].notes
+        let open = notes.indices.filter { marks[index][$0] == nil }
+        if let note = open.first(where: { AnswerJudge.matches(key, notes[$0], anyOctave: anyOctave) }) {
+            marks[index][note] = switch times.timing(times.due[index].duration(to: time)) {
+            case .onTime: .right
+            case .early: .early
+            case .late: .late
+            }
+        } else if let note = open.min(by: { abs(notes[$0] - key) < abs(notes[$1] - key) }),
+                  !notes.contains(where: { AnswerJudge.matches(key, $0, anyOctave: anyOctave) }) {
+            // Most likely a slip for the nearest note.
+            marks[index][note] = .wrongKey
+        } else {
+            extras += 1
+        }
+    }
+
+    public mutating func advance(to time: ContinuousClock.Instant) {
+        for index in moments.indices where times.hasPassed(index, at: time) {
+            for note in marks[index].indices where marks[index][note] == nil { marks[index][note] = .missed }
+        }
+    }
+
+    public var isSettled: Bool { marks.allSatisfy { !$0.contains(nil) } }
+    public var hasBegun: Bool { marks.contains { $0.contains { $0 != nil } } }
 }
 
 extension RhythmPattern {

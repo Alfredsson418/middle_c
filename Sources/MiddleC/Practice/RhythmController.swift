@@ -164,7 +164,12 @@ extension PracticeSettings {
     /// A take with the click volume and the current output's calibration filled in.
     @MainActor
     func rhythmTake(_ pattern: RhythmPattern, bpm: Int, tolerance: Duration) -> RhythmSession.Take {
-        RhythmSession.Take(pattern: pattern, bpm: bpm, clickVolume: metronome.volume, tolerance: tolerance,
-                           calibration: rhythm.calibration(forOutput: AudioOutputDevice.current?.uid))
+        let calibration = calibration
+        return RhythmSession.Take(plan: BeatPlan(pattern), bpm: bpm, clickVolume: metronome.volume) {
+            RhythmRun(pattern: pattern, grid: $0, tolerance: tolerance, calibration: calibration)
+        }
     }
+
+    /// For the sound output in use.
+    var calibration: Duration { rhythm.calibration(forOutput: AudioOutputDevice.current?.uid) }
 }

@@ -7,6 +7,8 @@ public enum ExpectedAnswer: Sendable, Equatable {
     case chord(Set<Int>, matching: ChordMatching)
     /// Keys in order. A wrong note is flagged and the sequence carries on from the same position.
     case sequence([Int], anyOctave: Bool)
+    /// Groups of exact keys in order; the keys of a group in any order. A wrong key is flagged and the group stays.
+    case groups([[Int]])
     /// Pitch classes (0…11) in any order, each once.
     case pitchClasses(Set<Int>)
 }
@@ -66,6 +68,17 @@ public struct AnswerJudge: Sendable, Equatable {
             let correct = Self.matches(note, notes[progress], anyOctave: anyOctave)
             if correct { progress += 1 } else { mistakes += 1 }
             if progress == notes.count { return finish(correct: mistakes == 0) }
+            return .step(note: note, correct: correct)
+
+        case .groups(let groups):
+            if found.contains(note) { return .pending }
+            let correct = groups[progress].contains(note)
+            if correct { found.insert(note) } else { mistakes += 1 }
+            if found == Set(groups[progress]) {
+                progress += 1
+                found = []
+            }
+            if progress == groups.count { return finish(correct: mistakes == 0) }
             return .step(note: note, correct: correct)
 
         case .pitchClasses(let classes):

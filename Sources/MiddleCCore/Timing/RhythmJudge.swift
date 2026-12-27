@@ -54,13 +54,12 @@ public struct RhythmJudge: Sendable, Equatable {
     /// A note was played.
     public mutating func handle(noteOnAt time: ContinuousClock.Instant) -> Outcome {
         advance(to: time)
-        guard let index = due.indices.first(where: { opens($0) <= time && time < closes($0) }), results[index] == .pending else {
+        guard let index = index(at: time), results[index] == .pending else {
             extraTimes.append(time)
             return .extra
         }
         let offset = due[index].duration(to: time)
-        let timing: Timing = offset < .zero - tolerance ? .early : offset > tolerance ? .late : .onTime
-        let hit = Hit(offset: offset, timing: timing)
+        let hit = Hit(offset: offset, timing: timing(offset))
         results[index] = .hit(hit)
         return .hit(index: index, hit)
     }
@@ -82,6 +81,16 @@ public struct RhythmJudge: Sendable, Equatable {
         let offsets = results.compactMap { if case .hit(let hit) = $0 { hit.offset } else { nil } }
         return offsets.isEmpty ? nil : offsets.reduce(.zero, +) / offsets.count
     }
+
+    func timing(_ offset: Duration) -> Timing { offset < .zero - tolerance ? .early : offset > tolerance ? .late : .onTime }
+
+    /// The due note this moment belongs to.
+    func index(at time: ContinuousClock.Instant) -> Int? {
+        due.indices.first { opens($0) <= time && time < closes($0) }
+    }
+
+    /// Whether it's too late for this one.
+    func hasPassed(_ index: Int, at time: ContinuousClock.Instant) -> Bool { closes(index) <= time }
 
     private func opens(_ index: Int) -> ContinuousClock.Instant {
         let earliest = due[index] - window

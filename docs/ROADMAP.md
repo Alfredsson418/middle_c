@@ -225,7 +225,7 @@ In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about
 | 8 | ✓ **Learning paths** (below): First Steps, Sheet Music, Improvising, Producing, and the daily session that follows them | Lessons and modes are all there, but nothing says where to begin | M |
 | 9 | ✓ **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | ✓ **Playing at a tempo** (below): sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
-| 11 | **Grand-staff sight-reading** (below): hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
+| 11 | ✓ **Grand-staff sight-reading** (below): hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
@@ -274,8 +274,11 @@ then one note per beat, without waiting. Off by default, as reading at your own 
    level (sixteenths left out), in 4/4 or 3/4. At your own pace it's there to read; with the beat it's judged. How long a note
    is held isn't judged. `Score` in Core is the written music (staves, chords, ties, rests, beams), `ScoreView` draws it on as
    many lines as it needs, and `MusicXML` writes it: made for two staves and for Songs as well.
-2. **Both staves**: the melody moves between the hands.
-3. **Hands together**: two parts at once, each hand judged.
+2. ✓ **Both staves**: *Both* next to the clefs. The hands take turns, a bar each, over four bars (`HandsGenerator`).
+3. ✓ **Hands together**: a two-bar melody in one hand over long notes in the other. Notes that start together can be played in
+   any order at your own pace; with the beat, each is judged by key and by timing (`KeyRun`). The feedback says which hand the
+   mistakes were in, and statistics are per key, apart from those of one hand. Not yet: a lesson on reading two staves, as
+   lesson steps can't show a `Score`.
 
 ### Statistics overview
 
@@ -376,6 +379,4 @@ nothing is judged in time.
 2. ~~Sight-Reading Phrases~~: decided, bass first (the clef being learned); treble as a setting.
 3. ~~Scale Identification~~: decided, major first around the circle of fifths; natural minor later (a new
    `ScaleType` case).
-4. **Finger Drumming and the app's scope:** Middle C is a piano app by name and by its lessons. A drumming
-   section makes it a practice app for producers more broadly. Keep it inside Middle C, or make it a separate
-   app that shares Core?
+4. ~~Finger Drumming and the app's scope~~: decided, it belongs in Middle C.

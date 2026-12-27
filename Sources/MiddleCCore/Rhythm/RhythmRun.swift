@@ -1,8 +1,48 @@
 import Foundation
 
 
+/// Something played against a grid of beats, from the count-in to the last note.
+public protocol TimedRun: Sendable, Equatable {
+    var grid: BeatGrid { get }
+    mutating func handle(noteOnAt time: ContinuousClock.Instant, key: Int)
+    /// Time has passed: what can't be played any more is missed.
+    mutating func advance(to time: ContinuousClock.Instant)
+    /// Every note has been played or missed.
+    var isSettled: Bool { get }
+    /// Something has been played or missed.
+    var hasBegun: Bool { get }
+    /// When the last bar is over.
+    var end: ContinuousClock.Instant { get }
+}
+
+extension TimedRun {
+    /// Every note is settled and the last bar is over.
+    public func isOver(at time: ContinuousClock.Instant) -> Bool { isSettled && time >= end }
+}
+
+/// How long something is and when its notes come, for the click and for playing it to the player.
+public struct BeatPlan: Sendable, Equatable {
+    public var beatsPerBar: Int
+    public var beatCount: Int
+    /// In beats, ascending.
+    public var onsets: [Double]
+
+    public init(beatsPerBar: Int, beatCount: Int, onsets: [Double]) {
+        self.beatsPerBar = beatsPerBar
+        self.beatCount = beatCount
+        self.onsets = onsets
+    }
+
+    public init(_ pattern: RhythmPattern) {
+        self.init(beatsPerBar: pattern.beatsPerBar, beatCount: pattern.beatCount, onsets: pattern.onsets)
+    }
+
+    /// Beats counted in before it starts: a bar, or two when a bar is only two beats.
+    public var countInBeats: Int { beatsPerBar < 3 ? beatsPerBar * 2 : beatsPerBar }
+}
+
 /// One time through a rhythm: the pattern, when its beats fall, and how the playing went.
-public struct RhythmRun: Sendable, Equatable {
+public struct RhythmRun: TimedRun {
     /// How one figure went, for the stats.
     public struct FigureResult: Sendable, Equatable {
         public let figure: RhythmFigure
@@ -17,8 +57,6 @@ public struct RhythmRun: Sendable, Equatable {
     /// pattern, after the count-in.
     public let grid: BeatGrid
     public private(set) var judge: RhythmJudge
-    /// The key played for each note, by its index.
-    public private(set) var keys: [Int: Int] = [:]
 
     public init(pattern: RhythmPattern, grid: BeatGrid, tolerance: Duration = RhythmJudge.defaultTolerance,
                 calibration: Duration = .zero) {
@@ -30,20 +68,17 @@ public struct RhythmRun: Sendable, Equatable {
     public var end: ContinuousClock.Instant { grid.time(ofBeat: Double(pattern.beatCount)) }
 
     /// Any key counts. Tapping along with the count-in is fine, and so is a last tap on the beat after the end.
-    public mutating func handle(noteOnAt time: ContinuousClock.Instant, key: Int? = nil) {
+    public mutating func handle(noteOnAt time: ContinuousClock.Instant, key: Int = 0) {
         guard time >= grid.start - judge.window else { return }
         var next = judge
-        switch next.handle(noteOnAt: time) {
-        case .extra: if time >= end - judge.tolerance { return }
-        case .hit(let index, _): keys[index] = key
-        }
+        if case .extra = next.handle(noteOnAt: time), time >= end - judge.tolerance { return }
         judge = next
     }
 
     public mutating func advance(to time: ContinuousClock.Instant) { judge.advance(to: time) }
 
-    /// Every note is settled and the last bar is over.
-    public func isOver(at time: ContinuousClock.Instant) -> Bool { judge.isFinished && time >= end }
+    public var isSettled: Bool { judge.isFinished }
+    public var hasBegun: Bool { judge.results.contains { $0 != .pending } }
 
     public var isClean: Bool { judge.isClean }
 

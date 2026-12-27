@@ -8,13 +8,17 @@ import Testing
 
     /// Plays each key at a beat plus an offset, then lets the pattern run out.
     private func result(_ played: [(key: Int, beat: Double)], anyOctave: Bool = false) -> TempoResult {
-        var run = RhythmRun(pattern: .steady(noteCount: notes.count), grid: grid)
+        var run = KeyRun(moments: moments(notes), beatCount: 4, anyOctave: anyOctave, grid: grid)
         for (key, beat) in played {
             run.advance(to: grid.time(ofBeat: beat))
             run.handle(noteOnAt: grid.time(ofBeat: beat), key: key)
         }
         run.advance(to: grid.time(ofBeat: 6))
-        return TempoResult(run: run, notes: notes, anyOctave: anyOctave)
+        return TempoResult(run)
+    }
+
+    private func moments(_ notes: [Int]) -> [KeyRun.Moment] {
+        notes.enumerated().map { KeyRun.Moment(beat: Double($0), notes: [$1]) }
     }
 
     @Test func everyNoteOnTheBeatIsClean() {
@@ -44,10 +48,10 @@ import Testing
     }
 
     @Test func theCursorIsOnTheNextNote() {
-        var run = RhythmRun(pattern: .steady(noteCount: 4), grid: grid)
-        #expect(TempoResult(run: run, notes: notes, anyOctave: false).next == 0)
+        var run = KeyRun(moments: moments(notes), beatCount: 4, anyOctave: false, grid: grid)
+        #expect(TempoResult(run).next == 0)
         run.handle(noteOnAt: grid.time(ofBeat: 0), key: 60)
-        #expect(TempoResult(run: run, notes: notes, anyOctave: false).next == 1)
+        #expect(TempoResult(run).next == 1)
     }
 
     @Test(arguments: 1...16) func steadyPatternsHaveOneNotePerBeat(count: Int) {
@@ -61,14 +65,14 @@ import Testing
         settings.scales.answerMode = .ascending
         let item = try #require(settings.scales.candidates().first)
         let keys = item.pitches.map(\.midiNumber)
-        var run = RhythmRun(pattern: .steady(noteCount: keys.count), grid: grid)
+        var run = KeyRun(moments: moments(keys), beatCount: 8, anyOctave: true, grid: grid)
         for (index, key) in keys.enumerated() {
             let beat = Double(index) + (index == 2 ? 0.2 : 0)
             run.advance(to: grid.time(ofBeat: beat))
             // The last tonic is wrong, which counts against degree 1.
             run.handle(noteOnAt: grid.time(ofBeat: beat), key: index == keys.count - 1 ? key + 1 : key)
         }
-        let degrees = item.degreeResults(TempoResult(run: run, notes: keys, anyOctave: true))
+        let degrees = item.degreeResults(TempoResult(run))
         #expect(degrees.count == item.degreeCount)
         #expect(degrees.indices.filter { !degrees[$0] } == [0, 2])
     }
@@ -94,5 +98,27 @@ import Testing
         #expect(old.tempo == TempoSettings())
         let wild = try JSONDecoder().decode(TempoSettings.self, from: Data(#"{"bpm": 9000}"#.utf8))
         #expect(wild.bpm == MetronomeSettings.tempoRange.upperBound)
+    }
+
+    // MARK: Notes together
+
+    private func together(_ played: [(key: Int, beat: Double)]) -> KeyRun {
+        var run = KeyRun(moments: [.init(beat: 0, notes: [48, 64]), .init(beat: 1, notes: [65]), .init(beat: 1.5, notes: [47, 67])],
+                         beatCount: 2, anyOctave: false, grid: grid)
+        for (key, beat) in played { run.handle(noteOnAt: grid.time(ofBeat: beat), key: key) }
+        run.advance(to: grid.time(ofBeat: 2.5))
+        return run
+    }
+
+    @Test func eachNoteTogetherIsJudgedByItself() {
+        let run = together([(64, 0), (48, 0.1), (65, 1), (47, 1.5), (68, 1.5)])
+        #expect(run.marks == [[.late, .right], [.right], [.right, .wrongKey]])
+        #expect(run.extras == 0 && run.isSettled)
+    }
+
+    @Test func aSecondPressIsExtraAndDoesNotCostAnotherNote() {
+        let run = together([(48, 0), (48, 0.05), (64, 0.05), (65, 1), (47, 1.5), (67, 1.5)])
+        #expect(run.marks == [[.right, .right], [.right], [.right, .right]])
+        #expect(run.extras == 1)
     }
 }

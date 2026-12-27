@@ -110,8 +110,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `rhythm` snapshot sheet shows every figure. `RhythmSession` runs one rhythm (count-in,
   judging, listening) for practice (`RhythmController`) and lessons. The time in rhythm stats is the distance from
   the beat, so show it with `Mastery.Measure.beatDistance`. Calibration is stored per sound output UID.
-  Modes played with the beat give their `ModeController` a `pace`; it then runs a `RhythmSession` of its own and judges with
+  It's a `BeatSession` of a `TimedRun`: `RhythmRun` judges when, `KeyRun` which key as well, for any number of notes at once.
+  Modes played with the beat give their `ModeController` a `pace`; it then runs a `KeySession` of its own and judges with
   `TempoResult` instead of `AnswerJudge`.
+- **Both hands**: a `PhraseItem` with `hands` has a two-staff `Score`; `HandsGenerator` makes it up. Notes that start together
+  are a moment (`moments`), answered with `ExpectedAnswer.groups`. The `hands` snapshot sheet shows both kinds.
 - **MusicXML** (`Sources/MiddleCCore/Export/MusicXML.swift`): element order matters. `make snapshot` writes examples to
   `build/snapshots/*.musicxml`; validate them against the official MusicXML 4.0 XSD after changing the writer.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players

@@ -170,8 +170,8 @@ private struct RhythmStatusRow: View {
 }
 
 /// While a rhythm runs: the count-in as numbers, then a light per beat.
-struct RhythmBeat: View {
-    let session: RhythmSession
+struct RhythmBeat<Run: TimedRun>: View {
+    let session: BeatSession<Run>
     var size: CGFloat = 28
 
     var body: some View {
@@ -179,7 +179,7 @@ struct RhythmBeat: View {
         case .countIn: CountIn(metronome: session.metronome, size: size)
         case .playing(let run):
             // The last beat of the count-in belongs to the run already.
-            if run.judge.results.allSatisfy({ $0 == .pending }), ContinuousClock.now < run.grid.start {
+            if !run.hasBegun, ContinuousClock.now < run.grid.start {
                 CountIn(metronome: session.metronome, size: size)
             } else {
                 BeatLights(metronome: session.metronome)
