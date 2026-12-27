@@ -2,7 +2,8 @@
 
 Where Middle C goes after Note Identification: which practice modes to build next, in what order, and the
 shared groundwork they need. Written for whoever builds them, whether that's a human or an agent working from
-`AGENTS.md`. Only the next few steps are specified; everything else is listed under [Future work](#future-work).
+`AGENTS.md`. [What's next](#whats-next) lists the coming steps in order; only the first is specified. Ideas without a
+place in the order are under [Future work](#future-work).
 
 ## Principles
 
@@ -214,19 +215,54 @@ Each new mode adds its lessons when it's built.
   No carrying of accidentals through a bar yet (there are no bars).
 - Snapshot sheet `keys` (`make snapshot`): all 15 signatures in both clefs, and notes and chords in a key.
 
+## What's next
+
+In order. Steps 1.1 to 6 of the plan above are done. A step is specified when it's about to be built; the order can change.
+
+| Step | Feature | Why here | Size |
+|---|---|---|---|
+| 7 | **Daily Practice and reminders** (below) | Ties the nine modes together and makes practice a habit; needs no new notation or audio | M |
+| 8 | **Playing at a tempo**: sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
+| 9 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
+| 10 | **Songs** (below): open MusicXML, listen, then play | Builds on 8 and 9 | L |
+| 11 | **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | Independent; can move up any time | M |
+| 12 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
+| 13 | **Statistics overview** with trends over time, and export as CSV or JSON | More useful once there's more history | M |
+| 14 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
+
+### Daily Practice
+
+One short session a day, put together from what needs work, so there's no deciding what to practise.
+
+- **A Today page**, right after Piano in the sidebar: today's session, a Start button, and whether today is done.
+- **The session:** 5, 10 or 15 minutes, split into blocks of a few minutes, one mode each (switching mode at every question
+  would be tiring). Blocks are picked by weakness and by how long ago a mode was practised, among the modes you've
+  included. Each uses that mode's own screen, settings and stats, so modes stay independent.
+- **At the end:** a short summary per block.
+- **A practice calendar** on the Today page: a square per day, darker the longer you practised, like GitHub's contribution
+  graph. The stats file keeps minutes and answers per day and mode; days from before that are recovered as "practised"
+  from each item's last-seen date.
+- **Reminders** (off by default): a time of day and which weekdays, in Settings. macOS shows the notification even when
+  the app is closed. Nothing is sent on a day that's already done, and clicking it opens Today. Permission is asked for
+  only when reminders are turned on, and Settings says so if notifications are blocked.
+
+Possible steps:
+
+1. **Groundwork**: practice per day in the stats file, the calendar on a first Today page, and the **session planner** in
+   Core (picks blocks from the stats, with injected randomness and dates).
+2. **Session**: running the blocks from the Today page, and the summary.
+3. **Reminders** with `UNUserNotificationCenter`: one notification per coming day, scheduled ahead and renewed whenever the
+   app is opened, with today's removed once the session is done. Check first that they work for this app as it's signed
+   (ad hoc, by `bundle.sh`).
+
 ## Future work
 
-Possible additions once the plan above has been used for a while. None are specified or committed to.
+Ideas without a place in the order yet.
 
 - **Chord Spelling:** play the tones of a chord symbol one at a time.
-- **Scale Practice:** pick a scale and play it over a held tonic drone, every note checked, with evenness
-  measured; plus a free mode to improvise in the scale. Needs a drone in `SoundController`.
 - **Which Scale?:** a scale is shown or played; answer with its tonic.
-- **Grand-staff sight-reading:** hands together.
-- **More ear training:** extend Play It Back to intervals, chords and short melodies, with a tonic reference.
-- **Playing at a tempo:** sight-reading and scales against the metronome, once Rhythm Reading is done.
-- **Daily practice:** a short mixed session across modes, weighted by weakness.
-- **Statistics overview** with trends over time, and **export** as CSV or JSON.
+
+Songs and Finger Drumming are in the order above; what's known about them so far:
 
 ### Songs
 
