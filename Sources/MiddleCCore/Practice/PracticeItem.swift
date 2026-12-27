@@ -6,9 +6,14 @@ public protocol QuizItem: Hashable, Sendable {
     var statsKey: String { get }
     /// What counts as the answer. Defaults to playing `pitch`.
     func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer
+    /// How many notes the response time is spread over in the stats, so a phrase's time is comparable with a
+    /// single note's (and isn't always over `NoteStats.maxResponseTime`). Defaults to 1.
+    var timedNoteCount: Int { get }
 }
 
 extension QuizItem {
+    public var timedNoteCount: Int { 1 }
+
     public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
         .note(pitch.midiNumber, anyOctave: acceptAnyOctave)
     }

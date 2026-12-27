@@ -15,7 +15,8 @@ enum Snapshots {
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet)),
                                            ("keys", AnyView(keySignatureSheet)),
-                                           ("key-mode", AnyView(keySignatureModeSheet))]
+                                           ("key-mode", AnyView(keySignatureModeSheet)),
+                                           ("phrases", AnyView(phraseSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -40,6 +41,31 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Sight-Reading Phrases: waiting, part way with a missed note, finished; long phrases with wide signatures.
+    private static var phraseSheet: some View {
+        func phrase(_ clef: Clef, _ fifths: Int, _ names: String) -> PhraseItem {
+            PhraseItem(clef: clef, key: KeySignature(fifths: fifths)!, pitches: names.split(separator: " ").map { p(String($0)) })
+        }
+        let g = phrase(.bass, 1, "D3 E3 F#3 G3 B2 A2 G2")
+        let states: [(String, PhraseItem, [Int], Bool)] = [
+            ("Waiting", g, [], false),
+            ("Two right, third missed, still waiting for it", g, [50, 52, 53], false),
+            ("Moved on: the missed note stays red", g, [50, 52, 53, 54, 55], false),
+            ("Finished without a mistake", g, g.pitches.map(\.midiNumber), true),
+            ("Four notes, C major, treble", phrase(.treble, 0, "E4 D4 E4 C4"), [], false),
+            ("Eight notes, 7 flats, ledger lines", phrase(.bass, -7, "Eb2 Fb2 Gb2 Bb2 Cb3 Ab3 Bb3 Cb4"), [39], false),
+        ]
+        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+            ForEach(states.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(states[i].0).font(.caption).foregroundStyle(.secondary)
+                    PhraseStaff(item: states[i].1, played: states[i].2, isFinished: states[i].3)
+                        .frame(height: 180).background(.quaternary.opacity(0.3))
+                }
+            }
         }
     }
 

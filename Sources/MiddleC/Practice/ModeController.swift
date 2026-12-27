@@ -13,7 +13,10 @@ final class ModeController<Item: QuizItem> {
     typealias Attempt = Quiz<Item>.Attempt
 
     struct Behaviour {
-        var candidates: @MainActor (PracticeSettings) -> [Item]
+        /// Chooses the next item, given the one on screen.
+        var choose: @MainActor (PracticeSettings, StatsBook, Item?) -> Item?
+        /// Whether an item can still be asked after a settings change; if not, it's replaced.
+        var allows: @MainActor (PracticeSettings, Item) -> Bool
         var acceptAnyOctave: @MainActor (PracticeSettings) -> Bool
         var spokenName: @MainActor (Item, OctaveNaming) -> String
         /// Called when an item appears. Returns how long until it counts as shown (e.g. after a sound), so
@@ -21,6 +24,40 @@ final class ModeController<Item: QuizItem> {
         var present: @MainActor (Item) -> Duration = { _ in .zero }
         /// Called after each answer, e.g. to play the target.
         var answered: @MainActor (Attempt) -> Void = { _ in }
+        /// Stay on the answer at least this long, whatever the General delay (e.g. until a phrase has played).
+        var minimumReview: @MainActor (Attempt) -> Duration = { _ in .zero }
+
+        /// Items that are made up as you go.
+        init(choose: @escaping @MainActor (PracticeSettings, StatsBook, Item?) -> Item?,
+             allows: @escaping @MainActor (PracticeSettings, Item) -> Bool,
+             acceptAnyOctave: @escaping @MainActor (PracticeSettings) -> Bool,
+             spokenName: @escaping @MainActor (Item, OctaveNaming) -> String,
+             present: @escaping @MainActor (Item) -> Duration = { _ in .zero },
+             answered: @escaping @MainActor (Attempt) -> Void = { _ in },
+             minimumReview: @escaping @MainActor (Attempt) -> Duration = { _ in .zero }) {
+            self.choose = choose
+            self.allows = allows
+            self.acceptAnyOctave = acceptAnyOctave
+            self.spokenName = spokenName
+            self.present = present
+            self.answered = answered
+            self.minimumReview = minimumReview
+        }
+
+        /// Items from a fixed list, chosen by `WeightedSelector`.
+        init(candidates: @escaping @MainActor (PracticeSettings) -> [Item],
+             acceptAnyOctave: @escaping @MainActor (PracticeSettings) -> Bool,
+             spokenName: @escaping @MainActor (Item, OctaveNaming) -> String,
+             present: @escaping @MainActor (Item) -> Duration = { _ in .zero },
+             answered: @escaping @MainActor (Attempt) -> Void = { _ in }) {
+            self.init(choose: { settings, stats, previous in
+                          var rng = SystemRandomNumberGenerator()
+                          return WeightedSelector().select(from: candidates(settings), stats: stats, excluding: previous,
+                                                           using: &rng)
+                      },
+                      allows: { candidates($0).contains($1) },
+                      acceptAnyOctave: acceptAnyOctave, spokenName: spokenName, present: present, answered: answered)
+        }
     }
 
     private(set) var session = Quiz<Item>()
@@ -28,9 +65,7 @@ final class ModeController<Item: QuizItem> {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
     @ObservationIgnored private let behaviour: Behaviour
-    @ObservationIgnored private let selector = WeightedSelector()
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
-    @ObservationIgnored private var rng = SystemRandomNumberGenerator()
     @ObservationIgnored private var isActive = false
 
     init(settings: SettingsStore, stats: StatsController, input: InputHub, behaviour: Behaviour) {
@@ -69,7 +104,7 @@ final class ModeController<Item: QuizItem> {
 
     func settingsChanged() {
         guard isActive else { return }
-        if let item = session.currentItem, !behaviour.candidates(settings.value).contains(item) { next() }
+        if let item = session.currentItem, !behaviour.allows(settings.value, item) { next() }
     }
 
     private func handle(_ event: NoteEvent) {
@@ -80,10 +115,11 @@ final class ModeController<Item: QuizItem> {
         behaviour.answered(attempt)
         let name = behaviour.spokenName(attempt.item, settings.value.octaveNaming)
         AccessibilityNotification.Announcement(attempt.isCorrect ? "Correct, \(name)" : "Wrong, it was \(name)").post()
-        let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
+        let delay = max(.seconds(attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong),
+                        behaviour.minimumReview(attempt))
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.next()
         }
@@ -91,8 +127,7 @@ final class ModeController<Item: QuizItem> {
 
     private func next() {
         advanceTask?.cancel()
-        guard let item = selector.select(from: behaviour.candidates(settings.value), stats: stats.book,
-                                         excluding: session.currentItem, using: &rng) else { return }
+        guard let item = behaviour.choose(settings.value, stats.book, session.currentItem) else { return }
         present(item)
     }
 
@@ -107,6 +142,7 @@ typealias IntervalController = ModeController<IntervalItem>
 typealias ScaleController = ModeController<ScaleItem>
 typealias ChordController = ModeController<ChordItem>
 typealias KeySignatureController = ModeController<KeySignatureItem>
+typealias SightReadingController = ModeController<PhraseItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -205,6 +241,31 @@ extension ModeController where Item == KeySignatureItem {
             acceptAnyOctave: { _ in false },
             spokenName: { $0.spokenName($1) },
             answered: { sound.playTargetIfNeeded(after: $0) }
+        ))
+    }
+}
+
+extension ModeController where Item == PhraseItem {
+    /// Time between notes when the phrase is played back.
+    private static let playbackGap: Duration = .milliseconds(300)
+
+    /// Phrases are made up as you go, and always judged in the written octave.
+    static func sightReading(settings: SettingsStore, stats: StatsController, sound: SoundController,
+                             input: InputHub) -> SightReadingController {
+        SightReadingController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, stats, previous in
+                var rng = SystemRandomNumberGenerator()
+                return settings.nextPhrase(stats: stats, excluding: previous, using: &rng)
+            },
+            allows: { $0.allows($1) },
+            acceptAnyOctave: { _ in false },
+            spokenName: { item, naming in item.pitches.map { $0.name(naming) }.joined(separator: ", ") },
+            answered: { sound.playTargetIfNeeded(after: $0, notes: $0.item.pitches.map(\.midiNumber), gap: playbackGap) },
+            // Hear the whole phrase before the next one appears.
+            minimumReview: { attempt in
+                PlaybackPolicy.shouldPlayTarget(after: attempt, settings: settings.value)
+                    ? .seconds(1) + playbackGap * attempt.item.pitches.count : .zero
+            }
         ))
     }
 }

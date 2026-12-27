@@ -97,7 +97,8 @@ public struct StatsBook: Codable, Sendable, Equatable {
     }
 
     public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date) {
-        entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect, responseTime: responseTime, at: date)
+        entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect,
+                                                             responseTime: responseTime / item.timedNoteCount, at: date)
     }
 }
 

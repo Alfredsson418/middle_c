@@ -111,7 +111,9 @@ weak notes from Note Identification's stats.
    ones come up more. The rest is mostly steps, some 3rds, a few 4ths; it starts on a note of the key's triad and
    ends on the tonic. Major keys only. Needs a range of at least five notes. `PhraseItem` is judged as a sequence at
    the written pitch, with stats keyed per clef and signature (`sightReading:bass-G`).
-2. **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played.
+2. ✓ **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played (a missed note stays
+   red, and the cursor waits for the right key). Uses Note Identification's range for the clef. Stats keep the time
+   per note (`QuizItem.timedNoteCount`), so phrases of different lengths compare.
 3. **Statistics, settings (bass clef by default) and lessons.**
 
 ### Lessons

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import MiddleCCore
 
@@ -51,6 +52,86 @@ struct PhraseItemTests {
         var judge = AnswerJudge(phrase.expectation(acceptAnyOctave: true))
         #expect(judge.handle(noteOn: 43) == .step(note: 43, correct: true))
         #expect(judge.handle(noteOn: 57) == .step(note: 57, correct: false))
+    }
+}
+
+@Suite("Phrase progress and settings")
+struct PhraseProgressTests {
+    let phrase = PhraseItem(clef: .bass, key: KeySignature(fifths: 1)!,
+                            pitches: ["G2", "A2", "F#2", "G2"].map { SpelledPitch($0)! })
+
+    @Test("Marks and cursor: a missed note stays missed, and the cursor waits for it")
+    func marks() {
+        #expect(phrase.marks(played: []) == [nil, nil, nil, nil])
+        #expect(phrase.nextIndex(played: []) == 0)
+        #expect(phrase.marks(played: [43, 44]) == [.right, .missed, nil, nil])
+        #expect(phrase.nextIndex(played: [43, 44]) == 1)
+        #expect(phrase.marks(played: [43, 44, 46, 45, 42]) == [.right, .missed, .right, nil])
+        #expect(phrase.nextIndex(played: [43, 44, 46, 45, 42]) == 3)
+        #expect(phrase.marks(played: [43, 45, 42, 43]) == [.right, .right, .right, .right])
+        #expect(phrase.nextIndex(played: [43, 45, 42, 43]) == nil)
+    }
+
+    @Test("The cursor and the judge agree, whatever is played")
+    func agreesWithJudge() {
+        var rng = SeededRandomNumberGenerator(seed: 3)
+        for _ in 0..<200 {
+            var judge = AnswerJudge(phrase.expectation(acceptAnyOctave: false))
+            while !judge.isFinished {
+                _ = judge.handle(noteOn: Int.random(in: 42...46, using: &rng))
+                #expect(phrase.nextIndex(played: judge.played) ?? 4 == judge.progress)
+            }
+            #expect(phrase.marks(played: judge.played).contains(.missed) == (judge.mistakes > 0))
+        }
+    }
+
+    @Test("Stats keep the time per note, so a slow phrase isn't capped; single notes are unchanged")
+    func timePerNote() {
+        var book = StatsBook()
+        book.record(phrase, isCorrect: true, responseTime: .seconds(12), at: .now)
+        #expect(book[phrase]?.averageResponseTime == 3)
+        let note = PracticeItem(pitch: .middleC, clef: .bass)
+        book.record(note, isCorrect: true, responseTime: .seconds(2), at: .now)
+        #expect(book[note]?.averageResponseTime == 2)
+    }
+
+    @Test("Phrases follow the clef, Note Identification's range and Key Signatures' keys")
+    func nextPhrase() throws {
+        var settings = PracticeSettings()
+        #expect(settings.sightReading.clef == .bass)
+        settings.bassRange.preset = .staffOnly
+        settings.keySignatures.maxAccidentals = 1
+        var rng = SeededRandomNumberGenerator(seed: 4)
+        var keys: Set<Int> = []
+        for _ in 0..<200 {
+            let phrase = try #require(settings.nextPhrase(stats: StatsBook(), excluding: nil, using: &rng))
+            #expect(settings.allows(phrase))
+            #expect(phrase.clef == .bass)
+            keys.insert(phrase.key.fifths)
+        }
+        #expect(keys == [-1, 0, 1])
+        #expect(settings.allows(phrase) == false)   // F♯2 is below the staff
+        settings.bassRange.preset = .oneLedgerLine
+        #expect(settings.allows(phrase))
+        settings.sightReading.clef = .treble
+        #expect(!settings.allows(phrase))
+    }
+
+    @Test("A custom range too narrow for a melody falls back to the default")
+    func narrowRange() {
+        var settings = PracticeSettings()
+        settings.bassRange = RangeSetting(preset: .custom, custom: NoteRange(low: SpelledPitch("C3")!, high: SpelledPitch("F3")!))
+        #expect(settings.phraseRange == RangePreset.oneLedgerLine.range(for: .bass))
+        settings.bassRange.custom.high = SpelledPitch("G3")!
+        #expect(settings.phraseRange == settings.bassRange.custom)
+    }
+
+    @Test("Settings load with defaults and round-trip")
+    func decoding() throws {
+        #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).sightReading == SightReadingSettings())
+        var settings = PracticeSettings()
+        settings.sightReading.clef = .treble
+        #expect(try JSONDecoder().decode(PracticeSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 }
 
