@@ -131,8 +131,8 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
     public var intervals: Set<Int> = [2, 4, 5, 7]
     public var directions: Set<PlayBackDirection> = [.up]
     public var chordQualities: Set<ChordQuality> = [.major, .minor]
-    /// Notes in a melody.
-    public var melodyLength = 3
+    /// How many notes melodies have.
+    public var melodyLengths: Set<Int> = [3]
     /// Any octave by default: hearing *which* note is the skill; the octave comes later.
     public var octaveMode: OctaveMode = .any
     /// White keys only by default: with a C reference, that's hearing degrees of C major.
@@ -145,7 +145,7 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
 
     public static let octaveChoices = 1...7
     public static let intervalChoices = 1...12
-    public static let melodyLengths = 3...6
+    public static let melodyLengthChoices = 3...6
     static let piano = 21...108
 
     public init() {}
@@ -174,15 +174,18 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
 
     /// The stats keys these settings can ask for.
     public var statsKeys: Set<String> {
-        exercise == .melody ? [PlayBackItem.melodyKey(melodyLength)] : Set(candidates().map(\.statsKey))
+        exercise == .melody ? Set(melodyLengths.map(PlayBackItem.melodyKey)) : Set(candidates().map(\.statsKey))
     }
 
     public func next(stats: StatsBook, excluding previous: PlayBackItem?, using rng: inout some RandomNumberGenerator) -> PlayBackItem? {
         guard exercise == .melody else {
             return WeightedSelector().select(from: candidates(), stats: stats, excluding: previous, using: &rng)
         }
+        // Lengths that go badly come up more.
+        let lengths = melodyLengths.sorted().map { PlayBackItem(midi: 60, octaveMatters: false, sound: .melody(Array(repeating: 60, count: $0))) }
+        guard let length = WeightedSelector().select(from: lengths, stats: stats, excluding: nil, using: &rng)?.notes.count else { return nil }
         for _ in 0..<20 {
-            let melody = melody(using: &rng)
+            let melody = melody(length: length, using: &rng)
             if melody != previous { return melody }
         }
         return nil
@@ -190,18 +193,18 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
 
     public func allows(_ item: PlayBackItem) -> Bool {
         guard case .melody(let notes) = item.sound else { return candidates().contains(item) }
-        return exercise == .melody && notes.count == melodyLength && item.octaveMatters == (octaveMode == .given)
+        return exercise == .melody && melodyLengths.contains(notes.count) && item.octaveMatters == (octaveMode == .given)
             && octaves.contains(item.pitch.octave)
     }
 
     /// White keys within an octave of C, starting on a note of the C major chord. Mostly steps, now and then a 3rd or a 4th,
     /// and never the same note twice in a row, so there's always a move to hear.
-    func melody(using rng: inout some RandomNumberGenerator) -> PlayBackItem {
+    func melody(length: Int, using rng: inout some RandomNumberGenerator) -> PlayBackItem {
         let scale = [0, 2, 4, 5, 7, 9, 11, 12]
         let tonic = (octaves.randomElement(using: &rng)! + 1) * 12
         var degree = [0, 2, 4].randomElement(using: &rng)!
         var degrees = [degree]
-        while degrees.count < melodyLength {
+        while degrees.count < length {
             let moves = [-3, -2, -1, -1, -1, 1, 1, 1, 2, 3].filter { scale.indices.contains(degree + $0) }
             degree += moves.randomElement(using: &rng)!
             degrees.append(degree)
@@ -230,7 +233,7 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case exercise, intervals, directions, chordQualities, melodyLength
+        case exercise, intervals, directions, chordQualities, melodyLengths
         case octaveMode, includeBlackKeys, playReference, lowestOctave, highestOctave
     }
 
@@ -244,7 +247,8 @@ public struct PlayBackSettings: Codable, Sendable, Equatable {
         self.directions = directions.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.directions
         let qualities = (try? c.decodeIfPresent([String].self, forKey: .chordQualities))?.compactMap(ChordQuality.init(rawValue:))
         chordQualities = qualities.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.chordQualities
-        melodyLength = ((try? c.decodeIfPresent(Int.self, forKey: .melodyLength)) ?? d.melodyLength).clamped(to: Self.melodyLengths)
+        let lengths = (try? c.decodeIfPresent(Set<Int>.self, forKey: .melodyLengths))?.filter(Self.melodyLengthChoices.contains)
+        melodyLengths = lengths.flatMap { $0.isEmpty ? nil : $0 } ?? d.melodyLengths
         octaveMode = (try? c.decodeIfPresent(OctaveMode.self, forKey: .octaveMode)) ?? d.octaveMode
         includeBlackKeys = try c.decodeIfPresent(Bool.self, forKey: .includeBlackKeys) ?? d.includeBlackKeys
         playReference = try c.decodeIfPresent(Bool.self, forKey: .playReference) ?? d.playReference

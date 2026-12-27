@@ -339,11 +339,7 @@ private struct PlayBackSettingsForm: View {
                 Picker("Exercise", selection: $settings.value.playBack.exercise) {
                     ForEach(PlayBackExercise.allCases, id: \.self) { Text($0.title) }
                 }
-                if playBack.exercise == .melody {
-                    Picker("Length", selection: $settings.value.playBack.melodyLength) {
-                        ForEach(Array(PlayBackSettings.melodyLengths), id: \.self) { Text("\($0) notes").tag($0) }
-                    }
-                } else {
+                if playBack.exercise != .melody {
                     Toggle("Include black keys", isOn: $settings.value.playBack.includeBlackKeys)
                 }
                 Picker("Lowest octave", selection: $settings.value.playBack.lowestOctave) {
@@ -366,6 +362,13 @@ private struct PlayBackSettingsForm: View {
                     ForEach(Array(PlayBackSettings.intervalChoices), id: \.self) { semitones in
                         Toggle(PlayBackItem.intervalName(semitones).capitalizedFirst,
                                isOn: $settings.value.playBack.intervals.including(semitones))
+                    }
+                }
+            }
+            if playBack.exercise == .melody {
+                Section("Length") {
+                    ForEach(Array(PlayBackSettings.melodyLengthChoices), id: \.self) {
+                        Toggle("\($0) notes", isOn: $settings.value.playBack.melodyLengths.including($0))
                     }
                 }
             }

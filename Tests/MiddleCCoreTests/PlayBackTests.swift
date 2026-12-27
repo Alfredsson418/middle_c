@@ -85,7 +85,7 @@ struct PlayBackTests {
     @Test("Melodies stay on the white keys within an octave, always move, and vary", arguments: 3...6)
     func melodies(length: Int) throws {
         var settings = settings(.melody)
-        settings.melodyLength = length
+        settings.melodyLengths = [length]
         var rng = SeededRandomNumberGenerator(seed: 7)
         var previous: PlayBackItem?
         var seen: Set<PlayBackItem> = []
@@ -100,8 +100,17 @@ struct PlayBackTests {
             previous = item
         }
         #expect(seen.count > 15)
-        settings.melodyLength = length == 3 ? 4 : 3
+        settings.melodyLengths = [length == 3 ? 4 : 3]
         #expect(!settings.allows(previous!))
+    }
+
+    @Test("Several lengths take turns")
+    func lengths() {
+        var settings = settings(.melody)
+        settings.melodyLengths = [3, 5]
+        var rng = SeededRandomNumberGenerator(seed: 2)
+        let counts = Set((0..<40).compactMap { _ in settings.next(stats: StatsBook(), excluding: nil, using: &rng)?.notes.count })
+        #expect(counts == [3, 5] && settings.statsKeys == ["playBack:melody-3", "playBack:melody-5"])
     }
 
     @Test("The exercises' settings survive saving; empty or odd ones fall back")
@@ -110,9 +119,9 @@ struct PlayBackTests {
         settings.intervals = [1, 12]
         settings.directions = [.down]
         settings.chordQualities = [.diminished7]
-        settings.melodyLength = 5
+        settings.melodyLengths = [4, 5]
         #expect(try JSONDecoder().decode(PlayBackSettings.self, from: JSONEncoder().encode(settings)) == settings)
-        let odd = #"{"exercise":"drums","intervals":[0,40],"directions":[],"chordQualities":["x"],"melodyLength":3}"#
+        let odd = #"{"exercise":"drums","intervals":[0,40],"directions":[],"chordQualities":["x"],"melodyLengths":[99]}"#
         #expect(try JSONDecoder().decode(PlayBackSettings.self, from: Data(odd.utf8)) == PlayBackSettings())
     }
 }

@@ -136,10 +136,11 @@ private struct PlayBackChoiceMenu: View {
                 }
                 blackKeys("Roots on Black Keys Too")
             case .melody:
-                Picker("Length", selection: $settings.melodyLength) {
-                    ForEach(Array(PlayBackSettings.melodyLengths), id: \.self) { Text("\($0) notes").tag($0) }
+                Section("Length") {
+                    ForEach(Array(PlayBackSettings.melodyLengthChoices), id: \.self) {
+                        Toggle("\($0) notes", isOn: $settings.melodyLengths.including($0))
+                    }
                 }
-                .pickerStyle(.inline)
                 octave
             }
         }
@@ -345,7 +346,7 @@ struct PlayBackHeatmaps: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Melodies").font(.headline)
             HStack(spacing: 2) {
-                ForEach(Array(PlayBackSettings.melodyLengths), id: \.self) { length in
+                ForEach(Array(PlayBackSettings.melodyLengthChoices), id: \.self) { length in
                     cell(PlayBackItem.melodyKey(length), "\(length) notes", "Melodies of \(length) notes", asked).frame(width: 72, height: 42)
                 }
             }
