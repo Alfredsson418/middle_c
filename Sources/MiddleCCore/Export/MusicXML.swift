@@ -28,9 +28,10 @@ public enum MusicXML {
 
     /// A phrase as quarter notes in 4/4, the last bar filled up with rests.
     public static func document(for phrase: PhraseItem, title: String) -> String {
+        if let score = phrase.score { return document(for: score, title: title) }
         let beats = 4
         let barCount = (phrase.pitches.count + beats - 1) / beats
-        let clef = phrase.clef == .treble ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>"
+        let clef = sign(phrase.clef)
         let measures = (0..<barCount).map { bar in
             var lines = bar == 0 ? attributes(divisions: 1, fifths: phrase.key.fifths, beats: beats, clef: clef) : []
             for index in bar * beats..<(bar + 1) * beats {
@@ -47,7 +48,84 @@ public enum MusicXML {
         return score(title: title, partName: "Piano", instrument: [], measures: measures)
     }
 
+    /// Music with note values, on one staff or two.
+    public static func document(for score: Score, title: String) -> String {
+        let clefs = score.clefs.enumerated().flatMap { staff, clef in
+            ["<clef\(score.clefs.count > 1 ? " number=\"\(staff + 1)\"" : "")>\(sign(clef))</clef>"]
+        }
+        let stems = score.stems()
+        var beams: [Int: [String]] = [:]
+        for group in score.beamGroups {
+            for (index, event) in group.events.enumerated() { beams[event] = beamTags(group.beams, at: index) }
+        }
+        let measures = (0..<score.barCount).map { bar in
+            var lines: [String] = []
+            if bar == 0 {
+                lines += ["<attributes>", "  <divisions>\(Score.ticksPerQuarter)</divisions>", "  <key><fifths>\(score.key.fifths)</fifths></key>",
+                          "  <time><beats>\(score.beatsPerBar)</beats><beat-type>4</beat-type></time>"]
+                    + (clefs.count > 1 ? ["  <staves>\(clefs.count)</staves>"] : []) + clefs.map { "  " + $0 } + ["</attributes>"]
+            }
+            for staff in score.clefs.indices {
+                if staff > 0 { lines += ["<backup>", "  <duration>\(score.ticksPerBar)</duration>", "</backup>"] }
+                for index in score.events.indices where score.events[index].staff == staff && score.bar(of: score.events[index]) == bar {
+                    lines += notes(of: index, in: score, stem: stems[index], beams: beams[index] ?? [])
+                }
+            }
+            return measure(bar + 1, lines, isLast: bar == score.barCount - 1)
+        }
+        return self.score(title: title, partName: "Piano", instrument: [], measures: measures)
+    }
+
+    /// A chord is a note, then more marked as sounding with it. The order of the elements is the schema's.
+    private static func notes(of index: Int, in score: Score, stem: StemDirection, beams: [String]) -> [String] {
+        let event = score.events[index]
+        let duration = "<duration>\(score.length(of: event))</duration>"
+        let staff = score.clefs.count > 1 ? ["<staff>\(event.staff + 1)</staff>"] : []
+        let voice = "<voice>\(event.staff + 1)</voice>"
+        let value = event.isBarRest ? [] : ["<type>\(typeName(event.symbol.value))</type>"] + (event.symbol.isDotted ? ["<dot/>"] : [])
+        guard !event.isRest else {
+            return element("note", [event.isBarRest ? "<rest measure=\"yes\"/>" : "<rest/>", duration, voice] + value + staff)
+        }
+        return event.notes.enumerated().flatMap { place, note in
+            let isTied = score.events.contains { before in
+                before.staff == event.staff && before.start + score.length(of: before) == event.start
+                    && before.notes.contains { $0.pitch == note.pitch && $0.isTiedToNext }
+            }
+            let ties = (isTied ? ["stop"] : []) + (note.isTiedToNext ? ["start"] : [])
+            var lines = (place > 0 ? ["<chord/>"] : []) + pitch(note.pitch) + [duration] + ties.map { "<tie type=\"\($0)\"/>" }
+            lines += [voice] + value
+            if let sign = note.sign {
+                let name = switch sign { case .sharp: "sharp"; case .flat: "flat"; case .natural: "natural" }
+                // After the dots, before the stem.
+                lines.append("<accidental>\(name)</accidental>")
+            }
+            if event.symbol.value != .whole { lines.append("<stem>\(stem == .up ? "up" : "down")</stem>") }
+            lines += staff + (place == 0 ? beams : [])
+            if !ties.isEmpty { lines += element("notations", ties.map { "<tied type=\"\($0)\"/>" }) }
+            return element("note", lines)
+        }
+    }
+
     // MARK: Pieces
+
+    private static func element(_ name: String, _ lines: [String]) -> [String] {
+        ["<\(name)>"] + lines.map { "  " + $0 } + ["</\(name)>"]
+    }
+
+    private static func sign(_ clef: Clef) -> String {
+        clef == .treble ? "<sign>G</sign><line>2</line>" : "<sign>F</sign><line>4</line>"
+    }
+
+    private static func beamTags(_ beams: [RhythmBeam], at index: Int) -> [String] {
+        beams.filter { ($0.first...$0.last).contains(index) }.map { beam in
+            let kind = switch beam.stubPointsRight {
+            case true?: "forward hook"
+            case false?: "backward hook"
+            case nil: index == beam.first ? "begin" : index == beam.last ? "end" : "continue"
+            }
+            return "<beam number=\"\(beam.level)\">\(kind)</beam>"
+        }
+    }
 
     private static func score(title: String, partName: String, instrument: [String], measures: [String]) -> String {
         """
@@ -105,14 +183,7 @@ public enum MusicXML {
         if symbol.isDotted { lines.append("<dot/>") }
         if !symbol.isRest {
             if symbol.value != .whole { lines.append("<stem>up</stem>") }
-            for beam in figure.beams where (beam.first...beam.last).contains(index) {
-                let kind = switch beam.stubPointsRight {
-                case true?: "forward hook"
-                case false?: "backward hook"
-                case nil: index == beam.first ? "begin" : index == beam.last ? "end" : "continue"
-                }
-                lines.append("<beam number=\"\(beam.level)\">\(kind)</beam>")
-            }
+            lines += beamTags(figure.beams, at: index)
         }
         return ["<note>"] + lines.map { "  " + $0 } + ["</note>"]
     }

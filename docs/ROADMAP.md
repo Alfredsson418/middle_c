@@ -225,11 +225,11 @@ In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about
 | 8 | ✓ **Learning paths** (below): First Steps, Sheet Music, Improvising, Producing, and the daily session that follows them | Lessons and modes are all there, but nothing says where to begin | M |
 | 9 | ✓ **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | ✓ **Playing at a tempo** (below): sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
-| 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
+| 11 | **Grand-staff sight-reading** (below): hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
-| 15 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
+| 15 | **Finger Drumming** (below) | Decided: it belongs in the app | L |
 
 ### Daily Practice
 
@@ -266,7 +266,16 @@ then one note per beat, without waiting. Off by default, as reading at your own 
 - A note is right when both the key and the timing are (`TempoResult`); early and late are marked apart from wrong keys. How
   strict the timing is, and the sound delay, are Rhythm Reading's settings.
 - Statistics are the mode's own: a phrase or scale counts as right when every note was. Scale degrees need key and timing.
-- Not yet: other note values than quarters (they come with step 11), and raising the tempo by itself as accuracy holds.
+- Phrases with a written rhythm (step 11) are played as written. Not yet: raising the tempo by itself as accuracy holds.
+
+### Grand-staff sight-reading
+
+1. ✓ **Rhythm in phrases**: *Rhythm* in the phrase options puts the notes in bars, with the note values of a Rhythm Reading
+   level (sixteenths left out), in 4/4 or 3/4. At your own pace it's there to read; with the beat it's judged. How long a note
+   is held isn't judged. `Score` in Core is the written music (staves, chords, ties, rests, beams), `ScoreView` draws it on as
+   many lines as it needs, and `MusicXML` writes it: made for two staves and for Songs as well.
+2. **Both staves**: the melody moves between the hands.
+3. **Hands together**: two parts at once, each hand judged.
 
 ### Statistics overview
 

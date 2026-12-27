@@ -183,6 +183,7 @@ extension PathPractice {
             settings.sightReading.clef = clef
             settings.sightReading.length = length
             settings.sightReading.tempo.isOn = false
+            settings.sightReading.rhythm = nil
             settings.keySignatures = KeySignatureSettings()
             settings.keySignatures.maxAccidentals = maxAccidentals
             settings.setRange(.oneLedgerLine, for: clef)

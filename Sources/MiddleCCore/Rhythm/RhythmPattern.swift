@@ -84,8 +84,7 @@ public struct RhythmGenerator: Sendable {
         let choices = figures.map(FigureItem.init)
         let selector = WeightedSelector()
         let focus = selector.select(from: choices, stats: stats, excluding: nil, using: &rng)?.figure ?? .quarter
-        let weights = selector.weights(for: choices, stats: stats, excluding: nil)
-        let shares = zip(choices, weights).map { (figure: $0.figure, share: share(of: $0.figure) * $1) }
+        let shares = shares(stats: stats)
         var fallback: RhythmPattern?
         for _ in 0..<200 {
             let bars = (0..<barCount).map { _ in bar(shares: shares, using: &rng) }
@@ -96,6 +95,13 @@ public struct RhythmGenerator: Sendable {
         // Quarters throughout always works; in practice a pattern is found within a few tries.
         return fallback ?? RhythmPattern(beatsPerBar: beatsPerBar,
                                          bars: Array(repeating: Array(repeating: .quarter, count: beatsPerBar), count: barCount))!
+    }
+
+    /// How often each figure comes up: weak ones more.
+    private func shares(stats: StatsBook) -> [(figure: RhythmFigure, share: Double)] {
+        let choices = figures.map(FigureItem.init)
+        let weights = WeightedSelector().weights(for: choices, stats: stats, excluding: nil)
+        return zip(choices, weights).map { ($0.figure, share(of: $0.figure) * $1) }
     }
 
     private func bar(shares: [(figure: RhythmFigure, share: Double)], using rng: inout some RandomNumberGenerator) -> [RhythmFigure] {
@@ -128,6 +134,30 @@ public struct RhythmGenerator: Sendable {
         return pattern.onsets.first == 0 && pattern.onsets.count > pattern.bars.count
             && !zip(figures, figures.dropFirst()).contains { $0 == .quarterRest && $1 == .quarterRest }
             && Set(figures).count > 1
+    }
+}
+
+extension RhythmGenerator {
+    /// A rhythm for a melody of `noteCount` notes: one or two bars in 4/4 or 3/4, ending on a note of at least a beat, so
+    /// the melody comes to rest. Figures that go badly in Rhythm Reading come up more.
+    static func melodyRhythm(level: RhythmLevel, noteCount: Int, stats: StatsBook,
+                             using rng: inout some RandomNumberGenerator) -> RhythmPattern {
+        let generators = [4, 4, 3].map { beats in
+            // About as many bars as the notes fill at a beat each.
+            let bars = (noteCount + beats - 1) / beats
+            return (max(1, bars - 1)...bars + 1).map { RhythmGenerator(level: level, beatsPerBar: beats, barCount: $0) }
+        }
+        let shares = generators.map { $0[0].shares(stats: stats) }
+        for _ in 0..<500 {
+            let meter = generators.indices.randomElement(using: &rng)!
+            let generator = generators[meter].randomElement(using: &rng)!
+            let bars = (0..<generator.barCount).map { _ in generator.bar(shares: shares[meter], using: &rng) }
+            guard bars.reduce(0, { $0 + $1.reduce(0) { $0 + $1.noteCount } }) == noteCount,
+                  let last = bars.last?.last, last.noteCount == 1, last.symbols.count == 1,
+                  let pattern = RhythmPattern(beatsPerBar: generator.beatsPerBar, bars: bars), generator.isPlayable(pattern) else { continue }
+            return pattern
+        }
+        return .steady(noteCount: noteCount)
     }
 }
 

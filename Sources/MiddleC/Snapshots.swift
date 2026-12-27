@@ -21,7 +21,7 @@ enum Snapshots {
                                                    + RhythmLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
@@ -39,6 +39,8 @@ enum Snapshots {
                 .pattern(stats: StatsBook(), excluding: nil, using: &rng), bpm: 90)),
             ("phrase", ExportableScore(PhraseItem(clef: .bass, key: KeySignature(fifths: 1)!,
                                                   pitches: "D3 E3 F#3 G3 B2 A2 G2".split(separator: " ").map { p(String($0)) }))),
+            ("two-staves", ExportableScore(twoStaves, title: "Two staves")),
+            ("phrase-rhythm", ExportableScore(melody(.bass, 1, "D3 E3 F#3 G3 B2 A2 G2", [[.quarter, .eighths, .half], [.dottedQuarterEighth, .half]]))),
             ("phrase-flats", ExportableScore(PhraseItem(clef: .treble, key: KeySignature(fifths: -3)!,
                                                         pitches: "G4 Ab4 Bb4 Eb4".split(separator: " ").map { p(String($0)) })))]
         for (name, score) in scores {
@@ -190,6 +192,58 @@ enum Snapshots {
                 }
             }
         }
+    }
+
+    /// Music with note values: melodies as Sight-Reading Phrases asks them, then what only two staves and chords need.
+    static func melody(_ clef: Clef, _ fifths: Int, _ names: String, beats: Int = 4, _ bars: [[RhythmFigure]]) -> PhraseItem {
+        PhraseItem(clef: clef, key: KeySignature(fifths: fifths)!, pitches: names.split(separator: " ").map { p(String($0)) },
+                   rhythm: RhythmPattern(beatsPerBar: beats, bars: bars)!)
+    }
+
+    /// Both hands, with chords, ties, a dotted chord, a rest for a whole bar and signs.
+    static let twoStaves: Score = {
+        @MainActor func event(_ staff: Int, _ start: Int, _ symbol: RhythmSymbol, _ names: String = "", tied: Bool = false, sign: AccidentalSign? = nil) -> Score.Event {
+            Score.Event(staff: staff, start: start, symbol: symbol,
+                        notes: names.split(separator: " ").map { Score.Note(p(String($0)), sign: sign, isTiedToNext: tied) })
+        }
+        let rest = RhythmSymbol(.whole, rest: true)
+        return Score(clefs: [.treble, .bass], key: KeySignature(fifths: -1)!, beatsPerBar: 4, barCount: 4, events: [
+            event(0, 0, .init(.quarter), "F4 A4 C5"), event(0, 12, .init(.eighth), "D5"), event(0, 18, .init(.eighth), "C5"),
+            event(0, 24, .init(.half, dotted: false), "Bb4", tied: true),
+            event(1, 0, .init(.half), "F2 C3"), event(1, 24, .init(.half), "G2 Bb2"),
+            event(0, 48, .init(.half, dotted: true), "Bb4 E5"), event(0, 84, .init(.quarter), "F#5", sign: .sharp),
+            event(1, 48, .init(.eighth), "C3"), event(1, 54, .init(.eighth), "E3"), event(1, 60, .init(.eighth), "G3"), event(1, 66, .init(.eighth), "E3"),
+            event(1, 72, .init(.half), "C3"),
+            event(0, 96, .init(.sixteenth), "G5"), event(0, 99, .init(.sixteenth), "F5"), event(0, 102, .init(.eighth), "E5"),
+            event(0, 108, .init(.eighth, rest: true)), event(0, 114, .init(.eighth), "D4"), event(0, 120, .init(.half), "E4 F4 G4"),
+            Score.Event(staff: 1, start: 96, symbol: rest, notes: [], isBarRest: true),
+            event(0, 144, .init(.whole), "F4 A4"), event(1, 144, .init(.whole), "F2 F3"),
+        ])
+    }()
+
+    private static var scoreSheet: some View {
+        let phrases = [
+            melody(.bass, 1, "D3 E3 F#3 G3 B2 A2 G2", [[.quarter, .eighths, .half], [.dottedQuarterEighth, .half]]),
+            melody(.treble, -3, "G4 Ab4 Bb4 C5 D5 Eb5", beats: 3, [[.offbeatEighth, .eighths, .quarter], [.dottedHalf], [.dottedHalf]]),
+            melody(.bass, 0, "E2 G2 C3 A3 C4 B3 C4", [[.eighthQuarterEighth, .quarterRest, .quarter], [.quarter, .quarter, .half]]),
+        ]
+        let marks: [TempoResult.Mark?] = [.right, .early, .late, .wrongKey, .missed, .right, nil]
+        return VStack(spacing: 14) {
+            PhraseStaff(item: phrases[0], played: [50, 52], isFinished: false).frame(height: 200)
+            ScoreView(score: phrases[0].score!, colors: colors(marks, in: phrases[0].score!),
+                      symbols: symbols(marks, in: phrases[0].score!)).frame(height: 200)
+            ForEach(1..<3, id: \.self) { ScoreView(score: phrases[$0].score!).frame(height: 180) }
+            ScoreView(score: twoStaves, cursor: 60).frame(height: 300)
+            ScoreView(score: twoStaves, spacing: 10).frame(width: 460, height: 640)
+        }
+    }
+
+    private static func noteEvents(_ score: Score) -> [Int] { score.events.indices.filter { !score.events[$0].isRest } }
+    private static func colors(_ marks: [TempoResult.Mark?], in score: Score) -> [Int: [Color]] {
+        Dictionary(uniqueKeysWithValues: zip(noteEvents(score), marks.map { [$0?.color ?? .primary] }))
+    }
+    private static func symbols(_ marks: [TempoResult.Mark?], in score: Score) -> [Int: String] {
+        Dictionary(uniqueKeysWithValues: zip(noteEvents(score), marks).compactMap { event, mark in mark?.symbol.map { (event, $0) } })
     }
 
     /// Sight-Reading Phrases: waiting, part way with a missed note, finished; long phrases with wide signatures.

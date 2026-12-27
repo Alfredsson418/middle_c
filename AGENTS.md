@@ -77,6 +77,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (ships with macOS), mapped onto staff positions by bounding box; the grand-staff brace is a drawn path.
   Key signatures are `KeySignature` in Core (positions, and which sign each note needs); `StaffView(…, key:)`
   draws them, and the `keys` sheet shows every one.
+- **Music with note values** is a `Score` (Core: events on one staff or two, in ticks, 12 to a quarter), drawn by `ScoreView`;
+  `ScoreEngraver` decides spacing and line breaks, and beams and stem directions come from Core. `StaffView` stays for single
+  notes and exercises without a rhythm. The `score` snapshot sheet shows both hands, ties, rests and line breaks.
 - **Sound** (`Sources/MiddleC/Sound/`): one `NoteSink` interface; `AudioEngineSink` (AVAudioEngine with the GM
   piano from gs_instruments.dls, or an Audio Unit instrument loaded in-process so plugin editors work; plugin
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0

@@ -26,17 +26,24 @@ public struct SightReadingSettings: Codable, Sendable, Equatable {
     /// Bass by default: that's the clef being learned.
     public var clef: Clef = .bass
     public var length: PhraseLength = .mixed
+    /// Note values to read as well; nil for notes without a rhythm.
+    public var rhythm: RhythmLevel?
     public var tempo = TempoSettings()
+
+    /// Sixteenths are for Rhythm Reading: with pitches to read too, they'd be too much.
+    public static let rhythmChoices: [RhythmLevel] = [.quarters, .eighths, .offbeats]
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case clef, length, tempo }
+    private enum CodingKeys: String, CodingKey { case clef, length, rhythm, tempo }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = SightReadingSettings()
         clef = (try? c.decodeIfPresent(Clef.self, forKey: .clef)) ?? d.clef
         length = (try? c.decodeIfPresent(PhraseLength.self, forKey: .length)) ?? d.length
+        rhythm = (try? c.decodeIfPresent(RhythmLevel.self, forKey: .rhythm)).flatMap { $0 }
+            .flatMap { Self.rhythmChoices.contains($0) ? $0 : nil }
         tempo = (try? c.decodeIfPresent(TempoSettings.self, forKey: .tempo)) ?? d.tempo
     }
 }
@@ -60,15 +67,20 @@ extension PracticeSettings {
                            using rng: inout some RandomNumberGenerator) -> PhraseItem? {
         let keys = keySignatures.signatures.map { PhraseKey(clef: sightReading.clef, key: $0) }
         guard let choice = WeightedSelector().select(from: keys, stats: stats, excluding: nil, using: &rng) else { return nil }
-        return PhraseGenerator(clef: choice.clef, key: choice.key, range: phraseRange,
-                               lengths: sightReading.length.notes)
+        var phrase = PhraseGenerator(clef: choice.clef, key: choice.key, range: phraseRange, lengths: sightReading.length.notes)
             .phrase(stats: stats, excluding: previous, using: &rng)
+        if let level = sightReading.rhythm, let count = phrase?.pitches.count {
+            phrase?.rhythm = RhythmGenerator.melodyRhythm(level: level, noteCount: count, stats: stats, using: &rng)
+        }
+        return phrase
     }
 
     /// Whether a phrase on screen still matches the settings after a change.
     public func allows(_ phrase: PhraseItem) -> Bool {
         phrase.clef == sightReading.clef && keySignatures.signatures.contains(phrase.key)
             && sightReading.length.notes.contains(phrase.pitches.count) && phrase.pitches.allSatisfy(phraseRange.contains)
+            && (phrase.rhythm == nil) == (sightReading.rhythm == nil)
+            && (phrase.rhythm?.placed ?? []).allSatisfy { sightReading.rhythm?.figures.contains($0.figure) == true }
     }
 }
 

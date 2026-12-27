@@ -49,11 +49,14 @@ struct SightReadingPracticeView: View {
                     .help("Which clef to read")
                 }
                 ToolbarItem {
-                    Picker("Length", systemImage: "ruler", selection: $settings.value.sightReading.length) {
-                        ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
+                    Menu("Phrases", systemImage: "slider.horizontal.3") {
+                        Picker("Length", selection: $settings.value.sightReading.length) {
+                            ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
+                        }
+                        .pickerStyle(.inline)
+                        PhraseRhythmPicker(rhythm: $settings.value.sightReading.rhythm).pickerStyle(.inline)
                     }
-                    .pickerStyle(.menu)
-                    .help("How many notes a phrase has")
+                    .help("How many notes a phrase has, and their rhythm")
                 }
             }
             TempoToolbar(tempo: $settings.value.sightReading.tempo)
@@ -103,17 +106,32 @@ struct SightReadingPracticeView: View {
     }
 }
 
+/// Notes without values, or a level of Rhythm Reading.
+struct PhraseRhythmPicker: View {
+    @Binding var rhythm: RhythmLevel?
+
+    var body: some View {
+        Picker("Rhythm", selection: $rhythm) {
+            Text("None").tag(RhythmLevel?.none)
+            ForEach(SightReadingSettings.rhythmChoices, id: \.self) { Text($0.title).tag(Optional($0)) }
+        }
+    }
+}
+
 /// The phrase on its staff: played notes green, missed ones red, and the cursor on the next.
 struct PhraseStaff: View {
     let item: PhraseItem
     private let colors: [Color]
     private let cursor: Int?
+    /// Off the beat or wrong, for music with a rhythm.
+    private let symbols: [String?]
 
     /// At the player's own pace.
     init(item: PhraseItem, played: [Int], isFinished: Bool) {
         self.item = item
         colors = item.marks(played: played).map(Self.color)
         cursor = isFinished ? nil : item.nextIndex(played: played)
+        symbols = []
     }
 
     /// With the beat: the cursor moves on by itself.
@@ -121,9 +139,22 @@ struct PhraseStaff: View {
         self.item = item
         colors = item.pitches.indices.map { tempo?.marks[$0]?.color ?? .primary }
         cursor = isFinished ? nil : tempo.map(\.next) ?? 0
+        symbols = tempo?.marks.map { $0?.symbol } ?? []
     }
 
     var body: some View {
+        if let score = item.score { written(score) } else { plain }
+    }
+
+    private func written(_ score: Score) -> some View {
+        let notes = score.events.indices.filter { !score.events[$0].isRest }
+        return ScoreView(score: score,
+                         colors: Dictionary(uniqueKeysWithValues: zip(notes, colors.map { [$0] })),
+                         cursor: cursor.map { score.events[notes[$0]].start },
+                         symbols: Dictionary(uniqueKeysWithValues: zip(notes, symbols).compactMap { event, symbol in symbol.map { (event, $0) } }))
+    }
+
+    private var plain: some View {
         StaffView(kind: .single(item.clef),
                   events: zip(item.pitches, colors).map { pitch, color in
                       StaffEvent(clef: item.clef, notes: [StaffNote(pitch: pitch, color: color)], color: color)
@@ -151,6 +182,7 @@ private struct PhraseFeedbackRow: View {
             if quiz.pace != nil, let session = quiz.tempo {
                 @Bindable var store = settings
                 TempoStatus(tempo: $store.value.sightReading.tempo, session: session, result: quiz.lastAttempt?.tempo,
+                            instruction: quiz.session.currentItem?.rhythm == nil ? "One note per beat." : "Play the written rhythm.",
                             startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
                 let marks = attempt.item.marks(played: attempt.playedNotes.map(Int.init))
@@ -288,10 +320,11 @@ struct SightReadingSettingsForm: View {
                 Picker("Length", selection: $settings.value.sightReading.length) {
                     ForEach(PhraseLength.allCases, id: \.self) { Text($0.title) }
                 }
+                PhraseRhythmPicker(rhythm: $settings.value.sightReading.rhythm)
             } header: {
                 Text("Phrases")
             } footer: {
-                Text("Play the notes in order, in the written octave. At your own pace, the app waits for the right note.")
+                Text("Play the notes in order, in the written octave. At your own pace, the app waits for the right note; the rhythm is there to read, and is only judged when you play with the beat.")
             }
 
             TempoSettingsSection(tempo: $settings.value.sightReading.tempo)
