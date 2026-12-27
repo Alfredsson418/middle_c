@@ -23,7 +23,7 @@ struct SightReadingPracticeView: View {
                     }
                 }
                 PhraseFeedbackRow()
-                    .frame(height: 64)
+                    .frame(height: quiz.pace == nil ? 64 : 90)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,7 +56,7 @@ struct SightReadingPracticeView: View {
                     .help("How many notes a phrase has")
                 }
             }
-            TempoToolbar(tempo: $settings.value.sightReading.tempo, session: quiz.tempo, startOrStop: quiz.startOrStop)
+            TempoToolbar(tempo: $settings.value.sightReading.tempo)
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -149,7 +149,9 @@ private struct PhraseFeedbackRow: View {
     var body: some View {
         VStack(spacing: 4) {
             if quiz.pace != nil, let session = quiz.tempo {
-                TempoStatus(session: session, result: quiz.lastAttempt?.tempo)
+                @Bindable var store = settings
+                TempoStatus(tempo: $store.value.sightReading.tempo, session: session, result: quiz.lastAttempt?.tempo,
+                            startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
                 let marks = attempt.item.marks(played: attempt.playedNotes.map(Int.init))
                 HStack(spacing: 14) {

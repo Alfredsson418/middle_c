@@ -30,7 +30,7 @@ struct ScalePracticeView: View {
                 ScaleNoteNames()
                     .frame(height: 40)
                 ScaleHintRow()
-                    .frame(height: quiz.pace == nil ? 28 : 56)
+                    .frame(height: quiz.pace == nil ? 28 : 90)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -65,8 +65,7 @@ struct ScalePracticeView: View {
                     .help("Which keys to practise, by number of sharps or flats")
                 }
             }
-            TempoToolbar(tempo: $settings.value.scales.tempo, isAvailable: settings.value.scales.answerMode == .ascending,
-                         session: quiz.tempo, startOrStop: quiz.startOrStop)
+            TempoToolbar(tempo: $settings.value.scales.tempo, isAvailable: settings.value.scales.answerMode == .ascending)
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -249,12 +248,15 @@ private struct ScaleNoteNames: View {
 }
 
 private struct ScaleHintRow: View {
+    @Environment(SettingsStore.self) private var settings
     @Environment(ScaleController.self) private var quiz
 
     var body: some View {
         Group {
             if quiz.pace != nil, let session = quiz.tempo {
-                TempoStatus(session: session, result: quiz.lastAttempt?.tempo)
+                @Bindable var store = settings
+                TempoStatus(tempo: $store.value.scales.tempo, session: session, result: quiz.lastAttempt?.tempo,
+                            startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
                 Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
                     .foregroundStyle(.secondary)

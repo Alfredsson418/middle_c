@@ -1,14 +1,11 @@
 import MiddleCCore
 import SwiftUI
 
-/// The toolbar of a mode that can be played with the beat: the switch, and while it's on, Start and the tempo.
+/// The switch, in the toolbar of a mode that can be played with the beat.
 struct TempoToolbar: ToolbarContent {
     @Binding var tempo: TempoSettings
     /// There's a beat to keep with these settings (a scale in any order has none).
     var isAvailable = true
-    let session: RhythmSession?
-    let startOrStop: () -> Void
-    @State private var showsTempo = false
     @Environment(\.hasFixedSetup) private var hasFixedSetup
 
     var body: some ToolbarContent {
@@ -17,19 +14,26 @@ struct TempoToolbar: ToolbarContent {
                 Toggle("With the Beat", systemImage: "metronome", isOn: $tempo.isOn)
                     .help("Play one note per beat with the click, instead of at your own pace")
             }
-            if tempo.isOn, let session {
-                ToolbarItem {
-                    Button("\(tempo.bpm) BPM") { showsTempo = true }
-                        .monospacedDigit()
-                        .help("Tempo and click volume")
-                        .popover(isPresented: $showsTempo, arrowEdge: .bottom) { TempoPopover(tempo: $tempo) }
-                }
-                ToolbarItem {
-                    Button(session.isRunning ? "Stop" : "Start", systemImage: session.isRunning ? "stop.fill" : "play.fill", action: startOrStop)
-                        .keyboardShortcut(.space, modifiers: [])
-                        .help(session.isRunning ? "Stop (Space)" : "Start the count-in (Space, or any key on the keyboard)")
-                }
-            }
+        }
+    }
+}
+
+/// Start and the tempo. Under the music, as the toolbar has no room for them in a small window.
+private struct TempoButtons: View {
+    @Binding var tempo: TempoSettings
+    let isRunning: Bool
+    let startOrStop: () -> Void
+    @State private var showsTempo = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(isRunning ? "Stop" : "Start", systemImage: isRunning ? "stop.fill" : "play.fill", action: startOrStop)
+                .keyboardShortcut(.space, modifiers: [])
+                .help(isRunning ? "Stop (Space)" : "Start the count-in (Space, or any key on the keyboard)")
+            Button("\(tempo.bpm) BPM", systemImage: "metronome") { showsTempo = true }
+                .monospacedDigit()
+                .help("Tempo and click volume")
+                .popover(isPresented: $showsTempo, arrowEdge: .bottom) { TempoPopover(tempo: $tempo) }
         }
     }
 }
@@ -56,10 +60,19 @@ private struct TempoPopover: View {
 
 /// What to do, the count-in and beats, then how it went.
 struct TempoStatus: View {
+    @Binding var tempo: TempoSettings
     let session: RhythmSession
     let result: TempoResult?
+    let startOrStop: () -> Void
 
     var body: some View {
+        VStack(spacing: 10) {
+            message.frame(height: 44)
+            TempoButtons(tempo: $tempo, isRunning: session.isRunning, startOrStop: startOrStop)
+        }
+    }
+
+    private var message: some View {
         VStack(spacing: 4) {
             if session.isRunning {
                 RhythmBeat(session: session, size: 36)
