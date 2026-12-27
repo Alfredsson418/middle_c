@@ -139,6 +139,7 @@ struct ContentView: View {
     @Environment(SoundController.self) private var sound
     @Environment(DailyController.self) private var daily
     @Environment(InputHub.self) private var input
+    @Environment(ReminderController.self) private var reminders
     @Environment(\.openWindow) private var openWindow
 
     /// A row is Today, Piano or a mode, whichever of its pages is showing.
@@ -204,6 +205,12 @@ struct ContentView: View {
         .onAppear {
             if LaunchOptions.openPage == InputMonitorView.windowID { openWindow(id: InputMonitorView.windowID) }
             if let page = LaunchOptions.openPage.flatMap(SidebarItem.init(rawValue:)) { selection = page }
+        }
+        // A reminder was clicked, perhaps to open the app.
+        .onChange(of: reminders.opensToday, initial: true) {
+            guard reminders.opensToday else { return }
+            selection = .today
+            reminders.opensToday = false
         }
     }
 

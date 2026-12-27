@@ -32,7 +32,7 @@ final class DailyController {
         self.stats = stats
         self.input = input
         input.addPauseHandler { [weak self] _ in self?.updateClock() }
-        stats.onAnswer = { [weak self] mode, isCorrect in
+        stats.addAnswerHandler { [weak self] mode, isCorrect in
             self?.change { $0.record(mode: mode, isCorrect: isCorrect, at: .now) }
         }
     }

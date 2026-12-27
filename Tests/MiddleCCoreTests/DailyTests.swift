@@ -167,6 +167,81 @@ struct DailySessionTests {
     }
 }
 
+@Suite("Practice reminders")
+struct ReminderTests {
+    /// Monday 15 June 2026, noon.
+    let now = date(2026, 6, 15)
+    func settings(_ change: (inout ReminderSettings) -> Void = { _ in }) -> ReminderSettings {
+        var settings = ReminderSettings()
+        settings.isOn = true
+        change(&settings)
+        return settings
+    }
+    func changes(_ existing: [ReminderChanges.Existing], _ settings: ReminderSettings, practised: Bool = false,
+                 at time: Date? = nil) -> ReminderChanges {
+        ReminderChanges(existing: existing, settings: settings, now: time ?? now, practisedToday: practised, calendar: calendar)
+    }
+
+    @Test("Two weeks ahead, on the chosen days, without today once it's passed or practised")
+    func dates() {
+        let every = settings().dates(after: now, practisedToday: false, calendar: calendar)
+        #expect(every.count == 14 && every.first == date(2026, 6, 15, 18) && every.last == date(2026, 6, 28, 18))
+        #expect(settings().dates(after: now, practisedToday: true, calendar: calendar).first == date(2026, 6, 16, 18))
+        #expect(settings { $0.hour = 9 }.dates(after: now, practisedToday: false, calendar: calendar).first == date(2026, 6, 16, 9))
+        // Sundays and Wednesdays.
+        #expect(settings { $0.weekdays = [1, 4] }.dates(after: now, practisedToday: false, calendar: calendar).map(day)
+            == [17, 21, 24, 28].map { day(date(2026, 6, $0)) })
+        #expect(settings { $0.weekdays = [] }.dates(after: now, practisedToday: false, calendar: calendar).isEmpty)
+        #expect(ReminderSettings().dates(after: now, practisedToday: false, calendar: calendar).isEmpty)
+        // Still six o'clock after the clocks go back on 25 October.
+        #expect(settings().dates(after: date(2026, 10, 24), practisedToday: false, calendar: calendar)
+            .allSatisfy { calendar.component(.hour, from: $0) == 18 })
+    }
+
+    @Test("Nothing changes when the list is right; it's topped up as days go by and missed ones go")
+    func keeps() {
+        let list = settings().dates(after: now, practisedToday: false, calendar: calendar).enumerated()
+            .map { ReminderChanges.Existing(id: "\($0)", due: $1, isCompleted: false) }
+        #expect(changes(list, settings()) == changes([], settings { $0.isOn = false }))
+        // Later the same evening it stays, overdue.
+        #expect(changes(list, settings(), at: date(2026, 6, 15, 20)).remove.isEmpty)
+        let later = changes(list, settings(), at: date(2026, 6, 17))
+        #expect(later.remove == ["0", "1"] && later.add == [date(2026, 6, 29, 18), date(2026, 6, 30, 18)] && later.complete.isEmpty)
+    }
+
+    @Test("Practising ticks off today; ticking it off elsewhere doesn't bring it back")
+    func completes() {
+        let today = date(2026, 6, 15, 18)
+        let open = changes([.init(id: "a", due: today, isCompleted: false)], settings(), practised: true)
+        #expect(open.complete == ["a"] && open.remove.isEmpty && open.add.first == date(2026, 6, 16, 18))
+        let ticked = changes([.init(id: "a", due: today, isCompleted: true)], settings())
+        #expect(ticked.complete.isEmpty && ticked.remove.isEmpty && ticked.add.first == date(2026, 6, 16, 18))
+    }
+
+    @Test("A new time replaces the reminders; copies are removed; off removes them all")
+    func replaces() {
+        let list = [ReminderChanges.Existing(id: "a", due: date(2026, 6, 16, 18), isCompleted: false),
+                    .init(id: "b", due: date(2026, 6, 16, 18), isCompleted: false)]
+        #expect(changes(list, settings()).remove == ["b"])
+        let moved = changes(list, settings { $0.hour = 20 })
+        #expect(moved.remove == ["a", "b"] && moved.add.count == 14)
+        // Moved from this morning to tonight.
+        let tonight = changes([.init(id: "a", due: date(2026, 6, 15, 9), isCompleted: false)], settings())
+        #expect(tonight.remove == ["a"] && tonight.add.first == date(2026, 6, 15, 18))
+        let off = changes(list, ReminderSettings())
+        #expect(off.remove == ["a", "b"] && off.add.isEmpty)
+    }
+
+    @Test("Settings survive saving, and odd values are put right")
+    func storage() throws {
+        var daily = DailySettings()
+        daily.reminder = settings { $0.place = .allDevices; $0.hour = 7; $0.minute = 30; $0.weekdays = [2, 4] }
+        #expect(try JSONDecoder().decode(DailySettings.self, from: JSONEncoder().encode(daily)) == daily)
+        let odd = try JSONDecoder().decode(ReminderSettings.self, from: Data(#"{"isOn":true,"place":"moon","hour":99,"weekdays":[0,3,9]}"#.utf8))
+        #expect(odd == settings { $0.hour = 23; $0.weekdays = [3] })
+    }
+}
+
 @Suite("Daily planner")
 struct DailyPlannerTests {
     let modes = ["noteID", "geography", "chords", "scales", "rhythm"]

@@ -40,6 +40,7 @@ struct MiddleCApp: App {
     @State private var lessonInput: LessonInput
     @State private var stats: StatsController
     @State private var daily: DailyController
+    @State private var reminders: ReminderController
     @State private var sound: SoundController
     @State private var metronome = Metronome()
 
@@ -65,6 +66,9 @@ struct MiddleCApp: App {
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
         _rhythm = State(initialValue: RhythmController(settings: settings, stats: stats, input: input))
         _lessonInput = State(initialValue: LessonInput(input: input))
+        let reminders = ReminderController(settings: settings, stats: stats)
+        _reminders = State(initialValue: reminders)
+        appDelegate.onWillFinishLaunching = { reminders.willFinishLaunching() }
         appDelegate.onTerminate = { sound.saveState() }
     }
 
@@ -85,6 +89,7 @@ struct MiddleCApp: App {
                 .environment(sightReading)
                 .environment(rhythm)
                 .environment(daily)
+                .environment(reminders)
                 .environment(lessons)
                 .environment(lessonInput)
                 .environment(stats)
@@ -101,6 +106,13 @@ struct MiddleCApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
                     if (note.object as? NSWindow)?.identifier?.rawValue == InputMonitorView.windowID { input.setPracticePaused(false) }
+                }
+                .onChange(of: settings.value.daily, initial: true) { reminders.update() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    reminders.update()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+                    reminders.update()
                 }
                 .onChange(of: settings.value.metronome, initial: true) { _, value in metronome.apply(value) }
                 .task(id: settings.value) { await sound.apply(settings.value) }
@@ -137,6 +149,7 @@ struct MiddleCApp: App {
                 .environment(settings)
                 .environment(stats)
                 .environment(sound)
+                .environment(reminders)
         }
     }
 }
@@ -156,8 +169,13 @@ enum LaunchOptions {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var onWillFinishLaunching: (@MainActor () -> Void)?
     /// Saves plugin state on quit.
     var onTerminate: (@MainActor () -> Void)?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        onWillFinishLaunching?()
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { onTerminate?() }

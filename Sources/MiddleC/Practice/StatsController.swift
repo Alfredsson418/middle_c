@@ -12,8 +12,7 @@ final class StatsController {
     private(set) var book = StatsBook()
     /// Shown in Settings if loading or saving failed.
     private(set) var problem: String?
-    /// Told about every answer (its mode, and whether it was right), before it's saved: the daily session listens.
-    @ObservationIgnored var onAnswer: ((String, Bool) -> Void)?
+    @ObservationIgnored private var answerHandlers: [(String, Bool) -> Void] = []
 
     @ObservationIgnored private var lastAnswer: ContinuousClock.Instant?
     @ObservationIgnored private let store: JSONStatsStore?
@@ -46,12 +45,21 @@ final class StatsController {
         }
     }
 
+    /// Called with every answer (its mode, and whether it was right) once it's in the book, before it's saved.
+    func addAnswerHandler(_ handler: @escaping (String, Bool) -> Void) {
+        answerHandlers.append(handler)
+    }
+
+    private func answered(mode: String, isCorrect: Bool) {
+        answerHandlers.forEach { $0(mode, isCorrect) }
+    }
+
     var fileURL: URL? { store?.url }
 
     func record<Item>(_ attempt: Quiz<Item>.Attempt) {
         book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now,
                     sinceLastAnswer: secondsSinceLastAnswer())
-        onAnswer?(PracticeHistory.modeID(ofKey: attempt.item.statsKey), attempt.isCorrect)
+        answered(mode: PracticeHistory.modeID(ofKey: attempt.item.statsKey), isCorrect: attempt.isCorrect)
         save()
     }
 
@@ -66,7 +74,7 @@ final class StatsController {
 
     func record(_ run: RhythmRun) {
         book.record(run, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
-        onAnswer?("rhythm", run.isClean)
+        answered(mode: "rhythm", isCorrect: run.isClean)
         save()
     }
 

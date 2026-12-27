@@ -241,9 +241,8 @@ One short session a day, put together from what needs work, so there's no decidi
 - **A practice calendar** on the Today page: a square per day, darker the longer you practised, like GitHub's contribution
   graph. The stats file keeps minutes and answers per day and mode; days from before that are recovered as "practised"
   from each item's last-seen date.
-- **Reminders** (off by default): a time of day and which weekdays, in Settings. macOS shows the notification even when
-  the app is closed. Nothing is sent on a day that's already done, and clicking it opens Today. Permission is asked for
-  only when reminders are turned on, and Settings says so if notifications are blocked.
+- **Reminders** (off by default): a time of day and which weekdays, in Settings, either as notifications on this Mac or,
+  for iPhone, iPad and Watch, in a "Middle C" list in Apple's Reminders. Nothing on days you've already practised.
 
 Possible steps:
 
@@ -251,10 +250,9 @@ Possible steps:
    **session planner** in Core (`DailyPlanner`: picks blocks from the stats, with injected randomness and dates).
 2. ✓ **Session** (`DailySession`, `DailyController`): the blocks run on the Today page, each on its mode's own screen
    under a bar with the time left; then a summary. Nothing is cut off when a block's time is up: you go on when ready.
-3. **Reminders** with `UNUserNotificationCenter`: one notification per coming day, scheduled ahead and renewed whenever the
-   app is opened, with today's removed once the session is done. Checked: an ad hoc signed app like ours may schedule
-   and deliver them. (A first test app, run from `/private/tmp`, was refused; one in the project folder, with a new
-   bundle id and version keys, was allowed. Which of these mattered wasn't pinned down.)
+3. ✓ **Reminders** (`ReminderSettings` and `ReminderChanges` in Core, `ReminderController`): set two weeks ahead and
+   renewed whenever the app is used. Checked with ad hoc signed apps: notification permission survives a rebuild, but
+   access to Reminders doesn't, as macOS ties it to the exact build. A signing certificate of our own would fix that.
 
 ## Future work
 

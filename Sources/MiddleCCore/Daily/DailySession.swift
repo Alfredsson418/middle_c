@@ -6,10 +6,11 @@ public struct DailySettings: Codable, Sendable, Equatable {
     public var minutes = 10
     /// Kept as the ones left out, so a mode that's added later is included.
     public var excludedModes: Set<String> = []
+    public var reminder = ReminderSettings()
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case minutes, excludedModes }
+    private enum CodingKeys: String, CodingKey { case minutes, excludedModes, reminder }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,6 +18,7 @@ public struct DailySettings: Codable, Sendable, Equatable {
         let saved = (try? c.decodeIfPresent(Int.self, forKey: .minutes)) ?? d.minutes
         minutes = DailyPlanner.sessionMinutes.contains(saved) ? saved : d.minutes
         excludedModes = (try? c.decodeIfPresent(Set<String>.self, forKey: .excludedModes)) ?? d.excludedModes
+        reminder = (try? c.decodeIfPresent(ReminderSettings.self, forKey: .reminder)) ?? d.reminder
     }
 
     public func includes(_ mode: String) -> Bool { !excludedModes.contains(mode) }

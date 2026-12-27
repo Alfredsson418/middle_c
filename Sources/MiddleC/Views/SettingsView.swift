@@ -438,6 +438,7 @@ private struct DailySettingsForm: View {
                     ForEach(DailyPlanner.sessionMinutes, id: \.self) { Text("\($0) minutes").tag($0) }
                 }
             }
+            ReminderSettingsSection()
             Section {
                 ForEach(PracticeMode.all) { mode in
                     Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
@@ -452,6 +453,97 @@ private struct DailySettingsForm: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct ReminderSettingsSection: View {
+    @Environment(SettingsStore.self) private var settings
+    @Environment(ReminderController.self) private var reminders
+    @Environment(\.calendar) private var calendar
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        @Bindable var settings = settings
+        let reminder = settings.value.daily.reminder
+        Section {
+            Toggle("Remind me to practise", isOn: $settings.value.daily.reminder.isOn)
+            if reminder.isOn {
+                Picker("Remind me on", selection: $settings.value.daily.reminder.place) {
+                    ForEach(ReminderSettings.Place.allCases, id: \.self) { Text($0.title) }
+                }
+                DatePicker("Time", selection: time, displayedComponents: .hourAndMinute)
+                LabeledContent("Days") {
+                    HStack(spacing: 4) {
+                        ForEach(0..<7, id: \.self) { offset in dayToggle((calendar.firstWeekday - 1 + offset) % 7 + 1) }
+                    }
+                }
+                if let problem = reminders.problem { problemRow(problem) }
+            }
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text(footer(reminder))
+        }
+    }
+
+    private var time: Binding<Date> {
+        Binding {
+            let reminder = settings.value.daily.reminder
+            return calendar.date(bySettingHour: reminder.hour, minute: reminder.minute, second: 0, of: .now) ?? .now
+        } set: { date in
+            var daily = settings.value.daily
+            daily.reminder.hour = calendar.component(.hour, from: date)
+            daily.reminder.minute = calendar.component(.minute, from: date)
+            settings.value.daily = daily
+        }
+    }
+
+    private func dayToggle(_ weekday: Int) -> some View {
+        Toggle(calendar.shortStandaloneWeekdaySymbols[weekday - 1], isOn: Binding {
+            settings.value.daily.reminder.weekdays.contains(weekday)
+        } set: { isOn in
+            if isOn { settings.value.daily.reminder.weekdays.insert(weekday) } else { settings.value.daily.reminder.weekdays.remove(weekday) }
+        })
+        .toggleStyle(.button)
+        .accessibilityLabel(calendar.standaloneWeekdaySymbols[weekday - 1])
+    }
+
+    private func footer(_ reminder: ReminderSettings) -> String {
+        guard reminder.isOn else { return "Reminders skip days when you’ve already practised." }
+        if reminder.weekdays.isEmpty { return "Choose at least one day." }
+        return switch reminder.place {
+        case .thisMac:
+            "A notification on this Mac, unless you’ve already practised that day. Reminders are set two weeks ahead each time you use Middle C."
+        case .allDevices:
+            "Adds reminders to a Middle C list in the Reminders app, which iCloud brings to your iPhone, iPad and Apple Watch. When you practise, the day’s reminder is ticked off. Reminders are set two weeks ahead each time you use Middle C."
+        }
+    }
+
+    @ViewBuilder private func problemRow(_ problem: ReminderController.Problem) -> some View {
+        switch problem {
+        case .notAnswered:
+            Label("macOS is asking whether Middle C may remind you. If you don’t see the question, look in Notification Center.",
+                  systemImage: "questionmark.circle.fill")
+        case .notificationsBlocked:
+            warning("Notifications from Middle C are turned off.", settingsPane: "com.apple.Notifications-Settings.extension")
+        case .remindersBlocked:
+            warning("Middle C isn’t allowed to use Reminders.", settingsPane: "com.apple.settings.PrivacySecurity.extension?Privacy_Reminders")
+        case .onlyOnThisMac:
+            warning("Your reminders are only kept on this Mac. Turn on Reminders for iCloud to get them on other devices.",
+                    settingsPane: "com.apple.systempreferences.AppleIDSettings")
+        case .failed(let message):
+            Label("Reminders couldn’t be set: \(message)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
+    }
+
+    private func warning(_ text: String, settingsPane: String) -> some View {
+        LabeledContent {
+            Button("Open System Settings…") {
+                if let url = URL(string: "x-apple.systempreferences:\(settingsPane)") { openURL(url) }
+            }
+        } label: {
+            Label(text, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        }
     }
 }
 

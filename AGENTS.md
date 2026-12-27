@@ -88,7 +88,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   mode must record through it (or call `history.record`, as rhythm runs do). Days are local-date strings; pass the
   `Calendar` in.
 - **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
-  through `StatsController.onAnswer`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`.
+  through `StatsController.addAnswerHandler`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`.
+- **Reminders**: `ReminderController` brings either `MacReminders` (notifications) or `AppleReminders` (EventKit) in line with
+  the settings; what to add, tick off or remove is decided in Core (`ReminderChanges`). Only touch reminders with our title
+  in our own list. Off in `--debug`. Permission questions can stay unanswered for long, so never wait for them in an update.
+  To test live, use a copy with another bundle id inside the project folder.
 - **Rhythm** (`Sources/MiddleCCore/Rhythm/`): `RhythmPattern` is bars of `RhythmFigure`s; onsets, beams and stats all come
   from the figures. `RhythmStaffView` draws it; rests and flags are our own paths (no macOS font has them). The
   `rhythm` snapshot sheet shows every figure. `RhythmSession` runs one rhythm (count-in,

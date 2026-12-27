@@ -26,6 +26,8 @@
     <string>15.0</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.music</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Middle C adds practice reminders to a list of its own, and ticks them off when you’ve practised.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>
