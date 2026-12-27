@@ -98,7 +98,7 @@ enum Snapshots {
         let calendar = Calendar.current, today = Date.now
         var days: [String: [String: PracticeActivity]] = [:]
         var book = StatsBook()
-        for (index, mode) in PracticeMode.all.dropLast(2).enumerated() {
+        for (index, mode) in PracticeMode.modes(of: .piano).dropLast(2).enumerated() {
             for back in 0..<(330 - index * 40) where Double.random(in: 0..<1, using: &rng) < 0.3 {
                 var activity = PracticeActivity()
                 activity.answers = Int.random(in: 5...60, using: &rng)
@@ -119,9 +119,9 @@ enum Snapshots {
         }
         book.history = (try? JSONDecoder().decode(PracticeHistory.self, from: JSONEncoder().encode(days))) ?? PracticeHistory()
         return VStack(spacing: 40) {
-            ProgressContent(book: book, period: .month, mode: .constant(""), today: today)
-            ProgressContent(book: book, period: .year, mode: .constant("noteID"), today: today)
-            ProgressContent(book: StatsBook(), period: .quarter, mode: .constant(""), today: today)
+            ProgressContent(book: book, instrument: .piano, period: .month, mode: .constant(""), today: today)
+            ProgressContent(book: book, instrument: .piano, period: .year, mode: .constant("noteID"), today: today)
+            ProgressContent(book: StatsBook(), instrument: .drums, period: .quarter, mode: .constant(""), today: today)
         }
     }
 
@@ -289,7 +289,10 @@ enum Snapshots {
                 PadGridView(layout: layout, heldNotes: [42]).frame(width: 460, height: 230)
             }
             StepGridView(groove: Groove.groove(id: "tomFill")!, playhead: 20, keyLabels: keys, rowHeight: 20).frame(width: 690)
-            VStack(alignment: .leading, spacing: 24) { DrumHeatmaps(book: drumBook) }.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 24) {
+                PadHeatmap(book: drumBook)
+                GrooveHeatmaps(book: drumBook)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

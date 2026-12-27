@@ -432,7 +432,7 @@ struct RhythmSettingsForm: View {
             } header: {
                 Text("Rhythms")
             } footer: {
-                Text("Each level includes the ones before. Note values you often miss come up more. The click volume is shared with the Piano screen’s metronome.")
+                Text("Each level includes the ones before. Note values you often miss come up more. The click volume is shared with the metronome in Play Freely.")
             }
 
             Section {

@@ -40,7 +40,7 @@ struct SettingsView: View {
                 Tab("Rhythm", systemImage: "metronome", value: "rhythm") {
                     RhythmSettingsForm()
                 }
-                Tab("Drums", systemImage: "square.grid.3x3.fill", value: DrumSettings.mode) {
+                Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                     DrumSettingsForm()
                 }
             }
@@ -484,17 +484,21 @@ private struct DailySettingsForm: View {
                 }
             }
             ReminderSettingsSection()
-            Section {
-                ForEach(PracticeMode.all) { mode in
-                    Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
-                           set: { settings.value.daily.setIncluded($0, mode.id) }) {
-                        Label(mode.title, systemImage: mode.symbol)
+            ForEach(Instrument.allCases) { instrument in
+                Section {
+                    ForEach(PracticeMode.modes(of: instrument)) { mode in
+                        Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
+                               set: { settings.value.daily.setIncluded($0, mode.id) }) {
+                            Label(mode.title, systemImage: mode.symbol)
+                        }
+                    }
+                } header: {
+                    Text("Include for \(instrument.title)")
+                } footer: {
+                    if instrument == Instrument.allCases.last {
+                        Text("Each instrument has its own session, which picks a few of its modes: ones you find hard, and ones you haven’t practised for a while. Each part uses that mode’s own settings, or the learning path’s.")
                     }
                 }
-            } header: {
-                Text("Include")
-            } footer: {
-                Text("Each session picks a few of these: ones you find hard, and ones you haven’t practised for a while. Each part uses that mode’s own settings, or the learning path’s.")
             }
         }
         .formStyle(.grouped)

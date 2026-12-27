@@ -9,18 +9,24 @@ struct ProgressPage: View {
     @Environment(StatsController.self) private var stats
     @SceneStorage("progressPeriod") private var period: TrendPeriod = .month
     /// Empty for every mode.
-    @SceneStorage("progressMode") private var mode = ""
+    @SceneStorage("progressMode") private var savedMode = ""
+    @Environment(SettingsStore.self) private var settings
+
+    /// One that belongs to the other instrument is as good as none.
+    private var mode: Binding<String> {
+        Binding { Instrument(mode: savedMode) == settings.value.instrument ? savedMode : "" } set: { savedMode = $0 }
+    }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             ScrollView {
-                ProgressContent(book: stats.book, period: period, mode: $mode, today: context.date)
+                ProgressContent(book: stats.book, instrument: settings.value.instrument, period: period, mode: mode, today: context.date)
                     .padding(24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .navigationTitle("Progress")
-        .navigationSubtitle(mode.isEmpty ? "All Modes" : PracticeMode.title(of: mode))
+        .navigationSubtitle(mode.wrappedValue.isEmpty ? "All Modes" : PracticeMode.title(of: mode.wrappedValue))
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Period", selection: $period) {
@@ -30,10 +36,10 @@ struct ProgressPage: View {
                 .fixedSize()
             }
             ToolbarItem {
-                Picker("Mode", selection: $mode) {
+                Picker("Mode", selection: mode) {
                     Text("All Modes").tag("")
                     Divider()
-                    ForEach(PracticeMode.all) { Text($0.title).tag($0.id) }
+                    ForEach(PracticeMode.modes(of: settings.value.instrument)) { Text($0.title).tag($0.id) }
                 }
                 .help("Show one mode or all of them")
             }
@@ -47,6 +53,7 @@ struct ProgressPage: View {
 
 struct ProgressContent: View {
     let book: StatsBook
+    let instrument: Instrument
     let period: TrendPeriod
     @Binding var mode: String
     let today: Date
@@ -54,7 +61,8 @@ struct ProgressContent: View {
     @Environment(\.calendar) private var calendar
 
     var body: some View {
-        let trend = PracticeTrend(book.history, period: period, mode: mode.isEmpty ? nil : mode, today: today, calendar: calendar)
+        let trend = mode.isEmpty ? PracticeTrend(book.history, period: period, instrument: instrument, today: today, calendar: calendar)
+            : PracticeTrend(book.history, period: period, mode: mode, today: today, calendar: calendar)
         VStack(alignment: .leading, spacing: 28) {
             HStack(spacing: 12) {
                 StatTile(title: "Practice Time", value: PracticeTime.short(trend.total.seconds), detail: timeDetail(trend))
@@ -65,7 +73,7 @@ struct ProgressContent: View {
             }
             TimeChart(trend: trend, period: period)
             AccuracyChart(trend: trend, period: period)
-            ModeTable(book: book, period: period, selected: $mode, today: today)
+            ModeTable(book: book, instrument: instrument, period: period, selected: $mode, today: today)
         }
     }
 
@@ -272,6 +280,7 @@ private func trendAxis(_ period: TrendPeriod) -> some AxisContent {
 /// A row per mode; click one to see only its charts.
 private struct ModeTable: View {
     let book: StatsBook
+    let instrument: Instrument
     let period: TrendPeriod
     @Binding var selected: String
     let today: Date
@@ -293,7 +302,7 @@ private struct ModeTable: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 4)
-                    ForEach(PracticeMode.all) { mode in
+                    ForEach(PracticeMode.modes(of: instrument)) { mode in
                         Divider()
                         row(mode)
                     }

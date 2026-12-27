@@ -19,17 +19,12 @@ public enum DrumKitSize: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Finger Drumming's own settings. Hand-written decoding with defaults, like `PracticeSettings`.
+/// Finger Drumming's settings, for both its modes. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct DrumSettings: Codable, Sendable, Equatable {
-    public enum Exercise: String, CaseIterable, Codable, Sendable {
-        case pads, grooves
-        public var title: String { self == .pads ? "Pads" : "Grooves" }
-    }
+    /// Ids of its practice modes, and the prefixes of their stats keys.
+    public static let padsMode = "drumPads"
+    public static let groovesMode = "drumGrooves"
 
-    /// Its id among the practice modes, and the prefix of its stats keys.
-    public static let mode = "drums"
-
-    public var exercise = Exercise.pads
     public var kit = DrumKitSize.basic
     /// Names on the pads while looking for them.
     public var showsNames = false
@@ -51,12 +46,11 @@ public struct DrumSettings: Codable, Sendable, Equatable {
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case exercise, kit, showsNames, groove, tempos, loops, speedsUp, soundsMIDIPads, layout }
+    private enum CodingKeys: String, CodingKey { case kit, showsNames, groove, tempos, loops, speedsUp, soundsMIDIPads, layout }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = DrumSettings()
-        exercise = (try? c.decodeIfPresent(Exercise.self, forKey: .exercise)) ?? d.exercise
         kit = (try? c.decodeIfPresent(DrumKitSize.self, forKey: .kit)) ?? d.kit
         showsNames = (try? c.decodeIfPresent(Bool.self, forKey: .showsNames)) ?? d.showsNames
         let saved = (try? c.decodeIfPresent(String.self, forKey: .groove)) ?? d.groove
@@ -82,10 +76,5 @@ public struct DrumSettings: Codable, Sendable, Equatable {
     public var bpm: Int {
         get { tempos[groove] ?? chosenGroove.bpm }
         set { tempos[groove] = newValue.clamped(to: MetronomeSettings.tempoRange) }
-    }
-
-    /// Everything that can come up, as stats keys.
-    var statsKeys: Set<String> {
-        exercise == .pads ? Set(candidates().map(\.statsKey)) : Set(Groove.all.map(\.statsKey))
     }
 }

@@ -37,7 +37,7 @@ public enum StatsExport: CaseIterable, Sendable {
             return [mode, String(key.dropFirst(mode.count + 1)), "\(stats.attempts)", "\(stats.correct)",
                     stats.accuracy.map { number($0, places: 3) } ?? "",
                     stats.averageResponseTime.map { number($0, places: 3) } ?? "",
-                    Mastery.Measure(statsKey: key) == .beatDistance ? "distance_from_beat" : "time_to_answer",
+                    Mastery.Measure(mode: mode) == .beatDistance ? "distance_from_beat" : "time_to_answer",
                     stats.lastSeen.map { $0.formatted(.iso8601) } ?? ""]
         }
         return csv([["mode", "item", "answers", "correct", "accuracy", "average_seconds", "seconds_measure", "last_answered"]] + rows)

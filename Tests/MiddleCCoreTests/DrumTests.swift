@@ -63,9 +63,9 @@ struct PadTests {
 
     @Test("Settings survive nonsense")
     func decoding() throws {
-        let json = #"{"drums":{"exercise":"polka","groove":"none","loops":3,"tempos":{"rock":9000},"layout":{"pads":[{"note":36}]}}}"#
+        let json = #"{"drums":{"groove":"none","loops":3,"tempos":{"rock":9000},"layout":{"pads":[{"note":36}]}}}"#
         let drums = try JSONDecoder().decode(PracticeSettings.self, from: Data(json.utf8)).drums
-        #expect(drums.exercise == .pads && drums.groove == Groove.all[0].id && drums.loops == 2 && drums.layout == .generalMIDI)
+        #expect(drums.groove == Groove.all[0].id && drums.loops == 2 && drums.layout == .generalMIDI)
         #expect(drums.tempos["rock"] == MetronomeSettings.tempoRange.upperBound)
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).drums == DrumSettings())
         var changed = PracticeSettings()
@@ -155,16 +155,16 @@ struct GrooveTests {
 
         var book = StatsBook()
         book.record(run, of: take, at: .now)
-        let kept = try #require(book.entries["drums:hit:snare"]?.averageOffset)
+        let kept = try #require(book.entries["drumGrooves:hit:snare"]?.averageOffset)
         #expect(abs(kept - 0.03) < 1e-6)
-        #expect(book.entries["drums:groove:rock"]?.correct == 1)
-        #expect(book.history.days.values.first?["drums"]?.correct == 1)
+        #expect(book.entries["drumGrooves:rock"]?.correct == 1)
+        #expect(book.history.days.values.first?["drumGrooves"]?.correct == 1)
         let copy = try JSONDecoder.stats.decode(StatsBook.self, from: JSONEncoder.stats.encode(book))
-        #expect(copy.entries["drums:hit:snare"]?.averageOffset == kept)
+        #expect(copy.entries["drumGrooves:hit:snare"]?.averageOffset == kept)
         // Pieces belong to the groove; the groove is measured by the beat, a pad by the time to find it.
-        #expect(ModeStanding(book, mode: "drums").seen == 1)
-        #expect(Mastery.Measure(statsKey: "drums:pad:kick") == .responseTime && Mastery.Measure(statsKey: "drums:groove:rock") == .beatDistance)
-        #expect(Mastery.Measure(statsKey: "rhythm:quarter") == .beatDistance && Mastery.Measure(statsKey: "noteID:bass:C3") == .responseTime)
+        #expect(ModeStanding(book, mode: "drumGrooves").seen == 1)
+        #expect(Mastery.Measure(mode: "drumPads") == .responseTime && Mastery.Measure(mode: "drumGrooves") == .beatDistance)
+        #expect(DrumPieceItem(piece: .kick).statsKey == "drumPads:kick")
     }
 
     @Test("A wrong pad, and one too many")
@@ -188,5 +188,33 @@ struct GrooveTests {
         #expect(settings.bpm == rock.bpm)
         settings.groove = Groove.all[0].id
         #expect(settings.bpm == changed && changed == Groove.all[0].bpm + 10)
+    }
+}
+
+@Suite("Instruments")
+struct InstrumentTests {
+    @Test("Each has its own daily session, and older files keep the piano's")
+    func sessions() throws {
+        let day = PracticeDay(.now, calendar: .current)
+        var book = StatsBook()
+        book[sessionOn: .piano] = DailySession(blocks: [DailyBlock(mode: "noteID", minutes: 5)], day: day)
+        #expect(book.dailySession != nil && book[sessionOn: .drums] == nil)
+        book[sessionOn: .drums] = DailySession(blocks: [DailyBlock(mode: "drumPads", minutes: 5)], day: day)
+        let copy = try JSONDecoder.stats.decode(StatsBook.self, from: JSONEncoder.stats.encode(book))
+        #expect(copy[sessionOn: .piano]?.blocks.map(\.mode) == ["noteID"] && copy[sessionOn: .drums]?.blocks.map(\.mode) == ["drumPads"])
+    }
+
+    @Test("Progress keeps instruments apart; the days practised are shared")
+    func progress() {
+        let day = PracticeDay(.now, calendar: .current)
+        var history = PracticeHistory()
+        for mode in ["noteID", "songs", "drumPads", "drumGrooves", "drumGrooves"] { history.record(mode: mode, isCorrect: true, seconds: 10, on: day) }
+        func answers(_ instrument: Instrument) -> Int {
+            PracticeTrend(history, period: .month, instrument: instrument, today: .now, calendar: .current).total.answers
+        }
+        #expect(answers(.piano) == 2 && answers(.drums) == 3)
+        #expect(PracticeTrend(history, period: .month, today: .now, calendar: .current).total.answers == 5)
+        #expect(history.activity(on: day)?.answers == 5)
+        #expect(PracticeHistory().activity(on: day, instrument: .drums) == nil)
     }
 }

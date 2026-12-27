@@ -1,6 +1,8 @@
 /// Finger Drumming's lessons: the kit, where it is on the pads, the step grid, and a first beat built up a hand at a time.
 public enum DrumLessons {
-    public static let all = [kit, pads, grid, firstBeat]
+    public static let forPads = [kit, pads]
+    public static let forGrooves = [grid, firstBeat]
+    public static let all = forPads + forGrooves
 
     /// A beat drawn in a lesson: rows as in `Groove`.
     private static func beat(_ rows: [DrumPiece: String], bpm: Int = 80) -> Groove {

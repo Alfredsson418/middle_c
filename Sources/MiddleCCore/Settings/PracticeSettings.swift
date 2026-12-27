@@ -23,6 +23,8 @@ public struct RangeSetting: Codable, Sendable, Hashable {
 /// Decoding is hand-written with defaults for every key, so settings saved by an older build still load
 /// after new fields are added (synthesized `Codable` would fail on the missing keys and reset everything).
 public struct PracticeSettings: Codable, Sendable, Equatable {
+    /// Which instrument the app shows.
+    public var instrument = Instrument.piano
     /// Bass by default: that's the clef being learned.
     public var clefSetting: ClefSetting = .bass
     public var trebleRange: RangeSetting = .default(for: .treble)
@@ -134,7 +136,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     // MARK: Codable with defaults
 
     private enum CodingKeys: String, CodingKey {
-        case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
+        case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
         case keySignatures, sightReading, rhythm, drums, songs, daily
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
@@ -164,6 +166,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         keySignatures = (try? c.decodeIfPresent(KeySignatureSettings.self, forKey: .keySignatures)) ?? d.keySignatures
         sightReading = (try? c.decodeIfPresent(SightReadingSettings.self, forKey: .sightReading)) ?? d.sightReading
         rhythm = (try? c.decodeIfPresent(RhythmSettings.self, forKey: .rhythm)) ?? d.rhythm
+        instrument = (try? c.decodeIfPresent(Instrument.self, forKey: .instrument)) ?? d.instrument
         drums = (try? c.decodeIfPresent(DrumSettings.self, forKey: .drums)) ?? d.drums
         songs = (try? c.decodeIfPresent(SongSettings.self, forKey: .songs)) ?? d.songs
         daily = (try? c.decodeIfPresent(DailySettings.self, forKey: .daily)) ?? d.daily

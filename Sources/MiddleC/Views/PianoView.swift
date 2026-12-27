@@ -38,7 +38,7 @@ struct PianoView: View {
             .frame(minHeight: 150, idealHeight: 220, maxHeight: 260)
             .padding(12)
         }
-        .navigationTitle("Piano")
+        .navigationTitle("Play Freely")
         .onChange(of: input.heldNotes, initial: true) { _, held in memory.update(held) }
         .onDisappear { metronome.stop() }
         .toolbar {

@@ -8,7 +8,7 @@ answers on a MIDI keyboard, on the Mac's own keyboard, or by clicking the on-scr
   <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the bass staff, the sidebar with the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
 </picture>
 
-- **Ten practice modes**, each with short lessons, and practice that brings up what you find hard more often
+- **Piano and finger drumming**, with eleven practice modes, each with short lessons, and practice that brings up what you find hard more often
 - **A daily session** of 5 to 15 minutes that picks what to practise, with a calendar and reminders
 - **For sheet music, improvising and producing**: lessons start with the basics and go on to what they're good for
 - **Private**: no account, no tracking, and it works offline
@@ -109,8 +109,15 @@ MIDI output to Logic or a digital piano.
 
 - **Keyboard Geography**: a note is named; find its key.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
-- **Finger Drumming**: learn where each drum is on a 4×4 pad controller, then play beats from a step grid with a click, and see
-  which drum comes early or late. Works with the pads you have, or with the Mac's keyboard: the rows from `1`, `Q`, `A` and `Z`.
+
+### Finger drumming
+
+Finger drumming is an instrument of its own: choose it in the menu at the top of the sidebar. It has its own daily session and
+progress, and the days you practise count together with the piano's. It works with the pads you have, or with the Mac's keyboard:
+the rows from `1`, `Q`, `A` and `Z`.
+
+- **Pads**: a drum is named; find its pad on a 4×4 pad controller.
+- **Grooves**: play beats and fills from a step grid with a click, and see which drum comes early or late.
 
 ### Your own pieces
 
@@ -131,7 +138,7 @@ MIDI output to Logic or a digital piano.
 
 ### And also
 
-- **Piano**: play freely and see the notes on the staff and the names of your chords, with a metronome.
+- **Play Freely**: play what you like and see the notes on the staff and the names of your chords, with a metronome.
 - **Cheat sheets**: a page to look at or print for every lesson.
 - **MusicXML export**: open the rhythm or phrase on screen in a notation program.
 

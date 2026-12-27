@@ -60,12 +60,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public var history = PracticeHistory()
     /// The latest daily session, finished or not.
     public var dailySession: DailySession?
+    /// The same for the other instruments, by `Instrument`.
+    private var otherSessions: [String: DailySession] = [:]
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -81,6 +83,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         history = (try? c.decodeIfPresent(PracticeHistory.self, forKey: .history))
             ?? .recovered(from: entries, calendar: .current)
         dailySession = try? c.decodeIfPresent(DailySession.self, forKey: .dailySession)
+        otherSessions = (try? c.decodeIfPresent([String: DailySession].self, forKey: .otherSessions)) ?? [:]
         version = Self.currentVersion
     }
 
@@ -92,6 +95,13 @@ public struct StatsBook: Codable, Sendable, Equatable {
         if !songBests.isEmpty { try c.encode(songBests, forKey: .songBests) }
         try c.encode(history, forKey: .history)
         try c.encodeIfPresent(dailySession, forKey: .dailySession)
+        if !otherSessions.isEmpty { try c.encode(otherSessions, forKey: .otherSessions) }
+    }
+
+    /// Each instrument has a daily session of its own.
+    public subscript(sessionOn instrument: Instrument) -> DailySession? {
+        get { instrument == .piano ? dailySession : otherSessions[instrument.rawValue] }
+        set { if instrument == .piano { dailySession = newValue } else { otherSessions[instrument.rawValue] = newValue } }
     }
 
     /// Version 1 keys of Note Identification (`treble:…`, `bass:…`) get the `noteID:` prefix; other modes'

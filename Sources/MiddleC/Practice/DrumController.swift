@@ -16,6 +16,9 @@ final class DrumController {
         var nextBPM: Int?
     }
 
+    /// Its two modes, one at a time.
+    enum Exercise { case pads, grooves }
+    private(set) var exercise = Exercise.pads
     private(set) var quiz = Quiz<DrumPieceItem>()
     let session = KeySession()
     private(set) var take: GrooveTake?
@@ -51,13 +54,20 @@ final class DrumController {
         if case .revealed(let attempt) = quiz.phase { attempt } else { nil }
     }
 
-    func activate() {
+    func activate(_ exercise: Exercise) {
+        if exercise != self.exercise {
+            session.cancel()
+            advanceTask?.cancel()
+            self.exercise = exercise
+        }
         isActive = true
         settingsChanged()
-        if own.exercise == .pads, quiz.currentItem == nil || lastAttempt != nil { nextPiece() } else { presentAgain() }
+        if exercise == .pads, quiz.currentItem == nil || lastAttempt != nil { nextPiece() } else { presentAgain() }
     }
 
-    func deactivate() {
+    /// Does nothing if the other mode has taken over: it appears before this one is gone.
+    func deactivate(_ exercise: Exercise) {
+        guard exercise == self.exercise else { return }
         isActive = false
         session.cancel()
         advanceTask?.cancel()
@@ -65,18 +75,20 @@ final class DrumController {
 
     /// Another piece, or the next groove in the list.
     func next() {
-        if own.exercise == .pads { return nextPiece() }
+        if exercise == .pads { return nextPiece() }
         let index = Groove.all.firstIndex { $0.id == own.groove } ?? 0
         settings.value.drums.groove = Groove.all[(index + 1) % Groove.all.count].id
     }
 
     func resetSession() {
-        quiz.reset()
+        if exercise == .pads {
+            quiz.reset()
+            return nextPiece()
+        }
         playedCount = 0
         cleanCount = 0
         session.cancel()
         result = nil
-        if own.exercise == .pads { nextPiece() }
     }
 
     func settingsChanged() {
@@ -88,8 +100,8 @@ final class DrumController {
             take = wanted
             result = nil
         }
-        if session.isRunning, own.exercise == .pads || session.metronome.settings.bpm != own.bpm { session.cancel() }
-        if own.exercise == .pads {
+        if session.isRunning, exercise == .pads || session.metronome.settings.bpm != own.bpm { session.cancel() }
+        if exercise == .pads {
             if !quizAllows(quiz.currentItem) { nextPiece() }
         } else {
             advanceTask?.cancel()
@@ -110,7 +122,7 @@ final class DrumController {
 
     /// The time away doesn't count as thinking time.
     private func presentAgain() {
-        guard isActive, own.exercise == .pads else { return }
+        guard isActive, exercise == .pads else { return }
         if case .awaiting(let item, _) = quiz.phase { quiz.present(item) } else if lastAttempt != nil { nextPiece() }
     }
 
@@ -139,7 +151,7 @@ final class DrumController {
         }
         unknownNote = nil
         let hit = NoteEvent(kind: .on, midiNote: UInt8(piece.note), velocity: event.velocity, timestamp: event.timestamp, source: event.source)
-        if own.exercise == .pads { return answer(hit) }
+        if exercise == .pads { return answer(hit) }
         // Any pad starts, so hands can stay where they are.
         if session.handle(hit) { start() }
     }
@@ -157,7 +169,7 @@ final class DrumController {
     func startOrStop() { session.isRunning ? session.cancel() : start() }
 
     private func start() {
-        guard isActive, own.exercise == .grooves, let request else { return }
+        guard isActive, exercise == .grooves, let request else { return }
         result = nil
         session.start(request)
     }

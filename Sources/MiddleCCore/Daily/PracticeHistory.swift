@@ -135,6 +135,12 @@ public struct PracticeHistory: Codable, Sendable, Equatable {
         return days[day.id]?[mode]
     }
 
+    /// Everything on one instrument on a day.
+    public func activity(on day: PracticeDay, instrument: Instrument) -> PracticeActivity? {
+        guard let modes = days[day.id]?.filter({ Instrument(mode: $0.key) == instrument }), !modes.isEmpty else { return nil }
+        return modes.values.reduce(PracticeActivity(), +)
+    }
+
     public func lastDay(ofMode mode: String) -> PracticeDay? {
         days.filter { $0.value[mode] != nil }.keys.max().map(PracticeDay.init(id:))
     }

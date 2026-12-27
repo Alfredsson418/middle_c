@@ -6,7 +6,7 @@ import SwiftUI
 struct PracticeMode: Identifiable {
     /// The sidebar's headings, in order.
     enum Group: String, CaseIterable {
-        case reading = "Reading", theory = "Theory", keyboard = "Keyboard & Ear"
+        case reading = "Reading", theory = "Theory", keyboard = "Keyboard & Ear", drums = "Practice"
     }
 
     /// Stable id, used in the saved sidebar selection (and matching the mode's stats prefix).
@@ -18,6 +18,8 @@ struct PracticeMode: Identifiable {
     let practice: @MainActor () -> AnyView
     /// Nil while the mode has no statistics page yet.
     let statistics: (@MainActor () -> AnyView)?
+
+    var instrument: Instrument { Instrument(mode: id) }
 
     /// The pages it has: lessons and statistics only once the mode has them.
     var pages: [SidebarItem.Page] {
@@ -68,12 +70,17 @@ struct PracticeMode: Identifiable {
                      symbol: "ear",
                      lessons: PlayBackLessons.all,
                      practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
-        PracticeMode(id: DrumSettings.mode, title: "Finger Drumming", group: .keyboard,
+        PracticeMode(id: DrumSettings.padsMode, title: "Pads", group: .drums,
                      symbol: "square.grid.3x3.fill",
-                     lessons: DrumLessons.all,
-                     practice: { AnyView(DrumPracticeView()) }, statistics: { AnyView(DrumStatisticsView()) }),
+                     lessons: DrumLessons.forPads,
+                     practice: { AnyView(DrumPracticeView(exercise: .pads)) }, statistics: { AnyView(PadStatisticsView()) }),
+        PracticeMode(id: DrumSettings.groovesMode, title: "Grooves", group: .drums,
+                     symbol: "metronome",
+                     lessons: DrumLessons.forGrooves,
+                     practice: { AnyView(DrumPracticeView(exercise: .grooves)) }, statistics: { AnyView(GrooveStatisticsView()) }),
     ]
 
+    static func modes(of instrument: Instrument) -> [PracticeMode] { all.filter { $0.instrument == instrument } }
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
     static func title(of id: String) -> String { mode(id: id)?.title ?? (id == SongSettings.mode ? "Songs" : id) }
 }
@@ -91,6 +98,20 @@ enum SidebarItem: Hashable, RawRepresentable {
     case mode(String, Page)
 
     static let defaultItem = SidebarItem.mode("noteID", .practice)
+
+    /// Where an instrument starts.
+    static func first(of instrument: Instrument) -> SidebarItem {
+        PracticeMode.modes(of: instrument).first.map { .mode($0.id, .practice) } ?? .today
+    }
+
+    /// The instrument it belongs to; nil for pages every instrument has.
+    var instrument: Instrument? {
+        switch self {
+        case .today, .progress: nil
+        case .path, .piano, .songs: .piano
+        case .mode(let id, _): Instrument(mode: id)
+        }
+    }
 
     /// "noteID.practice", "piano", … (kept in `@SceneStorage`).
     var rawValue: String {
@@ -143,10 +164,34 @@ struct LastPages: RawRepresentable {
     }
 }
 
+/// The last page of each instrument, to go back to when it's chosen again.
+struct LastPlaces: RawRepresentable {
+    private var places: [Instrument: SidebarItem] = [:]
+
+    init() {}
+
+    /// "piano=rhythm.lessons drums=drumGrooves.practice"
+    init?(rawValue: String) {
+        for word in rawValue.split(separator: " ") {
+            let parts = word.split(separator: "=").map(String.init)
+            if parts.count == 2, let instrument = Instrument(rawValue: parts[0]) { places[instrument] = SidebarItem(rawValue: parts[1]) }
+        }
+    }
+
+    var rawValue: String { places.map { "\($0.key.rawValue)=\($0.value.rawValue)" }.sorted().joined(separator: " ") }
+
+    subscript(instrument: Instrument) -> SidebarItem {
+        get { places[instrument] ?? .first(of: instrument) }
+        set { places[instrument] = newValue }
+    }
+}
+
 struct ContentView: View {
     /// Remembered per window across launches.
     @SceneStorage("sidebarSelection") private var selection: SidebarItem = .defaultItem
     @SceneStorage("lastPages") private var lastPages = LastPages()
+    @SceneStorage("lastPlaces") private var lastPlaces = LastPlaces()
+    @Environment(SettingsStore.self) private var settings
     @Environment(SoundController.self) private var sound
     @Environment(DailyController.self) private var daily
     @Environment(PathController.self) private var path
@@ -191,22 +236,43 @@ struct ContentView: View {
         }
     }
 
+    private var instrument: Binding<Instrument> {
+        Binding { settings.value.instrument } set: { chosen in
+            guard chosen != settings.value.instrument else { return }
+            daily.change(to: chosen)
+            // Today and Progress stay, showing the new instrument.
+            if selection.instrument != nil { selection = lastPlaces[chosen] }
+        }
+    }
+
+    /// Pages opened from elsewhere, or restored, bring their instrument along.
+    private func selected() {
+        if case .mode(let id, let page) = selection { lastPages[id] = page }
+        guard let owner = selection.instrument else { return }
+        lastPlaces[owner] = selection
+        daily.change(to: owner)
+    }
+
     var body: some View {
         NavigationSplitView {
             List(selection: row) {
                 Label("Today", systemImage: "calendar").tag(Row.today)
-                Label("Learning Path", systemImage: "signpost.right").tag(Row.path)
+                let instrument = settings.value.instrument, modes = PracticeMode.modes(of: instrument)
+                if instrument == .piano { Label("Learning Path", systemImage: "signpost.right").tag(Row.path) }
                 Label("Progress", systemImage: "chart.bar.xaxis").tag(Row.progress)
-                Label("Piano", systemImage: "pianokeys").tag(Row.piano)
-                Label("Songs", systemImage: "music.pages").tag(Row.songs)
-                ForEach(PracticeMode.Group.allCases, id: \.self) { group in
+                if instrument == .piano {
+                    Label("Play Freely", systemImage: "pianokeys").tag(Row.piano)
+                    Label("Songs", systemImage: "music.pages").tag(Row.songs)
+                }
+                ForEach(PracticeMode.Group.allCases.filter { group in modes.contains { $0.group == group } }, id: \.self) { group in
                     Section(group.rawValue) {
-                        ForEach(PracticeMode.all.filter { $0.group == group }) { mode in
+                        ForEach(modes.filter { $0.group == group }) { mode in
                             Label(mode.title, systemImage: mode.symbol).tag(Row.mode(mode.id))
                         }
                     }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { InstrumentPicker(instrument: instrument) }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             detail
@@ -222,12 +288,11 @@ struct ContentView: View {
                     }
                 }
         }
-        .onChange(of: selection) {
-            if case .mode(let id, let page) = selection { lastPages[id] = page }
-        }
+        .onChange(of: selection) { selected() }
         .onAppear {
             if LaunchOptions.openPage == InputMonitorView.windowID { openWindow(id: InputMonitorView.windowID) }
             if let page = LaunchOptions.openPage.flatMap(SidebarItem.init(rawValue:)) { selection = page }
+            selected()
         }
         // A reminder was clicked, perhaps to open the app.
         .onChange(of: reminders.opensToday, initial: true) {
@@ -255,6 +320,34 @@ struct ContentView: View {
         case .progress: ProgressPage()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
+        }
+    }
+}
+
+/// What the app is for right now, above everything it decides.
+private struct InstrumentPicker: View {
+    @Binding var instrument: Instrument
+
+    var body: some View {
+        Picker("Instrument", selection: $instrument) {
+            ForEach(Instrument.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+        }
+        .pickerStyle(.menu)
+        .labelStyle(.titleAndIcon)
+        .labelsHidden()
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .help("Choose what to practise on")
+    }
+}
+
+extension Instrument {
+    var symbol: String {
+        switch self {
+        case .piano: "pianokeys"
+        case .drums: "square.grid.3x3.fill"
         }
     }
 }

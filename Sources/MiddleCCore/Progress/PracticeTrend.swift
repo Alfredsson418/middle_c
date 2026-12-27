@@ -47,13 +47,23 @@ public struct PracticeTrend: Sendable, Equatable {
     /// As many days, right before: today counts as a whole day in both.
     public let before: PracticeActivity
 
+    /// One mode, or every one with nil.
     public init(_ history: PracticeHistory, period: TrendPeriod, mode: String? = nil, today: Date, calendar: Calendar) {
+        self.init(period: period, today: today, calendar: calendar) { history.activity(on: $0, mode: mode) }
+    }
+
+    /// Every mode of an instrument.
+    public init(_ history: PracticeHistory, period: TrendPeriod, instrument: Instrument, today: Date, calendar: Calendar) {
+        self.init(period: period, today: today, calendar: calendar) { history.activity(on: $0, instrument: instrument) }
+    }
+
+    private init(period: TrendPeriod, today: Date, calendar: Calendar, activity: (PracticeDay) -> PracticeActivity?) {
         func sum(from start: Date, to end: Date) -> (activity: PracticeActivity, days: Int, practised: Int) {
             var result = (activity: PracticeActivity(), days: 0, practised: 0)
             // By noon, so that a change of the clocks can't skip or repeat a day.
             var day = calendar.date(byAdding: .hour, value: 12, to: start)!
             while day < end {
-                if let activity = history.activity(on: PracticeDay(day, calendar: calendar), mode: mode) {
+                if let activity = activity(PracticeDay(day, calendar: calendar)) {
                     result.activity = result.activity + activity
                     result.practised += 1
                 }
@@ -90,29 +100,20 @@ public struct ModeStanding: Sendable, Equatable {
     public let solid: Int
 
     public init(_ book: StatsBook, mode: String) {
+        let measure = Mastery.Measure(mode: mode)
         let scores = book.entries.filter { PracticeHistory.modeID(ofKey: $0.key) == mode && !Self.isPart($0.key) }
-            .compactMap { Mastery.score($0.value, measure: Mastery.Measure(statsKey: $0.key)) }
+            .compactMap { Mastery.score($0.value, measure: measure) }
         seen = scores.count
         solid = scores.count { Mastery.tier(for: $0) >= 3 }
     }
 
-    /// One degree of a scale (`scales:Eb-major:4`), or one piece of the kit in grooves (`drums:hit:snare`), which the scale or
+    /// One degree of a scale (`scales:Eb-major:4`), or one piece of the kit in grooves (`drumGrooves:hit:snare`), which the scale or
     /// the groove itself already counts.
     static func isPart(_ key: String) -> Bool {
-        key.hasPrefix("scales:") && key.split(separator: ":").count > 2 || key.hasPrefix("\(DrumSettings.mode):hit:")
+        key.hasPrefix("scales:") && key.split(separator: ":").count > 2 || key.hasPrefix("\(DrumSettings.groovesMode):hit:")
     }
 }
 
 extension Mastery.Measure {
-    /// What's kept under a key: in Finger Drumming, the time to find a pad but the distance from the beat in grooves.
-    public init(statsKey key: String) {
-        let mode = PracticeHistory.modeID(ofKey: key)
-        if mode == DrumSettings.mode {
-            self = key.hasPrefix("\(mode):pad:") ? .responseTime : .beatDistance
-        } else {
-            self.init(mode: mode)
-        }
-    }
-
-    public init(mode: String) { self = mode == "rhythm" ? .beatDistance : .responseTime }
+    public init(mode: String) { self = ["rhythm", DrumSettings.groovesMode].contains(mode) ? .beatDistance : .responseTime }
 }

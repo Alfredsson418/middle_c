@@ -27,7 +27,8 @@ place in the order are under [Future work](#future-work).
 
 | Area | Status |
 |---|---|
-| Piano (free play, note/interval/chord naming) | Done |
+| Instruments: Piano or Finger Drumming, chosen on top of the sidebar; each with its own modes, daily session and progress, and shared practice days | Done |
+| Play Freely (free play, note/interval/chord naming) | Done |
 | Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
@@ -41,7 +42,7 @@ place in the order are under [Future work](#future-work).
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Learning paths: First Steps (5 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
-| Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
+| Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
@@ -358,7 +359,7 @@ nothing is judged in time.
   space per instrument) comes later, if at all.
 - **An on-screen pad grid** replaces the piano keyboard in this section, and Musical Typing gets a 4×4 block of
   Mac keys for it (by `keyCode`, as for the piano).
-- Its own sidebar row, stats keys prefixed `drums:`, lessons tagged `.production` (and `.improvising`
+- An instrument of its own, next to the piano, with two modes (`drumPads:`, `drumGrooves:`); lessons tagged `.production` (and `.improvising`
   where they're about jamming).
 
 **Possible steps:**

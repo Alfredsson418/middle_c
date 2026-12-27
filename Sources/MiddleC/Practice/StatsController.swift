@@ -80,7 +80,7 @@ final class StatsController {
 
     func record(_ run: KeyRun, of take: GrooveTake) {
         book.record(run, of: take, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
-        answered(mode: DrumSettings.mode, isCorrect: TempoResult(run).isClean)
+        answered(mode: DrumSettings.groovesMode, isCorrect: TempoResult(run).isClean)
         save()
     }
 
@@ -101,8 +101,8 @@ final class StatsController {
     /// Returns whether it's a new best.
     func recordSong(_ result: SongBest, key: String) -> Bool { book.recordSong(result, key: key) }
 
-    func setDailySession(_ session: DailySession) {
-        book.dailySession = session
+    func setDailySession(_ session: DailySession, on instrument: Instrument) {
+        book[sessionOn: instrument] = session
         save()
     }
 

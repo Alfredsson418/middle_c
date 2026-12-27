@@ -125,8 +125,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (the player's own, set up on the practice screen) turns one into the other, and `piece.note` stands for the piece from there on.
   `Groove.all` is data, a row of `x` and `.` per piece; `GrooveTake` repeats one and is judged by `KeyRun`. A screen with pads uses
   `.playsPads(layout)`: the Mac's keys are then pads, and hits sound `DrumKitSink` (or channel 10 over MIDI) instead of the
-  piano. Stats: `drums:pad:` is timed to find the pad, `drums:groove:` and `drums:hit:` by distance from the beat
-  (`Mastery.Measure(statsKey:)`). Keep what changes with every hit in small views of its own, so redrawing doesn't delay the next
+  piano. Two modes share `DrumController` and `DrumSettings`: `drumPads` (timed to find the pad) and `drumGrooves` (a key per groove,
+  and `drumGrooves:hit:` per drum, by distance from the beat). Keep what changes with every hit in small views of its own, so redrawing doesn't delay the next
   hit's sound. Lessons use `groove:`, `pads:` and `.hitPads`. The `drums` snapshot sheet shows it.
 - **MusicXML** (`Sources/MiddleCCore/Export/MusicXML.swift`): element order matters. `make snapshot` writes examples to
   `build/snapshots/*.musicxml`; validate them against the official MusicXML 4.0 XSD after changing the writer.
@@ -146,7 +146,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
-- **App structure**: the sidebar is Today (daily practice), Learning Path, Progress (every mode's statistics over time, Swift Charts), Piano (free play), then one row per practice mode under the headings of
+- **Instruments** (`Instrument` in Core): the menu on top of the sidebar decides which modes, daily session and Progress are shown;
+  `Instrument(mode:)` says which one a mode belongs to. The history is shared, so the calendar and days in a row count everything.
+  A new instrument is a case there, its modes in `PracticeMode.all` and a symbol. Opening a page brings its instrument along.
+- **App structure**: under the instrument menu, the sidebar is Today (daily practice), Learning Path (piano), Progress (every mode's statistics over time, Swift Charts), Play Freely and Songs (piano), then one row per practice mode under the headings of
   `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
   each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
   detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back

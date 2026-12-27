@@ -152,7 +152,7 @@ public struct PadTypingKeyboard: Sendable, Equatable {
     }
 }
 
-/// Pads: a piece of the kit is named, and you hit its pad. Keyed `drums:pad:snare`.
+/// Pads: a piece of the kit is named, and you hit its pad. Keyed `drumPads:snare`.
 public struct DrumPieceItem: QuizItem {
     public var piece: DrumPiece
 
@@ -161,5 +161,5 @@ public struct DrumPieceItem: QuizItem {
     public var pitch: SpelledPitch { SpelledPitch(midi: piece.note) }
     public var statsKey: String { Self.statsKey(piece) }
 
-    public static func statsKey(_ piece: DrumPiece) -> String { "\(DrumSettings.mode):pad:\(piece.rawValue)" }
+    public static func statsKey(_ piece: DrumPiece) -> String { "\(DrumSettings.padsMode):\(piece.rawValue)" }
 }

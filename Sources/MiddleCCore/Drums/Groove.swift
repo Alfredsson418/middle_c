@@ -63,9 +63,9 @@ public struct Groove: Identifiable, Sendable, Hashable {
         return (0..<stepCount).flatMap { step in rows.map { Cell($0, step) }.filter(cells.contains) }
     }
 
-    public var statsKey: String { "\(DrumSettings.mode):groove:\(id)" }
+    public var statsKey: String { "\(DrumSettings.groovesMode):\(id)" }
     /// How a piece lands in grooves.
-    public static func hitKey(_ piece: DrumPiece) -> String { "\(DrumSettings.mode):hit:\(piece.rawValue)" }
+    public static func hitKey(_ piece: DrumPiece) -> String { "\(DrumSettings.groovesMode):hit:\(piece.rawValue)" }
 }
 
 extension Groove {
@@ -243,7 +243,7 @@ extension StatsBook {
     public mutating func record(_ run: KeyRun, of take: GrooveTake, at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
         let isClean = TempoResult(run).isClean
         let beats = take.plan.countInBeats + take.plan.beatCount
-        history.record(mode: DrumSettings.mode, isCorrect: isClean, seconds: (run.grid.beatDuration * beats).seconds,
+        history.record(mode: DrumSettings.groovesMode, isCorrect: isClean, seconds: (run.grid.beatDuration * beats).seconds,
                        sinceLastAnswer: sinceLastAnswer, on: PracticeDay(date, calendar: calendar))
         let results = take.results(run)
         let distances = results.compactMap(\.distance)

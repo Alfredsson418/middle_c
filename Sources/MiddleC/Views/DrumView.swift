@@ -4,6 +4,7 @@ import SwiftUI
 /// Finger Drumming: find the pad of a named piece, or play a beat on the step grid with the click. The pads are below,
 /// where other modes have the piano.
 struct DrumPracticeView: View {
+    let exercise: DrumController.Exercise
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(DrumController.self) private var drums
@@ -16,7 +17,7 @@ struct DrumPracticeView: View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
             Group {
-                if own.exercise == .pads { PadPrompt() } else { GroovePage() }
+                if exercise == .pads { PadPrompt() } else { GroovePage() }
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,20 +39,10 @@ struct DrumPracticeView: View {
                 .padding(12)
         }
         .playsPads(own.layout)
-        .navigationTitle("Finger Drumming")
+        .navigationTitle(exercise == .pads ? "Pads" : "Grooves")
         .navigationSubtitle(sessionSummary)
         .toolbar {
-            if !hasFixedSetup {
-                ToolbarItem(placement: .principal) {
-                    Picker("Exercise", selection: $settings.value.drums.exercise) {
-                        ForEach(DrumSettings.Exercise.allCases, id: \.self) { Text($0.title) }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .help("Pads: find the pad of a named drum. Grooves: play a beat with the click.")
-                }
-            }
-            if own.exercise == .pads {
+            if exercise == .pads {
                 ToolbarItem {
                     Toggle("Names", systemImage: "character.textbox", isOn: $settings.value.drums.showsNames)
                         .help("Show the names on the pads")
@@ -75,7 +66,7 @@ struct DrumPracticeView: View {
             ToolbarItem {
                 Button("Next", systemImage: "forward") { drums.next() }
                     .keyboardShortcut(.return, modifiers: [])
-                    .help(own.exercise == .pads ? "Skip to the next drum (Return)" : "Go to the next groove (Return)")
+                    .help(exercise == .pads ? "Skip to the next drum (Return)" : "Go to the next groove (Return)")
             }
             ToolbarItem {
                 Button("New Session", systemImage: "arrow.counterclockwise") { drums.resetSession() }
@@ -83,8 +74,9 @@ struct DrumPracticeView: View {
             }
         }
         .sheet(isPresented: $showsSetup, onDismiss: { drums.setupPad = nil }) { PadSetupSheet() }
-        .onAppear { drums.activate() }
-        .onDisappear { drums.deactivate() }
+        .onAppear { drums.activate(exercise) }
+        .onChange(of: exercise) { drums.activate(exercise) }
+        .onDisappear { drums.deactivate(exercise) }
         .onChange(of: settings.value) { drums.settingsChanged() }
     }
 
@@ -95,7 +87,7 @@ struct DrumPracticeView: View {
     }
 
     private var sessionSummary: String {
-        if own.exercise == .grooves {
+        if exercise == .grooves {
             return drums.playedCount == 0 ? "Play the beat with the click" : "\(drums.cleanCount) of \(drums.playedCount) clean"
         }
         guard let accuracy = drums.quiz.accuracy else { return "Find the pad" }
@@ -104,7 +96,7 @@ struct DrumPracticeView: View {
 
     /// In real time. Wrong: another pad, or in a groove the second hit late and the last one left out.
     private func debugPlay(_ fake: FakeInputSource, clean: Bool) {
-        if own.exercise == .pads {
+        if exercise == .pads {
             guard let item = drums.quiz.currentItem,
                   let pad = own.layout.pads.first(where: { ($0.piece == item.piece) == clean && $0.piece != nil }) else { return }
             return fake.tap(UInt8(pad.note))
@@ -135,8 +127,8 @@ private struct PracticePads: View {
 
     var body: some View {
         let own = settings.value.drums
-        PadGridView(layout: own.layout, heldNotes: input.heldNotes, marks: own.exercise == .pads ? marks : [:],
-                    showsNames: own.exercise == .grooves || own.showsNames,
+        PadGridView(layout: own.layout, heldNotes: input.heldNotes, marks: drums.exercise == .pads ? marks : [:],
+                    showsNames: drums.exercise == .grooves || own.showsNames,
                     showsKeys: input.musicalTyping.isEnabled, input: input.onScreen)
     }
 
@@ -359,7 +351,28 @@ struct PadSetupSheet: View {
 
 // MARK: Statistics
 
-struct DrumStatisticsView: View {
+/// Finding each pad.
+struct PadStatisticsView: View {
+    @Environment(StatsController.self) private var stats
+    @Environment(DrumController.self) private var drums
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                SessionSummary(session: drums.quiz, lifetimeAttempts: DrumPiece.allCases.reduce(0) { $0 + (stats.book.entries[DrumPieceItem.statsKey($1)]?.attempts ?? 0) })
+                PadHeatmap(book: stats.book)
+                MasteryLegend()
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Pads")
+        .navigationSubtitle("Statistics")
+    }
+}
+
+/// Each groove, and how each drum lands in them.
+struct GrooveStatisticsView: View {
     @Environment(StatsController.self) private var stats
     @Environment(DrumController.self) private var drums
 
@@ -369,41 +382,45 @@ struct DrumStatisticsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("This Session").font(.headline)
                     HStack(spacing: 12) {
-                        StatTile(title: "Pads",
-                                 value: drums.quiz.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
-                                 detail: drums.quiz.attempts.isEmpty ? "None yet" : "\(drums.quiz.correctCount) of \(drums.quiz.attempts.count) correct")
-                        StatTile(title: "Time to Find a Pad",
-                                 value: drums.quiz.averageCorrectResponseTime.map { $0.formatted(.units(allowed: [.seconds], width: .narrow, fractionalPart: .show(length: 1))) } ?? "—",
-                                 detail: "Average, when right")
-                        StatTile(title: "Clean Grooves", value: drums.playedCount == 0 ? "—" : "\(drums.cleanCount)",
-                                 detail: drums.playedCount == 0 ? "None yet" : "of \(drums.playedCount) played")
+                        StatTile(title: "Clean",
+                                 value: drums.playedCount == 0 ? "—" : (Double(drums.cleanCount) / Double(drums.playedCount)).formatted(.percent.precision(.fractionLength(0))),
+                                 detail: drums.playedCount == 0 ? "No grooves yet" : "\(drums.cleanCount) of \(drums.playedCount) runs")
+                        StatTile(title: "Runs", value: "\(drums.playedCount)",
+                                 detail: "\(Groove.all.reduce(0) { $0 + (stats.book.entries[$1.statsKey]?.attempts ?? 0) }.formatted()) all time")
                     }
                 }
-                DrumHeatmaps(book: stats.book)
-                MasteryLegend(explanation: "For pads, mastery combines accuracy (70%) and speed (30%). In grooves, closeness to the beat takes speed’s place, and a groove or drum counts as right when every one of its hits was. Hover for details.")
+                GrooveHeatmaps(book: stats.book)
+                MasteryLegend(explanation: "Mastery combines accuracy (70%) and closeness to the beat (30%). A groove or drum counts as right when every one of its hits was. Hover for details.")
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle("Finger Drumming")
+        .navigationTitle("Grooves")
         .navigationSubtitle("Statistics")
     }
 }
 
-/// Finding each pad, each groove, and how each drum lands in them.
-struct DrumHeatmaps: View {
+private let drumColumns = Array(repeating: GridItem(.fixed(104), spacing: 8), count: 6)
+
+struct PadHeatmap: View {
     let book: StatsBook
 
-    private let columns = Array(repeating: GridItem(.fixed(104), spacing: 8), count: 6)
-
     var body: some View {
-        section("Finding the Pads") {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Finding the Pads").font(.headline)
+            LazyVGrid(columns: drumColumns, alignment: .leading, spacing: 8) {
                 ForEach(DrumPiece.allCases.reversed(), id: \.self) { piece in
                     HeatmapCell(label: piece.shortTitle, stats: book.entries[DrumPieceItem.statsKey(piece)], name: piece.title).frame(height: 42)
                 }
             }
         }
+    }
+}
+
+struct GrooveHeatmaps: View {
+    let book: StatsBook
+
+    var body: some View {
         section("Grooves") {
             ForEach(Groove.Level.allCases, id: \.self) { level in
                 VStack(alignment: .leading, spacing: 6) {
@@ -418,7 +435,7 @@ struct DrumHeatmaps: View {
             }
         }
         section("How Each Drum Lands") {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: drumColumns, alignment: .leading, spacing: 10) {
                 ForEach(DrumPiece.allCases.reversed().filter { piece in Groove.all.contains { $0.pieces.contains(piece) } }, id: \.self) { piece in
                     let stats = book.entries[Groove.hitKey(piece)]
                     VStack(spacing: 4) {
