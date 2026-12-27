@@ -47,6 +47,16 @@ public struct RhythmPattern: Sendable, Hashable {
         }
     }
 
+    /// The count said on a sixteenth of the pattern: "1 e & a 2 …", starting over in each bar.
+    public func count(atSixteenth sixteenth: Int) -> String {
+        switch sixteenth % 4 {
+        case 0: "\(sixteenth / 4 % beatsPerBar + 1)"
+        case 1: "e"
+        case 2: "&"
+        default: "a"
+        }
+    }
+
     /// Beats counted in before it starts: a bar, or two when a bar is only two beats.
     public var countInBeats: Int { beatsPerBar < 3 ? beatsPerBar * 2 : beatsPerBar }
 }

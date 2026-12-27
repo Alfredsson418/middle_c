@@ -11,6 +11,17 @@ private func stats(attempts: Int, correct: Int, seconds: Double?) -> NoteStats {
 
 @Suite("Mastery")
 struct MasteryTests {
+    @Test("Rhythm: closeness to the beat takes speed's place, and a rest counts as exact")
+    func beatDistance() {
+        let tight = Mastery.score(stats(attempts: 20, correct: 20, seconds: 0.015), measure: .beatDistance)!
+        let loose = Mastery.score(stats(attempts: 20, correct: 20, seconds: 0.09), measure: .beatDistance)!
+        #expect(tight - loose > 0.29)
+        var rest = NoteStats()
+        (rest.attempts, rest.correct) = (20, 20)
+        #expect(Mastery.score(rest, measure: .beatDistance) == tight)
+        #expect(Mastery.score(rest)! < 0.7)
+    }
+
     @Test("Unseen notes have no score")
     func unseen() {
         #expect(Mastery.score(nil) == nil)

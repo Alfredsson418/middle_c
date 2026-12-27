@@ -106,17 +106,26 @@ struct LessonPlayerView: View {
     @State private var wrongKey: Int?
     @State private var loaded = false
     @State private var showsCheatSheet = false
+    /// Times the step's rhythm was played through, clean or not.
+    @State private var rhythmTries = 0
 
     enum Feedback: Equatable {
         case right
         case progress(found: Int, of: Int)
         case wrong(String)
+        /// Rhythm: how it went. Not a failure, so not red.
+        case almost(String)
     }
+
+    /// Forgiving: lessons are about reading the rhythm, precision is for Practice.
+    private static let rhythmTolerance: Duration = .milliseconds(120)
 
     private var step: LessonStep { lesson.steps[index] }
     private var isLast: Bool { index == lesson.steps.count - 1 }
-    private var canContinue: Bool { step.task == nil || task?.isSolved == true }
-    private var showsKeyboard: Bool { step.keyboard != nil || step.task?.targets != nil }
+    /// Nobody gets stuck on timing (a delay in the headphones would do it): two tries at a rhythm are enough to go on.
+    private var canContinue: Bool { step.task == nil || task?.isSolved == true || rhythmTries >= 2 }
+    private var showsKeyboard: Bool { step.keyboard != nil || step.task?.targets != nil || step.task == .playRhythm }
+    private var rhythm: RhythmSession { lessonInput.rhythm }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -139,7 +148,8 @@ struct LessonPlayerView: View {
                 .frame(maxWidth: 760, maxHeight: .infinity)
                 .padding(.horizontal, 24)
 
-            LessonFooter(step: step, feedback: feedback, soundOff: sound.isSilent) { listen() }
+            LessonFooter(step: step, feedback: feedback, soundOff: sound.isSilent, rhythm: rhythm,
+                         play: { playRhythm() }, listen: { listen() })
                 .frame(height: 44)
                 .padding(.vertical, 6)
 
@@ -165,16 +175,24 @@ struct LessonPlayerView: View {
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
             lessonInput.handler = { event in handle(event) }
+            rhythm.onFinish = { run in rhythmFinished(run) }
             guard !loaded else { return }
             loaded = true
             enter(store.progress.startStep(for: lesson))
         }
-        .onDisappear { lessonInput.handler = nil }
+        .onDisappear {
+            lessonInput.handler = nil
+            rhythm.onFinish = nil
+            rhythm.cancel()
+        }
     }
 
     @ViewBuilder
     private var illustration: some View {
-        if let staff = step.staff {
+        if let illustration = step.rhythm {
+            RhythmStaffView(pattern: illustration.pattern, results: rhythm.run?.judge.results ?? [], labels: illustration.labels)
+                .frame(maxHeight: 200)
+        } else if let staff = step.staff {
             LessonStaffView(illustration: staff, mark: mark, onClick: clickHandler)
                 .frame(maxHeight: 280)
         } else if let grand = step.grandStaff {
@@ -236,7 +254,7 @@ struct LessonPlayerView: View {
     private func click(_ position: Int) {
         guard var state = task, !state.isSolved else { return }
         if state.task.isSolved(byClicking: position) {
-            state.markClickSolved()
+            state.markSolved()
             task = state
             show(.right)
         } else {
@@ -247,6 +265,10 @@ struct LessonPlayerView: View {
     // MARK: Keys
 
     private func handle(_ event: NoteEvent) {
+        if step.task == .playRhythm {
+            if rhythm.handle(event) { playRhythm() }
+            return
+        }
         guard var state = task else { return }
         let note = Int(event.midiNote)
         let outcome = state.handle(note: note)
@@ -272,15 +294,37 @@ struct LessonPlayerView: View {
         let text = switch newFeedback {
         case .right: "Right"
         case .progress(let found, let total): "\(found) of \(total)"
-        case .wrong(let message): message
+        case .wrong(let message), .almost(let message): message
         }
         AccessibilityNotification.Announcement(text).post()
+    }
+
+    // MARK: Rhythm
+
+    private func playRhythm() {
+        guard let illustration = step.rhythm else { return }
+        if rhythm.isRunning { return rhythm.cancel() }
+        feedback = nil
+        rhythm.start(settings.value.rhythmTake(illustration.pattern, bpm: illustration.bpm, tolerance: Self.rhythmTolerance))
+    }
+
+    private func rhythmFinished(_ run: RhythmRun) {
+        guard step.task == .playRhythm, run.averageDistance != nil else { return }
+        rhythmTries += 1
+        if run.isClean {
+            task?.markSolved()
+            show(.right)
+        } else {
+            show(.almost(RhythmFeedback.text(for: run)))
+        }
     }
 
     // MARK: Navigation
 
     private func enter(_ newIndex: Int) {
         guard lesson.steps.indices.contains(newIndex) else { return }
+        rhythm.cancel()
+        rhythmTries = 0
         index = newIndex
         let newStep = lesson.steps[newIndex]
         task = newStep.task.map(LessonTaskState.init)
@@ -299,6 +343,13 @@ struct LessonPlayerView: View {
     }
 
     private func listen(after delay: Duration = .zero) {
+        if let illustration = step.rhythm {
+            feedback = nil
+            rhythm.listen(settings.value.rhythmTake(illustration.pattern, bpm: illustration.bpm, tolerance: .zero)) { length in
+                sound.play(60, length: length)
+            }
+            return
+        }
         for (i, note) in step.sound.enumerated() {
             sound.play(UInt8(note), after: delay + .milliseconds(420 * i))
         }
@@ -315,12 +366,22 @@ private struct LessonFooter: View {
     let step: LessonStep
     let feedback: LessonPlayerView.Feedback?
     let soundOff: Bool
+    let rhythm: RhythmSession
+    /// Starts or stops the step's rhythm.
+    let play: () -> Void
     let listen: () -> Void
+
+    private var playsRhythm: Bool { step.task == .playRhythm }
 
     var body: some View {
         HStack(spacing: 16) {
             Group {
+                if rhythm.isRunning {
+                    RhythmBeat(session: rhythm)
+                } else {
                 switch feedback {
+                case .almost(let text):
+                    Label(text, systemImage: "arrow.counterclockwise").foregroundStyle(.orange)
                 case .right:
                     Label("Right!", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 case .progress(let found, let total):
@@ -332,11 +393,24 @@ private struct LessonFooter: View {
                     case .clickStaff: Text("Click on the staff").foregroundStyle(.tertiary)
                     case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
                     case .playInOrder: Text("Play the notes in order").foregroundStyle(.tertiary)
+                    case .playRhythm: Text("Play any key to start the count-in").foregroundStyle(.tertiary)
                     case nil: EmptyView()
                     }
                 }
+                }
             }
             .font(.title3)
+            if playsRhythm {
+                Button(rhythm.isRunning ? "Stop" : "Start", systemImage: rhythm.isRunning ? "stop.fill" : "play.fill", action: play)
+                    .keyboardShortcut(.space, modifiers: [])
+                    .help("Start or stop the count-in (Space)")
+            }
+            if step.rhythm != nil {
+                Button("Listen", systemImage: "speaker.wave.2", action: listen)
+                    .keyboardShortcut(playsRhythm ? nil : KeyboardShortcut(.space, modifiers: []))
+                    .disabled(soundOff || rhythm.isRunning)
+                    .help(soundOff ? "Sound is off (Settings → Sound)" : "Hear the rhythm with the click")
+            }
             if !step.sound.isEmpty {
                 Button("Listen", systemImage: "speaker.wave.2", action: listen)
                     .keyboardShortcut(.space, modifiers: [])

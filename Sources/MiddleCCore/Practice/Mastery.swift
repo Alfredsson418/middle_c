@@ -7,13 +7,24 @@ public enum Mastery {
     public static let slowTime = 5.0
     public static let accuracyShare = 0.7
 
+    /// What a stat's time measures, which decides what counts as good.
+    public enum Measure: Sendable {
+        /// Seconds to answer.
+        case responseTime
+        /// Seconds off the beat (Rhythm Reading). A rest has none, and counts as exact.
+        case beatDistance
+
+        var best: Double { self == .responseTime ? fluentTime : 0.02 }
+        var worst: Double { self == .responseTime ? slowTime : 0.08 }
+    }
+
     /// 0…1, or nil for a note never attempted. 70% smoothed accuracy, 30% speed.
     /// A note answered correctly but never quickly tops out at 0.7.
-    public static func score(_ stats: NoteStats?) -> Double? {
+    public static func score(_ stats: NoteStats?, measure: Measure = .responseTime) -> Double? {
         guard let stats, stats.attempts > 0 else { return nil }
         let speed = stats.averageResponseTime.map { time in
-            min(1, max(0, (slowTime - time) / (slowTime - fluentTime)))
-        } ?? 0
+            min(1, max(0, (measure.worst - time) / (measure.worst - measure.best)))
+        } ?? (measure == .beatDistance && stats.correct > 0 ? 1 : 0)
         return accuracyShare * stats.smoothedAccuracy + (1 - accuracyShare) * speed
     }
 

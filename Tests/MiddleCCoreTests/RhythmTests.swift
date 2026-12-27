@@ -124,6 +124,32 @@ struct RhythmRunTests {
         #expect(run.figureResults.map(\.isCorrect) == [false, false, false, false])
     }
 
+    @Test("Calibration moves what's expected; strictness decides what's on time")
+    func calibrationAndStrictness() {
+        func run(_ tolerance: Duration, _ calibration: Duration) -> RhythmRun {
+            var run = RhythmRun(pattern: pattern, grid: BeatGrid(start: start, bpm: 60), tolerance: tolerance, calibration: calibration)
+            for beat in [0, 1, 1.5, 3] { run.handle(noteOnAt: start + .seconds(beat + 0.08)) }
+            run.advance(to: start + .seconds(5))
+            return run
+        }
+        #expect(run(.milliseconds(60), .zero).summary.late == 4)
+        #expect(run(.milliseconds(90), .zero).isClean)
+        #expect(run(.milliseconds(35), .milliseconds(80)).isClean)
+    }
+
+    @Test("Suggests calibrating when everything is equally late, not when it's uneven")
+    func suggestsCalibration() {
+        let five = RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .quarter, .quarter]])!
+        func run(_ offsets: [Double]) -> RhythmRun {
+            var run = RhythmRun(pattern: five, grid: BeatGrid(start: start, bpm: 60))
+            for (beat, offset) in zip(five.onsets, offsets) { run.handle(noteOnAt: start + .seconds(beat + offset)) }
+            return run
+        }
+        #expect(run([0.1, 0.12, 0.09, 0.11, 0.1]).suggestsCalibration)
+        #expect(!run([0.15, 0, 0.14, -0.02, 0.1]).suggestsCalibration)
+        #expect(!run([0.01, 0.02, 0, 0.01, 0]).suggestsCalibration)
+    }
+
     @Test("Over when the last bar is, and not before the last note is settled")
     func over() {
         var run = RhythmRun(pattern: pattern, grid: BeatGrid(start: start, bpm: 60))
@@ -150,8 +176,46 @@ struct RhythmSettingsTests {
     @Test("Missing and impossible values fall back")
     func decoding() throws {
         let settings = try JSONDecoder().decode(PracticeSettings.self, from: Data(
-            #"{"rhythm":{"level":"polka","beatsPerBar":9,"bars":4,"bpm":900}}"#.utf8)).rhythm
+            #"{"rhythm":{"level":"polka","beatsPerBar":9,"bars":4,"bpm":900,"strictness":"x","calibrations":{"a":120,"b":9000}}}"#.utf8)).rhythm
         #expect(settings.level == .quarters && settings.beatsPerBar == 4 && settings.bars == 4 && settings.bpm == 208)
+        #expect(settings.strictness == .normal)
+        #expect(settings.calibration(forOutput: "a") == .milliseconds(120))
+        #expect(settings.calibration(forOutput: "b") == .milliseconds(500))
+        #expect(settings.calibration(forOutput: "c") == .zero && settings.calibration(forOutput: nil) == .zero)
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: Data("{}".utf8)).rhythm == RhythmSettings())
+    }
+}
+
+@Suite("Tap calibration")
+struct TapCalibrationTests {
+    private func outcome(_ offsets: [Double]) -> TapCalibration.Outcome? {
+        let grid = BeatGrid(start: start, bpm: Double(TapCalibration.bpm))
+        var calibration = TapCalibration()
+        for (beat, offset) in offsets.enumerated() {
+            calibration.handle(noteOnAt: grid.time(ofBeat: Double(beat)) + .seconds(offset), grid: grid)
+        }
+        return calibration.outcome
+    }
+
+    @Test("Finds a constant delay, small, early, or as long as Bluetooth's", arguments: [-40, 0, 25, 180, 420])
+    func constant(milliseconds: Int) {
+        let jitter = [0.012, -0.01, 0.004, -0.015, 0, 0.009]
+        let taps = (0..<TapCalibration.totalTaps).map { Double(milliseconds) / 1000 + jitter[$0 % jitter.count] }
+        guard case .offset(let found) = outcome(taps) else { Issue.record("no offset"); return }
+        #expect(abs(found - milliseconds) <= 5)
+    }
+
+    @Test("The first taps and a stray one don't count")
+    func strays() {
+        var taps = Array(repeating: 0.1, count: TapCalibration.totalTaps)
+        taps.replaceSubrange(0..<4, with: [0.3, 0.25, 0.0, 0.2])
+        taps[9] = 0.4
+        #expect(outcome(taps) == .offset(milliseconds: 100))
+    }
+
+    @Test("Uneven taps give no result, and too few none yet")
+    func uneven() {
+        #expect(outcome((0..<16).map { [0, 0.15, 0.3, 0.08][$0 % 4] }) == .uneven)
+        #expect(outcome(Array(repeating: 0.1, count: 15)) == nil)
     }
 }

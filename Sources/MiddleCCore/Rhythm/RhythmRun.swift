@@ -13,14 +13,16 @@ public struct RhythmRun: Sendable, Equatable {
     }
 
     public let pattern: RhythmPattern
-    /// Beat 0 is the first beat of the pattern, after the count-in.
+    /// When the player is expected on each beat: the click, moved by their calibration. Beat 0 is the first beat of the
+    /// pattern, after the count-in.
     public let grid: BeatGrid
     public private(set) var judge: RhythmJudge
 
-    public init(pattern: RhythmPattern, grid: BeatGrid) {
+    public init(pattern: RhythmPattern, grid: BeatGrid, tolerance: Duration = RhythmJudge.defaultTolerance,
+                calibration: Duration = .zero) {
         self.pattern = pattern
-        self.grid = grid
-        judge = RhythmJudge(beats: pattern.onsets, grid: grid)
+        self.grid = BeatGrid(start: grid.start + calibration, bpm: grid.bpm)
+        judge = RhythmJudge(beats: pattern.onsets, grid: self.grid, tolerance: tolerance)
     }
 
     public var end: ContinuousClock.Instant { grid.time(ofBeat: Double(pattern.beatCount)) }
@@ -39,6 +41,26 @@ public struct RhythmRun: Sendable, Equatable {
     public func isOver(at time: ContinuousClock.Instant) -> Bool { judge.isFinished && time >= end }
 
     public var isClean: Bool { judge.isClean }
+
+    /// Offsets of the notes played, in seconds; negative is early.
+    private var offsets: [Double] {
+        judge.results.compactMap { if case .hit(let hit) = $0 { hit.offset.seconds } else { nil } }
+    }
+
+    /// How far off the beat the notes were on average, early or late. Nil when none were played.
+    public var averageDistance: Duration? {
+        let offsets = offsets
+        return offsets.isEmpty ? nil : .seconds(offsets.reduce(0) { $0 + abs($1) } / Double(offsets.count))
+    }
+
+    /// Everything lands about equally far off, on one side: more likely a delay in the equipment than the playing.
+    public var suggestsCalibration: Bool {
+        let offsets = offsets
+        guard offsets.count >= 5 else { return false }
+        let mean = offsets.reduce(0, +) / Double(offsets.count)
+        let spread = (offsets.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(offsets.count)).squareRoot()
+        return abs(mean) >= 0.04 && spread <= 0.03
+    }
 
     public var figureResults: [FigureResult] {
         let extraBeats = judge.extraTimes.map(grid.beat(at:))

@@ -17,11 +17,12 @@ enum Snapshots {
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
-                                               ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
+                                               ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
+                                                   + RhythmLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)),
-                                           ("rhythm", AnyView(rhythmSheet))]
+                                           ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -46,6 +47,34 @@ enum Snapshots {
             let url = directory.appendingPathComponent(name)
             do { try png.write(to: url); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
+        }
+    }
+
+    /// Rhythm Reading's lesson drawings and statistics.
+    private static var rhythmModeSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 21)
+        var book = StatsBook()
+        for figure in RhythmLevel.offbeats.figures {
+            var stats = NoteStats()
+            stats.attempts = Int.random(in: 3...20, using: &rng)
+            stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
+            stats.averageResponseTime = Double.random(in: 0.01...0.09, using: &rng)
+            book.entries[figure.statsKey] = stats
+        }
+        let drawings = RhythmLessons.all.flatMap { lesson in
+            lesson.steps.enumerated().compactMap { index, step in step.rhythm.map { ("\(lesson.title) \(index + 1)", $0) } }
+        }
+        return VStack(alignment: .leading, spacing: 20) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(drawings.indices, id: \.self) { i in
+                    VStack(spacing: 2) {
+                        Text(drawings[i].0).font(.caption2).foregroundStyle(.secondary)
+                        RhythmStaffView(pattern: drawings[i].1.pattern, labels: drawings[i].1.labels).frame(height: 110)
+                    }
+                    .background(.background, in: .rect(cornerRadius: 6))
+                }
+            }
+            RhythmHeatmap(level: .offbeats, book: book)
         }
     }
 

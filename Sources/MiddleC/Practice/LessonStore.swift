@@ -39,6 +39,8 @@ final class LessonStore {
 @Observable
 final class LessonInput {
     @ObservationIgnored var handler: ((NoteEvent) -> Void)?
+    /// Plays and judges the rhythms in lessons.
+    let rhythm = RhythmSession()
 
     init(input: InputHub) {
         input.addEventHandler { [weak self] event in if event.isNoteOn { self?.handler?(event) } }

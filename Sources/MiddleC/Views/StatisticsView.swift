@@ -158,7 +158,7 @@ enum SessionSummaryFormat {
     }
 }
 
-private struct StatTile: View {
+struct StatTile: View {
     let title: String
     let value: String
     let detail: String
@@ -262,6 +262,7 @@ struct HeatmapCell: View {
     let name: String
     /// nil when no pick is shown.
     var isPicked: Bool? = nil
+    var measure = Mastery.Measure.responseTime
     var onToggle: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
@@ -276,14 +277,16 @@ struct HeatmapCell: View {
     }
 
     @ViewBuilder private var content: some View {
-        let score = Mastery.score(stats)
+        let score = Mastery.score(stats, measure: measure)
         let tier = score.map(Mastery.tier(for:))
         let shape = RoundedRectangle(cornerRadius: 4)
         VStack(spacing: 1) {
-            Text(label)
-                .font(.system(size: 11, weight: .semibold))
+            if !label.isEmpty {
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold))
+            }
             Text(stats?.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—")
-                .font(.system(size: 9))
+                .font(.system(size: label.isEmpty ? 11 : 9))
                 .opacity(0.85)
                 .monospacedDigit()
         }
@@ -324,7 +327,9 @@ struct HeatmapCell: View {
         var parts = [name,
                      "\(stats.correct) of \(stats.attempts) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = stats.averageResponseTime {
-            parts.append("average \(time.formatted(.number.precision(.fractionLength(1)))) s")
+            parts.append(measure == .beatDistance
+                         ? "\(Int((time * 1000).rounded())) ms off the beat on average"
+                         : "average \(time.formatted(.number.precision(.fractionLength(1)))) s")
         }
         if let seen = stats.lastSeen {
             parts.append("last practised \(seen.formatted(.relative(presentation: .named)))")
@@ -358,6 +363,7 @@ enum MasteryPalette {
 }
 
 struct MasteryLegend: View {
+    var explanation = "Mastery combines accuracy (70%) and speed (30%); answers under \(Mastery.fluentTime.formatted()) s count as fluent. Each cell shows the note and its accuracy; hover for details."
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -380,7 +386,7 @@ struct MasteryLegend: View {
                     Text("Not practised").font(.caption2).foregroundStyle(.secondary)
                 }
             }
-            Text("Mastery combines accuracy (70%) and speed (30%); answers under \(Mastery.fluentTime.formatted()) s count as fluent. Each cell shows the note and its accuracy; hover for details.")
+            Text(explanation)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

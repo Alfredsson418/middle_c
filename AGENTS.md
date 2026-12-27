@@ -86,7 +86,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   samples; `make sound-check` measures them against the grid.
 - **Rhythm** (`Sources/MiddleCCore/Rhythm/`): `RhythmPattern` is bars of `RhythmFigure`s; onsets, beams and stats all come
   from the figures. `RhythmStaffView` draws it; rests and flags are our own paths (no macOS font has them). The
-  `rhythm` snapshot sheet shows every figure. `RhythmController` has its own state machine, as time doesn't wait.
+  `rhythm` snapshot sheet shows every figure. `RhythmSession` runs one rhythm (count-in,
+  judging, listening) for practice (`RhythmController`) and lessons. The time in rhythm stats is the distance from
+  the beat, so show it with `Mastery.Measure.beatDistance`. Calibration is stored per sound output UID.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players
   who improvise, and people producing music in a DAW (Logic, piano rolls, MIDI). For every lesson, new or
   revised:
@@ -97,8 +99,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
     Untagged means fundamentals for everyone. Tags are labels in the lesson list, never a filter.
   - Keep facts checkable and general: describe sounds and uses ("power chord", "blue note") rather than
     naming songs; name DAW features only when sure they exist. Wording, examples and drawings are our own.
+  - Rhythm drawings are `RhythmIllustration`s; `.playRhythm` steps are played with the click and let you go on after two
+    tries, so a delay in the headphones can't lock anyone out.
   - Every try-it step must be playable and match what's drawn; `LessonTests` checks lessons in `.all`.
-  - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff or keyboard drawing) that sums up
+  - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
     renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
 - **App structure**: the sidebar is Piano (free play, always first), one section per practice mode (Lessons,

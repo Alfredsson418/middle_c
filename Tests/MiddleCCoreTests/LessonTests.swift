@@ -5,6 +5,7 @@ import Testing
 struct LessonTests {
     static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
         + IntervalLessons.all + ScaleLessons.all + ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
+        + RhythmLessons.all
 
     @Test("Lines and spaces are named from the bottom")
     func names() {
@@ -38,8 +39,11 @@ struct LessonTests {
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case .play(let keys), .playEach(let keys):
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
+            case .playRhythm:
+                #expect(step.rhythm?.pattern.onsets.first == 0, "\(lesson.id): a rhythm to play starts on the first beat")
             case nil: break
             }
+            if let rhythm = step.rhythm { checkLabels(rhythm, in: lesson) }
             // Illustrations stay within two ledger lines, so they fit the drawing.
             for position in step.staff?.positions ?? [] {
                 #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")
@@ -47,6 +51,19 @@ struct LessonTests {
         }
         for key in lesson.keys {
             #expect((21...108).contains(key), "\(lesson.id): key \(key) isn't on an 88-key piano")
+        }
+    }
+
+    /// Labels written by hand: one per note.
+    private func checkLabels(_ rhythm: RhythmIllustration, in lesson: Lesson) {
+        guard case .notes(let labels) = rhythm.labels else { return }
+        #expect(labels.count == rhythm.pattern.onsets.count, "\(lesson.id): a label per note")
+    }
+
+    @Test("Grid steps written under a rhythm are the steps its notes fall on")
+    func gridSteps() {
+        for rhythm in RhythmLessons.grid.steps.compactMap(\.rhythm) + [RhythmLessons.grid.cheatSheet?.rhythm].compactMap({ $0 }) {
+            #expect(rhythm.labels == .notes(rhythm.pattern.onsets.map { "\(Int($0 * 4) + 1)" }))
         }
     }
 
@@ -115,7 +132,8 @@ struct LessonTests {
         }
         let terms = sheet.rows.map(\.term)
         #expect(Set(terms).count == terms.count, "\(lesson.id): repeated term")
-        #expect(sheet.staff == nil || sheet.keyboard == nil, "\(lesson.id): one drawing per cheat sheet")
+        #expect([sheet.staff != nil, sheet.keyboard != nil, sheet.rhythm != nil].count { $0 } <= 1, "\(lesson.id): one drawing per cheat sheet")
+        if let rhythm = sheet.rhythm { checkLabels(rhythm, in: lesson) }
         for position in sheet.staff?.positions ?? [] {
             #expect((-4...12).contains(position), "\(lesson.id): position \(position) won't fit")
         }

@@ -35,8 +35,8 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases; audience tags | Done |
-| Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4 | Practice done; calibration, statistics and lessons next |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
+| Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
@@ -69,7 +69,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 3.2 | ✓ **Chord Identification** (triads and sevenths): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | ✓ **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | ✓ **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
-| 6 | **Metronome and Rhythm Reading** (below): a steady click, then written rhythms played against it | Playing in time; the groundwork for tempo in every other mode | L |
+| 6 | ✓ **Metronome and Rhythm Reading** (below): a steady click, then written rhythms played against it | Playing in time; the groundwork for tempo in every other mode | L |
 
 1.1–1.4 needed no new groundwork: Keyboard Geography and Play It Back share `ModeController<Item>`, a
 single-key quiz over their own `QuizItem`. Ear training beyond single notes is under Future work; until then,
@@ -133,8 +133,11 @@ rhythm, so attention stays on the durations.
    `RhythmFigure`s (a quarter, two eighths, a dotted quarter with an eighth …), which are also what stats are kept for
    (`rhythm:eighths`); the time stored is how far off the beat the notes were. Four levels, in 2/4, 3/4 or 4/4. No ties
    or triplets yet.
-3. **Latency calibration** (tap along to the click, keep the average offset), **statistics**, **settings** and
-   **lessons**.
+3. ✓ **Latency calibration** (`TapCalibration`: tap along to the click; the median offset is kept per sound output and
+   added to the beats the player is judged against), **statistics** (accuracy per figure, and how far off the beat),
+   **settings** (how strict "on time" is, the count under the notes) and six **lessons**, with a new task type for
+   playing a rhythm with the click (`LessonTask.playRhythm`). `RhythmSession` runs a rhythm for both practice and
+   lessons.
 
 ### Lessons
 
@@ -273,8 +276,8 @@ nothing is judged in time.
 1. **Pad Geography (S–M, no timing):** a kit piece is named ("snare", "open hi-hat"); hit its pad. Needs the
    pad grid, the drum-kit sound in `AudioEngineSink`, the layout setting, and lessons: the kit, the GM drum
    map, pad layouts and how DAW drum kits use them. Useful on its own and waits on nothing.
-2. **Timing engine**, shared with Rhythm Reading (step 6) and Songs: the metronome, `BeatGrid` and `RhythmJudge` exist;
-   calibration comes with step 6. Left for drums: judging *which* pad was hit as well as when.
+2. **Timing engine**, shared with Rhythm Reading (step 6) and Songs: the metronome, `BeatGrid`, `RhythmJudge` and calibration
+   exist. Left for drums: judging *which* pad was hit as well as when.
 3. **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
    variations, simple fills), looped; every hit judged. Stats per pattern and per kit piece, including whether
    a pad tends to land early or late. Tempo goes up as accuracy holds.

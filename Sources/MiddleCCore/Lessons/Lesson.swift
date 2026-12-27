@@ -70,12 +70,15 @@ public struct CheatSheet: Sendable, Equatable {
     }
 
     public var rows: [Row]
+    public var rhythm: RhythmIllustration?
     public var staff: StaffIllustration?
     public var keyboard: KeyboardIllustration?
 
     /// Rows in order, written as `["Term": "Detail", …]`.
-    public init(staff: StaffIllustration? = nil, keyboard: KeyboardIllustration? = nil, _ rows: KeyValuePairs<String, String>) {
+    public init(staff: StaffIllustration? = nil, keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil,
+                _ rows: KeyValuePairs<String, String>) {
         self.rows = rows.map { Row($0.key, $0.value) }
+        self.rhythm = rhythm
         self.staff = staff
         self.keyboard = keyboard
     }
@@ -87,18 +90,44 @@ public struct LessonStep: Sendable, Equatable {
     /// A grand staff with one note, drawn like the practice staff.
     public var grandStaff: GrandStaffIllustration?
     public var keyboard: KeyboardIllustration?
+    /// A rhythm, with a Listen button that plays it with the click.
+    public var rhythm: RhythmIllustration?
     /// MIDI notes played one after another: by a Listen button, and automatically when the step has a task.
     public var sound: [Int]
     public var task: LessonTask?
 
     public init(_ text: String, staff: StaffIllustration? = nil, grandStaff: GrandStaffIllustration? = nil,
-                keyboard: KeyboardIllustration? = nil, sound: [Int] = [], task: LessonTask? = nil) {
+                keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil, sound: [Int] = [],
+                task: LessonTask? = nil) {
         self.text = text
         self.staff = staff
         self.grandStaff = grandStaff
         self.keyboard = keyboard
+        self.rhythm = rhythm
         self.sound = sound
         self.task = task
+    }
+}
+
+/// A rhythm on a one-line staff, with something written under the notes.
+public struct RhythmIllustration: Sendable, Equatable {
+    public enum Labels: Sendable, Equatable {
+        case none
+        /// The count: "1 & 2 &", with beats a note is held through in brackets.
+        case counting
+        /// One per note, rests left out.
+        case notes([String])
+    }
+
+    public var pattern: RhythmPattern
+    public var labels: Labels
+    /// For Listen and the try-it click.
+    public var bpm: Int
+
+    public init(_ pattern: RhythmPattern, labels: Labels = .none, bpm: Int = 70) {
+        self.pattern = pattern
+        self.labels = labels
+        self.bpm = bpm
     }
 }
 
@@ -197,6 +226,8 @@ public enum LessonTask: Sendable, Equatable {
     case playEach(Set<Int>)
     /// Play these keys one after another, as written (a melody; keys may repeat).
     case playInOrder([Int])
+    /// Play the step's rhythm with the click, on any key.
+    case playRhythm
 
     public func isSolved(byClicking position: Int) -> Bool {
         if case .clickStaff(let target) = self { position == target } else { false }
@@ -205,7 +236,7 @@ public enum LessonTask: Sendable, Equatable {
     /// Keys the task accepts; nil for click tasks.
     public var targets: Set<Int>? {
         switch self {
-        case .clickStaff: nil
+        case .clickStaff, .playRhythm: nil
         case .play(let keys), .playEach(let keys): keys
         case .playInOrder(let keys): Set(keys)
         }
@@ -214,7 +245,7 @@ public enum LessonTask: Sendable, Equatable {
     /// How many notes finish the task, for "2 of 5".
     public var noteCount: Int {
         switch self {
-        case .clickStaff: 0
+        case .clickStaff, .playRhythm: 0
         case .play: 1
         case .playEach(let keys): keys.count
         case .playInOrder(let keys): keys.count
@@ -253,7 +284,7 @@ public struct LessonTaskState: Sendable, Equatable {
     public mutating func handle(note: Int) -> Outcome {
         guard !isSolved else { return .ignored }
         switch task {
-        case .clickStaff:
+        case .clickStaff, .playRhythm:
             return .ignored
         case .play(let keys):
             guard keys.contains(note) else { return .wrong }
@@ -277,7 +308,8 @@ public struct LessonTaskState: Sendable, Equatable {
         }
     }
 
-    public mutating func markClickSolved() {
+    /// For tasks that aren't answered one key at a time: a click on the staff, or a rhythm.
+    public mutating func markSolved() {
         isSolved = true
     }
 }

@@ -12,7 +12,10 @@ struct CheatSheetCard: View {
                 Text(lesson.title).font(.title2.bold())
                 Text(lesson.summary).foregroundStyle(.secondary)
             }
-            if let staff = sheet.staff {
+            if let rhythm = sheet.rhythm {
+                RhythmStaffView(pattern: rhythm.pattern, labels: rhythm.labels)
+                    .frame(height: 130)
+            } else if let staff = sheet.staff {
                 LessonStaffView(illustration: staff)
                     .frame(height: 150)
                     .frame(maxWidth: .infinity)

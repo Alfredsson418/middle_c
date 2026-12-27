@@ -8,10 +8,11 @@ struct RhythmStaffView: View {
     let pattern: RhythmPattern
     /// One per note, from `RhythmJudge`. Empty before playing.
     var results: [RhythmJudge.Result] = []
+    var labels: RhythmIllustration.Labels = .none
 
     var body: some View {
         Canvas { context, size in
-            RhythmRenderer(pattern: pattern, results: results).draw(in: &context, size: size)
+            RhythmRenderer(pattern: pattern, results: results, labels: labels).draw(in: &context, size: size)
         }
         .accessibilityElement()
         .accessibilityLabel("Rhythm in \(pattern.beatsPerBar) 4")
@@ -46,6 +47,7 @@ struct RhythmStaffView: View {
 private struct RhythmRenderer {
     let pattern: RhythmPattern
     let results: [RhythmJudge.Result]
+    let labels: RhythmIllustration.Labels
 
     private static let barsPerLine = 2
     /// Room for one line of music: stems above, timing marks below.
@@ -62,7 +64,7 @@ private struct RhythmRenderer {
     private static let timeSignatureWidth: CGFloat = 2.4
 
     /// Longer notes get more room, but not in proportion, as in printed music.
-    private static func width(of symbol: RhythmSymbol) -> CGFloat { 1.75 * CGFloat(symbol.length).squareRoot() }
+    static func width(of symbol: RhythmSymbol) -> CGFloat { 1.75 * CGFloat(symbol.length).squareRoot() }
 
     private static func leadIn(line: Int) -> CGFloat { 0.6 + clefWidth + (line == 0 ? timeSignatureWidth : 0) }
 
@@ -80,7 +82,7 @@ private struct RhythmRenderer {
         let top = (size.height - Self.lineHeight * s * CGFloat(lines.count)) / 2
 
         for (line, bars) in lines.enumerated() {
-            let y = top + (CGFloat(line) + 0.62) * Self.lineHeight * s
+            let y = top + (CGFloat(line) + 0.6) * Self.lineHeight * s
             // Spare room is shared out in proportion to the notes' own widths.
             let fixed = Self.leadIn(line: line) + CGFloat(bars.count) * Self.barPadding + Self.trail
             let stretch = max(1, ((right - left) / s - fixed) / (needed(line) - fixed))
@@ -115,7 +117,8 @@ private struct RhythmRenderer {
                     xs.append(x)
                     x += Self.width(of: symbol) * stretch * s
                 }
-                draw(place, xs: xs, y: y, s: s, in: &context)
+                Self.draw(place.figure, results: results.isEmpty ? [] : Array(results[place.notes]), xs: xs, y: y, s: s, in: &context)
+                drawLabels(for: place, xs: xs, end: x, y: y + 2.75 * s, s: s, in: &context)
             }
             // The last note's room runs up to the bar line; the next bar starts there.
             let isEnd = isLast && bar == bars.upperBound - 1
@@ -133,14 +136,43 @@ private struct RhythmRenderer {
         }
     }
 
-    private func draw(_ place: RhythmPattern.Placed, xs: [CGFloat], y: CGFloat, s: CGFloat, in context: inout GraphicsContext) {
-        let symbols = place.figure.symbols
-        let beams = place.figure.beams
+    /// The count, or a label per note, below everything else. Beats held or rested through are faint.
+    private func drawLabels(for place: RhythmPattern.Placed, xs: [CGFloat], end: CGFloat, y: CGFloat, s: CGFloat,
+                            in context: inout GraphicsContext) {
+        func label(_ text: String, x: CGFloat, faint: Bool = false) {
+            context.draw(Text(verbatim: text).font(.system(size: (text.hasPrefix("(") ? 1.15 : 1.45) * s, weight: faint ? .regular : .semibold, design: .rounded))
+                .foregroundStyle(faint ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary)), at: CGPoint(x: x, y: y))
+        }
+        switch labels {
+        case .none: break
+        case .notes(let texts):
+            let noteXs = zip(place.figure.symbols, xs).filter { !$0.0.isRest }.map(\.1)
+            for (note, x) in zip(place.notes, noteXs) where texts.indices.contains(note) { label(texts[note], x: x) }
+        case .counting:
+            var sixteenth = place.startBeat * 4
+            for (index, symbol) in place.figure.symbols.enumerated() {
+                let x = xs[index], width = (index + 1 < xs.count ? xs[index + 1] : end) - x
+                label(pattern.count(atSixteenth: sixteenth), x: x, faint: symbol.isRest)
+                for held in (sixteenth + 1)..<(sixteenth + symbol.length + 1)
+                where held < sixteenth + symbol.length && held.isMultiple(of: 4) {
+                    label("(\(pattern.count(atSixteenth: held)))",
+                          x: x + width * CGFloat(held - sixteenth) / CGFloat(symbol.length), faint: true)
+                }
+                sixteenth += symbol.length
+            }
+        }
+    }
+
+    /// `results` has one per note of the figure, or is empty.
+    static func draw(_ figure: RhythmFigure, results: [RhythmJudge.Result], xs: [CGFloat], y: CGFloat, s: CGFloat,
+                     in context: inout GraphicsContext) {
+        let symbols = figure.symbols
+        let beams = figure.beams
         let stemTop = y - Self.stemLength * s
         let stemWidth = max(1, 0.12 * s)
         func stemX(_ index: Int) -> CGFloat { xs[index] + NotationDrawing.stemOffset * s }
 
-        var note = place.notes.lowerBound
+        var note = 0
         for (index, symbol) in symbols.enumerated() {
             let x = xs[index]
             if symbol.isRest {
@@ -178,7 +210,7 @@ private struct RhythmRenderer {
                 var mark = context.resolve(Image(systemName: symbolName))
                 mark.shading = color
                 let height = 1.1 * s, width = height * mark.size.width / max(1, mark.size.height)
-                context.draw(mark, in: CGRect(x: x - width / 2, y: y + 1.9 * s - height / 2, width: width, height: height))
+                context.draw(mark, in: CGRect(x: x - width / 2, y: y + 1.5 * s - height / 2, width: width, height: height))
             }
         }
 
@@ -190,6 +222,25 @@ private struct RhythmRenderer {
             }
             context.fill(Path(CGRect(x: from, y: top, width: to - from, height: Self.beamThickness * s)), with: .color(.primary))
         }
+    }
+}
+
+/// One figure on its own, without a staff: for statistics.
+struct RhythmFigureView: View {
+    let figure: RhythmFigure
+
+    var body: some View {
+        Canvas { context, size in
+            let symbols = figure.symbols
+            // Close together, like a word: long notes don't need their room here.
+            let widths = symbols.map { min(RhythmRenderer.width(of: $0), 3) }
+            let s = min(size.height / 5.2, size.width / (widths.reduce(0, +) + 1))
+            let ink = widths.dropLast().reduce(0, +) * s
+            var x = (size.width - ink) / 2 - 0.2 * s
+            let xs = widths.map { width in defer { x += width * s }; return x }
+            RhythmRenderer.draw(figure, results: [], xs: xs, y: size.height / 2 + (figure.noteCount == 0 ? 0 : 1.6 * s), s: s, in: &context)
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -6,29 +6,35 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         TabView {
-            Tab("Note Identification", systemImage: "music.note") {
-                PracticeSettingsForm()
-            }
-            Tab("Keyboard Geography", systemImage: "hand.point.up.left") {
-                GeographySettingsForm()
-            }
-            Tab("Play It Back", systemImage: "ear") {
-                PlayBackSettingsForm()
-            }
-            Tab("Interval Reading", systemImage: "arrow.up.and.down") {
-                IntervalSettingsForm()
-            }
-            Tab("Scales", systemImage: "stairs") {
-                ScaleSettingsForm()
-            }
-            Tab("Chords", systemImage: "pianokeys.inverse") {
-                ChordSettingsForm()
-            }
-            Tab("Keys", systemImage: "music.note.list") {
-                KeySignatureSettingsForm()
-            }
-            Tab("Phrases", systemImage: "music.quarternote.3") {
-                SightReadingSettingsForm()
+            // Grouped: a builder takes ten tabs at most.
+            Group {
+                Tab("Notes", systemImage: "music.note") {
+                    PracticeSettingsForm()
+                }
+                Tab("Geography", systemImage: "hand.point.up.left") {
+                    GeographySettingsForm()
+                }
+                Tab("Play It Back", systemImage: "ear") {
+                    PlayBackSettingsForm()
+                }
+                Tab("Intervals", systemImage: "arrow.up.and.down") {
+                    IntervalSettingsForm()
+                }
+                Tab("Scales", systemImage: "stairs") {
+                    ScaleSettingsForm()
+                }
+                Tab("Chords", systemImage: "pianokeys.inverse") {
+                    ChordSettingsForm()
+                }
+                Tab("Keys", systemImage: "music.note.list") {
+                    KeySignatureSettingsForm()
+                }
+                Tab("Phrases", systemImage: "music.quarternote.3") {
+                    SightReadingSettingsForm()
+                }
+                Tab("Rhythm", systemImage: "metronome") {
+                    RhythmSettingsForm()
+                }
             }
             Tab("Sound", systemImage: "speaker.wave.2") {
                 SoundSettingsForm()
