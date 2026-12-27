@@ -40,7 +40,8 @@ A native macOS app for piano practice.
   it applies, what the skill means for improvising (by ear, which notes fit) and production (piano rolls,
   MIDI). Lessons with such material are labelled Sheet Music, Improvising or Production.
 - **Piano**: play freely; see each note on the grand staff, and the name of what you play: note, interval or
-  chord (with inversion, slash bass and alternative readings).
+  chord (with inversion, slash bass and alternative readings). With a metronome (⌘K): 40 to 208 BPM, an accent
+  every 2 to 6 beats or none.
 
 Planned practice modes: see [docs/ROADMAP.md](docs/ROADMAP.md).
 

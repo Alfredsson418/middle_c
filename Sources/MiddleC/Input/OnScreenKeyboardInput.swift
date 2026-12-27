@@ -1,3 +1,4 @@
+import AppKit
 import MiddleCCore
 
 /// Note input from clicking the on-screen piano (`PianoKeyboardView`). Every visible keyboard shares this one
@@ -29,12 +30,15 @@ final class OnScreenKeyboardInput: NoteInputSource {
     }
 
     private func emit(_ outputs: [PointerKeyboard.Output]) {
+        // SwiftUI doesn't pass the mouse event on, but it is the one being handled.
+        let time = NSApp.currentEvent?.pressTime ?? .now
         for output in outputs {
             switch output {
             case .noteOn(let note, let velocity):
-                continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: velocity, source: .onScreen))
+                continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: velocity, timestamp: time,
+                                             source: .onScreen))
             case .noteOff(let note):
-                continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .onScreen))
+                continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .onScreen))
             }
         }
     }

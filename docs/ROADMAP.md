@@ -36,6 +36,7 @@ shared groundwork they need. Written for whoever builds them, whether that's a h
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 2 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases; audience tags | Done |
+| Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
@@ -67,6 +68,7 @@ Sizes: **S** = a day or two, **M** = about a week, **L** = several weeks (part-t
 | 3.2 | ✓ **Chord Identification** (triads and sevenths): a chord on the staff, or a symbol like "Am7", play it (any voicing; inversions optional) | Triads, then sevenths, in reading and in the hand | M |
 | 4 | ✓ **Key Signatures** (groundwork G3 + mode): identify a key from its signature, and read notes in a key (F♯ in G major with no accidental drawn) | The step from single notes to real sheet music | M + M |
 | 5 | ✓ **Sight-Reading Phrases**: 4–8 note melodies in one clef and key, played in order at your own pace, with a cursor | Reading ahead, keeping your place | L |
+| 6 | **Metronome and Rhythm Reading** (below): a steady click, then written rhythms played against it | Playing in time; the groundwork for tempo in every other mode | L |
 
 1.1–1.4 needed no new groundwork: Keyboard Geography and Play It Back share `ModeController<Item>`, a
 single-key quiz over their own `QuizItem`. Ear training beyond single notes is under Future work; until then,
@@ -117,6 +119,18 @@ weak notes from Note Identification's stats.
    per note (`QuizItem.timedNoteCount`), so phrases of different lengths compare.
 3. ✓ **Statistics** (keys × clefs), **settings** (clef, phrase length) and three **lessons**, with a new task type for
    playing a melody in order (`LessonTask.playInOrder`).
+
+**Metronome and Rhythm Reading** is the first step where *when* you play counts. Pitch is left out: any key taps the
+rhythm, so attention stays on the durations.
+
+1. ✓ **Timing engine and metronome**: `BeatGrid` (beats ↔ time) and `RhythmJudge` (each tap on time, early or late;
+   missed and extra notes) in Core, tested with made-up timestamps. `Metronome` schedules its clicks ahead on the audio
+   clock and reports when each one is heard. Note events carry the time the key went down (CoreMIDI's packet time, the
+   Mac key event's time), not when the app got round to them. `make sound-check` measures the clicks against the grid.
+2. **Rhythm notation and practice screen**: note values, rests, beams and bar lines on a one-line staff; a count-in,
+   then play the rhythm over the click and see each note marked early, on time or late.
+3. **Latency calibration** (tap along to the click, keep the average offset), **statistics**, **settings** and
+   **lessons**.
 
 ### Lessons
 
@@ -202,8 +216,7 @@ Possible additions once the plan above has been used for a while. None are speci
 - **Which Scale?:** a scale is shown or played; answer with its tonic.
 - **Grand-staff sight-reading:** hands together.
 - **More ear training:** extend Play It Back to intervals, chords and short melodies, with a tonic reference.
-- **Time:** a metronome with latency calibration, rhythm reading, and sight-reading and scales at a tempo.
-  Finger Drumming (below) needs the same timing engine; build it once for both.
+- **Playing at a tempo:** sight-reading and scales against the metronome, once Rhythm Reading is done.
 - **Daily practice:** a short mixed session across modes, weighted by weakness.
 - **Statistics overview** with trends over time, and **export** as CSV or JSON.
 
@@ -212,7 +225,7 @@ Possible additions once the plan above has been used for a while. None are speci
 Learn real pieces: import a MusicXML file (exported from MuseScore or another notation program), see it on the
 grand staff, hear it, and play it with feedback. Feasible without third-party code, but it's the largest item
 here, because it needs everything else first: multi-note notation (G2), key signatures (G3), real rhythm
-notation and a timing engine (both under Time).
+notation and a timing engine (both in step 6).
 
 **Decided: MusicXML, not MIDI.** MusicXML carries the notation itself (spelling, rhythm, ties, which hand,
 sometimes fingering), so nothing has to be guessed. MIDI only says when keys go down and up; turning that into
@@ -256,10 +269,8 @@ nothing is judged in time.
 1. **Pad Geography (S–M, no timing):** a kit piece is named ("snare", "open hi-hat"); hit its pad. Needs the
    pad grid, the drum-kit sound in `AudioEngineSink`, the layout setting, and lessons: the kit, the GM drum
    map, pad layouts and how DAW drum kits use them. Useful on its own and waits on nothing.
-2. **Timing engine (M–L), shared with Time and Songs:** a metronome and count-in on the audio clock, latency
-   calibration (tap along to a click, keep the average offset), and a judge in Core that scores each hit as
-   on time, early, late, wrong or missed against a window in milliseconds. Pure and tested with synthetic
-   timestamps. `NoteEvent` timestamps need to be accurate enough for this; check CoreMIDI's host time first.
+2. **Timing engine**, shared with Rhythm Reading (step 6) and Songs: the metronome, `BeatGrid` and `RhythmJudge` exist;
+   calibration comes with step 6. Left for drums: judging *which* pad was hit as well as when.
 3. **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
    variations, simple fills), looped; every hit judged. Stats per pattern and per kit piece, including whether
    a pad tends to land early or late. Tempo goes up as accuracy holds.

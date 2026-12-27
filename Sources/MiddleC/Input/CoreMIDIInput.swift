@@ -1,3 +1,4 @@
+import CoreAudio
 import CoreMIDI
 import MiddleCCore
 import Observation
@@ -111,10 +112,15 @@ final class CoreMIDIInput: NoteInputSource {
     ) -> MIDIReceiveBlock {
         { eventList, refCon in
             let now = ContinuousClock.now
+            let hostNow = AudioGetCurrentHostTime()
             let endpoint = MIDIEndpointRef(truncatingIfNeeded: UInt(bitPattern: refCon))
             for packet in eventList.unsafeSequence() {
                 // Packets are variable-length: read only `wordCount` words. Copying `pointee` would read
                 // the full 256-word declared size, past the end of the buffer.
+                // 0 means "now". Signed, as a stamp can be slightly in the future.
+                let stamp = packet.pointee.timeStamp
+                let age = stamp == 0 ? 0 : Double(Int64(bitPattern: hostNow &- stamp)) / AudioGetHostClockFrequency()
+                let time = NoteEvent.time(secondsBeforeArrival: age, arrival: now)
                 let wordCount = Int(packet.pointee.wordCount)
                 let wordsOffset = MemoryLayout<MIDIEventPacket>.offset(of: \.words)!
                 let base = UnsafeRawPointer(packet).advanced(by: wordsOffset).assumingMemoryBound(to: UInt32.self)
@@ -124,7 +130,7 @@ final class CoreMIDIInput: NoteInputSource {
                         kind: message.kind,
                         midiNote: message.note,
                         velocity: message.velocity,
-                        timestamp: now,
+                        timestamp: time,
                         source: .midi(endpoint: endpoint)
                     ))
                 }

@@ -60,15 +60,16 @@ final class MIDIOutputSink: NoteSink {
     }
 
     func noteOn(_ note: UInt8, velocity: UInt8) {
+        // Reported before it's sent: if it loops back, its timestamp must not be earlier than this.
+        onSent?(.on, note)
         send(UMPEncoder.noteOn(note: note, velocity: velocity, channel: channel))
         sounding.insert(note)
-        onSent?(.on, note)
     }
 
     func noteOff(_ note: UInt8) {
+        onSent?(.off, note)
         send(UMPEncoder.noteOff(note: note, channel: channel))
         sounding.remove(note)
-        onSent?(.off, note)
     }
 
     func allNotesOff() {

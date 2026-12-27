@@ -26,7 +26,7 @@ make test               # swift test (adds the CLT Testing.framework paths, see 
 make bundle             # build/MiddleC.app
 make install            # release build, copied to /Applications/Middle C.app (INSTALL_DIR=... to change)
 make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png
-make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port; plays nothing
+make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port, metronome timing; plays nothing
 make clean
 ```
 
@@ -80,6 +80,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
+- **Timing** (`Sources/MiddleCCore/Timing/`, `Sound/Metronome.swift`): everything is on `ContinuousClock`; `HostClock`
+  converts to and from host time. `NoteEvent` times are when the key went down, not when the event arrived. Judge
+  playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in
+  samples; `make sound-check` measures them against the grid.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players
   who improvise, and people producing music in a DAW (Logic, piano rolls, MIDI). For every lesson, new or
   revised:

@@ -6,6 +6,7 @@ import SwiftUI
 struct PianoView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
+    @Environment(Metronome.self) private var metronome
 
     @AppStorage("piano.range") private var range: PianoRange = .keys61
     @AppStorage("piano.noteNames") private var noteNames: NoteNameLabels = .whiteKeys
@@ -39,7 +40,9 @@ struct PianoView: View {
         }
         .navigationTitle("Piano")
         .onChange(of: input.heldNotes, initial: true) { _, held in memory.update(held) }
+        .onDisappear { metronome.stop() }
         .toolbar {
+            ToolbarItem { MetronomeControl() }
             if settings.value.soundOutput == .off {
                 ToolbarItem {
                     SettingsLink {

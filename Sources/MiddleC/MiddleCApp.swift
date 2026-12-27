@@ -39,6 +39,7 @@ struct MiddleCApp: App {
     @State private var lessonInput: LessonInput
     @State private var stats: StatsController
     @State private var sound: SoundController
+    @State private var metronome = Metronome()
 
     init() {
         let settings = SettingsStore()
@@ -80,7 +81,9 @@ struct MiddleCApp: App {
                 .environment(lessonInput)
                 .environment(stats)
                 .environment(sound)
+                .environment(metronome)
                 .task { input.start() }
+                .onChange(of: settings.value.metronome, initial: true) { _, value in metronome.apply(value) }
                 .task(id: settings.value) { await sound.apply(settings.value) }
                 .onChange(of: settings.value.musicalTypingEnabled, initial: true) { _, enabled in
                     input.musicalTyping.isEnabled = enabled

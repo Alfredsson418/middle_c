@@ -69,6 +69,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var midiEchoHintSeen = false
     /// 0…1, for the built-in piano and Audio Unit instruments.
     public var volume = 0.8
+    public var metronome = MetronomeSettings()
 
     public init() {}
 
@@ -129,7 +130,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
         case keySignatures, sightReading
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
-        case midiEchoHintSeen
+        case midiEchoHintSeen, metronome
     }
 
     public init(from decoder: any Decoder) throws {
@@ -162,6 +163,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         echoComputerInput = try c.decodeIfPresent(Bool.self, forKey: .echoComputerInput) ?? d.echoComputerInput
         echoMIDIInput = try c.decodeIfPresent(Bool.self, forKey: .echoMIDIInput) ?? d.echoMIDIInput
         midiEchoHintSeen = try c.decodeIfPresent(Bool.self, forKey: .midiEchoHintSeen) ?? d.midiEchoHintSeen
+        metronome = (try? c.decodeIfPresent(MetronomeSettings.self, forKey: .metronome)) ?? d.metronome
         volume = (try c.decodeIfPresent(Double.self, forKey: .volume) ?? d.volume).clamped(to: 0...1)
     }
 }

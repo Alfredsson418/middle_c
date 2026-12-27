@@ -56,9 +56,9 @@ final class MusicalTypingInput: NoteInputSource {
         switch event.type {
         case .keyDown:
             if event.isARepeat { return true }  // swallow repeats so they neither play nor beep
-            if let output = keyboard.keyDown(event.keyCode) { emit(output) }
+            if let output = keyboard.keyDown(event.keyCode) { emit(output, at: event.pressTime) }
         case .keyUp:
-            if let output = keyboard.keyUp(event.keyCode) { emit(output) }
+            if let output = keyboard.keyUp(event.keyCode) { emit(output, at: event.pressTime) }
         default:
             return false
         }
@@ -69,14 +69,22 @@ final class MusicalTypingInput: NoteInputSource {
         for output in keyboard.releaseAll() { emit(output) }
     }
 
-    private func emit(_ output: MusicalTypingKeyboard.Output) {
+    private func emit(_ output: MusicalTypingKeyboard.Output, at time: ContinuousClock.Instant = .now) {
         switch output {
         case .noteOn(let note):
-            continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: 100, source: .musicalTyping))
+            continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: 100, timestamp: time, source: .musicalTyping))
         case .noteOff(let note):
-            continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, source: .musicalTyping))
+            continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .musicalTyping))
         case .octaveChanged:
             break  // `keyboard` is observable; the UI updates itself
         }
+    }
+}
+
+extension NSEvent {
+    /// When the key or button went down or up, on the clock note events use. (`timestamp` counts from startup, like
+    /// `systemUptime`.)
+    var pressTime: ContinuousClock.Instant {
+        NoteEvent.time(secondsBeforeArrival: ProcessInfo.processInfo.systemUptime - timestamp, arrival: .now)
     }
 }
