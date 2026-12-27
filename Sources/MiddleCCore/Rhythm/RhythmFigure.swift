@@ -16,15 +16,18 @@ public struct RhythmSymbol: Sendable, Hashable {
     public let value: Value
     public let isDotted: Bool
     public let isRest: Bool
+    /// One of three in the time of two.
+    public let isTriplet: Bool
 
-    public init(_ value: Value, dotted: Bool = false, rest: Bool = false) {
+    public init(_ value: Value, dotted: Bool = false, rest: Bool = false, triplet: Bool = false) {
         precondition(!(dotted && value == .sixteenth), "a dotted sixteenth doesn't fit the grid of sixteenths")
         self.value = value
         isDotted = dotted
         isRest = rest
+        isTriplet = triplet
     }
 
-    /// In sixteenths. A dot adds half the value.
+    /// In sixteenths, as written: a triplet's notes sound two thirds of it. A dot adds half the value.
     public var length: Int { isDotted ? value.rawValue * 3 / 2 : value.rawValue }
 }
 

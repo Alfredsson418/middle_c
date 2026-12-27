@@ -35,6 +35,7 @@ place in the order are under [Future work](#future-work).
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
+| Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
@@ -217,7 +218,7 @@ Each new mode adds its lessons when it's built.
 
 ## What's next
 
-In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about to be built; the order can change.
+In order. Steps 1.1 to 12, and 14, are done. A step is specified when it's about to be built; the order can change.
 
 | Step | Feature | Why here | Size |
 |---|---|---|---|
@@ -226,7 +227,7 @@ In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about
 | 9 | ✓ **More ear training**: Play It Back with intervals, chords and short melodies, with a tonic reference | The Improvising path is thin without it | M |
 | 10 | ✓ **Playing at a tempo** (below): sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | ✓ **Grand-staff sight-reading** (below): hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
-| 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
+| 12 | ✓ **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
 | 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | **Finger Drumming** (below) | Decided: it belongs in the app | L |
@@ -323,14 +324,18 @@ sometimes fingering), so nothing has to be guessed. MIDI only says when keys go 
 readable notation means quantising and guessing, and would come later, if at all. Songs are the user's own
 files; none are bundled. Possible steps:
 
-1. **Import and listen (M):** parse a MusicXML subset in Core with Foundation's `XMLParser` (one or two
+1. ✓ **Import and listen (M):** parse a MusicXML subset in Core with Foundation's `XMLParser` (one or two
    staves, notes, rests, chords, ties, key and time signatures; `.musicxml` and compressed `.mxl`). Play it
    through the sound engine at any tempo, with the keys lighting up on the on-screen piano.
-2. **Wait mode (L):** the score on a grand staff with a cursor; the app waits until you play the right notes
+2. ✓ **Wait mode (L):** the score on a grand staff with a cursor; the app waits until you play the right notes
    (chords included), then moves on. Self-paced, so no timing engine needed. Loop a passage, hands
    separately. Needs rhythm notation: durations, rests, ties, beams, bar lines.
-3. **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
+3. ✓ **Play in time (L):** choose a BPM, a count-in and a metronome; judge each note as on time, early, late,
    wrong or missed; per-passage accuracy and timing, with your best run kept per song.
+
+Not yet: notes shorter than sixteenths, double dots and tuplets other than triplets (a file with them is refused, saying where);
+repeats, grace notes, and changes of clef, key or time signature within a piece (left out, and said so on the song's page); how
+long notes are held; hearing the other hand while you play one.
 
 ### Finger Drumming
 

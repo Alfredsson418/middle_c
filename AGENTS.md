@@ -115,6 +115,12 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `TempoResult` instead of `AnswerJudge`.
 - **Both hands**: a `PhraseItem` with `hands` has a two-staff `Score`; `HandsGenerator` makes it up. Notes that start together
   are a moment (`moments`), answered with `ExpectedAnswer.groups`. The `hands` snapshot sheet shows both kinds.
+- **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
+  the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
+  them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
+  pace and `KeyRun` in time. A `Score` counts in its time signature's beats (`beatUnit`), its bars can differ in length, and a staff can
+  have two voices. Songs are drawn a line at a time (`ScoreLineView`). The `song` snapshot sheet shows all that.
+  It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
 - **MusicXML** (`Sources/MiddleCCore/Export/MusicXML.swift`): element order matters. `make snapshot` writes examples to
   `build/snapshots/*.musicxml`; validate them against the official MusicXML 4.0 XSD after changing the writer.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players

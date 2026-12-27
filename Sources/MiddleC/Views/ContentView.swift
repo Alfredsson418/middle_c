@@ -71,7 +71,7 @@ struct PracticeMode: Identifiable {
     ]
 
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
-    static func title(of id: String) -> String { mode(id: id)?.title ?? id }
+    static func title(of id: String) -> String { mode(id: id)?.title ?? (id == SongSettings.mode ? "Songs" : id) }
 }
 
 /// What the window shows: a page of a practice mode, or a page of its own.
@@ -83,7 +83,7 @@ enum SidebarItem: Hashable, RawRepresentable {
 
     case today
     case path, progress
-    case piano
+    case piano, songs
     case mode(String, Page)
 
     static let defaultItem = SidebarItem.mode("noteID", .practice)
@@ -93,6 +93,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         switch self {
         case .mode(let id, let page): "\(id).\(page.rawValue)"
         case .piano: "piano"
+        case .songs: "songs"
         case .today: "today"
         case .path: "path"
         case .progress: "progress"
@@ -102,6 +103,7 @@ enum SidebarItem: Hashable, RawRepresentable {
     init?(rawValue: String) {
         switch rawValue {
         case "piano": self = .piano
+        case "songs": self = .songs
         case "today": self = .today
         case "path": self = .path
         case "progress": self = .progress
@@ -148,8 +150,8 @@ struct ContentView: View {
     @Environment(ReminderController.self) private var reminders
     @Environment(\.openWindow) private var openWindow
 
-    /// A row is Today, Learning Path, Progress, Piano or a mode, whichever of its pages is showing.
-    private enum Row: Hashable { case today, path, progress, piano, mode(String) }
+    /// A row is Today, Learning Path, Progress, Piano, Songs or a mode, whichever of its pages is showing.
+    private enum Row: Hashable { case today, path, progress, piano, songs, mode(String) }
 
     private var row: Binding<Row?> {
         Binding {
@@ -158,6 +160,7 @@ struct ContentView: View {
             case .path: .path
             case .progress: .progress
             case .piano: .piano
+            case .songs: .songs
             case .mode(let id, _): .mode(id)
             }
         } set: { row in
@@ -166,6 +169,7 @@ struct ContentView: View {
             case .path: selection = .path
             case .progress: selection = .progress
             case .piano: selection = .piano
+            case .songs: selection = .songs
             case .mode(let id): selection = .mode(id, lastPages[id])
             case nil: break
             }
@@ -178,6 +182,7 @@ struct ContentView: View {
         case .mode(_, let page): page != .statistics
         case .today: daily.isRunning
         case .path: !path.route.isEmpty
+        case .songs: true
         case .piano, .progress: false
         }
     }
@@ -189,6 +194,7 @@ struct ContentView: View {
                 Label("Learning Path", systemImage: "signpost.right").tag(Row.path)
                 Label("Progress", systemImage: "chart.bar.xaxis").tag(Row.progress)
                 Label("Piano", systemImage: "pianokeys").tag(Row.piano)
+                Label("Songs", systemImage: "music.pages").tag(Row.songs)
                 ForEach(PracticeMode.Group.allCases, id: \.self) { group in
                     Section(group.rawValue) {
                         ForEach(PracticeMode.all.filter { $0.group == group }) { mode in
@@ -240,6 +246,7 @@ struct ContentView: View {
                 }
             }
         case .piano: PianoView()
+        case .songs: SongsView()
         case .path: PathView()
         case .progress: ProgressPage()
         case .today:

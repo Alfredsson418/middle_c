@@ -19,7 +19,7 @@ struct TempoToolbar: ToolbarContent {
 }
 
 /// Start and the tempo. Under the music, as the toolbar has no room for them in a small window.
-private struct TempoButtons: View {
+struct TempoButtons: View {
     @Binding var tempo: TempoSettings
     let isRunning: Bool
     let startOrStop: () -> Void

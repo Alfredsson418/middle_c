@@ -36,6 +36,8 @@ struct MiddleCApp: App {
     @State private var keySignatures: KeySignatureController
     @State private var sightReading: SightReadingController
     @State private var rhythm: RhythmController
+    @State private var songs: SongController
+    @State private var library: SongLibrary
     @State private var lessons: LessonStore
     @State private var lessonInput: LessonInput
     @State private var stats: StatsController
@@ -65,6 +67,8 @@ struct MiddleCApp: App {
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
         _rhythm = State(initialValue: RhythmController(settings: settings, stats: stats, input: input))
+        _songs = State(initialValue: SongController(settings: settings, stats: stats, sound: sound, input: input))
+        _library = State(initialValue: SongLibrary(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID))
         _lessonInput = State(initialValue: LessonInput(input: input))
         let path = PathController(settings: settings, stats: stats, sound: sound, input: input)
         _path = State(initialValue: path)
@@ -93,6 +97,8 @@ struct MiddleCApp: App {
                 .environment(keySignatures)
                 .environment(sightReading)
                 .environment(rhythm)
+                .environment(songs)
+                .environment(library)
                 .environment(daily)
                 .environment(path)
                 .environment(reminders)
