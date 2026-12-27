@@ -33,10 +33,11 @@ place in the order are under [Future work](#future-work).
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
+| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page; stats per scale | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Learning paths: First Steps (5 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Piano screen: tempo, accents, volume, beat lights | Done |
@@ -172,6 +173,7 @@ our own.
 | Key Signatures | What a key signature is · Naming the major key · Minor keys |
 | Sight-Reading Phrases | Reading by shape · Before you play · How melodies move |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
+| Scale Practice | Playing a scale evenly · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.
 
@@ -227,7 +229,7 @@ In order. Steps 1.1 to 10, and 14, are done. A step is specified when it's about
 | 10 | ✓ **Playing at a tempo** (below): sight-reading and scales against the metronome | The timing engine and calibration are ready | M |
 | 11 | **Grand-staff sight-reading**: hands together, with real rhythm on the staff | The last piece of notation that Songs needs | L |
 | 12 | **Songs** (below): open MusicXML, listen, then play | Builds on 10 and 11 | L |
-| 13 | **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Needs a drone in `SoundController`; evenness uses the timing engine | M |
+| 13 | ✓ **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Technique, and a place to try scales out | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | **Finger Drumming** (below) | Waits on the question of scope (see Open questions) | L |
 

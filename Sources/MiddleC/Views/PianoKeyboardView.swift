@@ -5,6 +5,7 @@ import SwiftUI
 /// - held notes, in the accent colour;
 /// - `marks`: per-key colours for quiz feedback (milestone 4);
 /// - `keyLabels`: Musical Typing key caps on the keys they play;
+/// - `dots`: keys that belong to something, such as a scale; the strong ones are filled;
 /// - octave names on the C keys, for orientation.
 ///
 /// Pass `input` to make it playable: click a key, drag across keys for a glissando.
@@ -13,6 +14,8 @@ struct PianoKeyboardView: View {
     var heldNotes: Set<UInt8> = []
     var marks: [UInt8: Color] = [:]
     var keyLabels: [UInt8: String] = [:]
+    /// True for a filled dot, false for a ring.
+    var dots: [UInt8: Bool] = [:]
     var naming: OctaveNaming = .scientific
     var noteNames: NoteNameLabels = .cOnly
     var input: OnScreenKeyboardInput?
@@ -77,6 +80,14 @@ struct PianoKeyboardView: View {
                     let y = bottom - CGFloat(lines.count - 1 - i) * lineHeight
                     context.draw(Text(line).font(labelFont).foregroundStyle(textColor), at: CGPoint(x: rect.midX, y: y))
                 }
+            }
+            if let isStrong = dots[key.midi] {
+                // On white keys where the note name goes, so show one or the other; above any label on black ones.
+                let diameter = min(10, unit * 0.34)
+                let center = CGPoint(x: rect.midX, y: key.isBlack ? blackHeight * 0.45 : size.height - 0.4 * unit)
+                let dot = Path(ellipseIn: CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter))
+                let color: Color = isLit ? .white : .accentColor
+                if isStrong { context.fill(dot, with: .color(color)) } else { context.stroke(dot, with: .color(color), lineWidth: 2) }
             }
             if noteNames.labels(key.midi) {
                 let name = SpelledPitch(midi: Int(key.midi)).name(naming)

@@ -104,5 +104,11 @@ public struct ModeStanding: Sendable, Equatable {
 }
 
 extension Mastery.Measure {
-    public init(mode: String) { self = mode == "rhythm" ? .beatDistance : .responseTime }
+    public init(mode: String) {
+        self = switch mode {
+        case "rhythm": .beatDistance
+        case ScaleRunItem.mode: .unevenness
+        default: .responseTime
+        }
+    }
 }

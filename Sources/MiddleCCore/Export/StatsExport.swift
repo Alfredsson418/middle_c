@@ -37,10 +37,19 @@ public enum StatsExport: CaseIterable, Sendable {
             return [mode, String(key.dropFirst(mode.count + 1)), "\(stats.attempts)", "\(stats.correct)",
                     stats.accuracy.map { number($0, places: 3) } ?? "",
                     stats.averageResponseTime.map { number($0, places: 3) } ?? "",
-                    Mastery.Measure(mode: mode) == .beatDistance ? "distance_from_beat" : "time_to_answer",
+                    measureName(Mastery.Measure(mode: mode)),
                     stats.lastSeen.map { $0.formatted(.iso8601) } ?? ""]
         }
         return csv([["mode", "item", "answers", "correct", "accuracy", "average_seconds", "seconds_measure", "last_answered"]] + rows)
+    }
+
+    private static func measureName(_ measure: Mastery.Measure) -> String {
+        switch measure {
+        case .responseTime: "time_to_answer"
+        case .beatDistance: "distance_from_beat"
+        // Not seconds, but a share of the time between two notes.
+        case .unevenness: "unevenness_share"
+        }
     }
 
     /// Always with a point, whatever the Mac's region.

@@ -108,12 +108,13 @@ public struct StatsBook: Codable, Sendable, Equatable {
         entries[item.statsKey]
     }
 
-    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, at date: Date,
-                                sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
+    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, onsets: [ContinuousClock.Instant] = [],
+                                at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
         history.record(mode: PracticeHistory.modeID(ofKey: item.statsKey), isCorrect: isCorrect, seconds: responseTime.seconds,
                        sinceLastAnswer: sinceLastAnswer, on: PracticeDay(date, calendar: calendar))
         entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect,
-                                                             responseTime: responseTime / item.timedNoteCount, at: date)
+                                                             responseTime: item.statsTime(responseTime: responseTime, onsets: onsets),
+                                                             at: date)
     }
 }
 

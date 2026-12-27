@@ -57,7 +57,8 @@ final class StatsController {
     var fileURL: URL? { store?.url }
 
     func record<Item>(_ attempt: Quiz<Item>.Attempt) {
-        book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime, at: .now,
+        book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime,
+                    onsets: attempt.onsets, at: .now,
                     sinceLastAnswer: secondsSinceLastAnswer())
         answered(mode: PracticeHistory.modeID(ofKey: attempt.item.statsKey), isCorrect: attempt.isCorrect)
         save()

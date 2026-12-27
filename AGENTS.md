@@ -109,6 +109,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   the beat, so show it with `Mastery.Measure.beatDistance`. Calibration is stored per sound output UID.
   Modes played with the beat give their `ModeController` a `pace`; it then runs a `RhythmSession` of its own and judges with
   `TempoResult` instead of `AnswerJudge`.
+- **Scale Practice** (`Sources/MiddleCCore/ScalePractice/`): `ExpectedAnswer.run` is a sequence that stays in the octave it starts in.
+  `Evenness` needs no click: it compares `Attempt.onsets` with the steady pace that fits them best. Its stats keep the unevenness
+  (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
+  own. Improvising is never scored or recorded.
 - **MusicXML** (`Sources/MiddleCCore/Export/MusicXML.swift`): element order matters. `make snapshot` writes examples to
   `build/snapshots/*.musicxml`; validate them against the official MusicXML 4.0 XSD after changing the writer.
 - **Lessons are written for three kinds of player**: pianists reading sheet music (classical or not), players

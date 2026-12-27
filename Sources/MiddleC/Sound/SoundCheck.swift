@@ -27,6 +27,13 @@ enum SoundCheck {
         }
         sink.suspend()
         await checkMetronome()
+        do {
+            let levels = try Drone.heldLevels(seconds: 20)
+            let quietest = levels.dropFirst().min() ?? 0
+            print("\(quietest > 0.01 ? "✔" : "✘") Drone: held for 20 s, level \(String(format: "%.3f–%.3f", quietest, levels.max() ?? 0))")
+        } catch {
+            print("✘ Drone: \(error)")
+        }
 
         let midi = MIDIOutputSink()
         var created: MIDIEndpointRef = 0
