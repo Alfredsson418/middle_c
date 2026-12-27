@@ -22,7 +22,7 @@ enum Snapshots {
                                                    + RhythmLessons.all + ScalePracticeLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
@@ -237,6 +237,37 @@ enum Snapshots {
             ForEach(1..<3, id: \.self) { ScoreView(score: phrases[$0].score!).frame(height: 180) }
             ScoreView(score: twoStaves, cursor: 60).frame(height: 300)
             ScoreView(score: twoStaves, spacing: 10).frame(width: 460, height: 640)
+        }
+    }
+
+    /// What only songs have: a pickup, 6/8, two voices on a staff, triplets with and without a beam, a tie over a line break.
+    private static var songSheet: some View {
+        @MainActor func event(_ staff: Int, _ start: Int, _ symbol: RhythmSymbol, _ names: String = "", voice: Int = 0, tied: Bool = false) -> Score.Event {
+            Score.Event(staff: staff, start: start, symbol: symbol,
+                        notes: names.split(separator: " ").map { Score.Note(p(String($0)), isTiedToNext: tied) }, voice: voice)
+        }
+        let eighth = RhythmSymbol(.eighth), triplet = RhythmSymbol(.eighth, triplet: true), wide = RhythmSymbol(.quarter, triplet: true)
+        let rest = RhythmSymbol(.whole, rest: true)
+        let voices = Score(clefs: [.treble, .bass], key: KeySignature(fifths: 2)!, beatsPerBar: 4, beatUnit: 4, barLines: [0, 12, 60, 108, 156], events: [
+            event(0, 0, eighth, "A4"), event(0, 6, eighth, "B4"),
+            Score.Event(staff: 1, start: 0, symbol: rest, notes: [], isBarRest: true),
+            event(0, 12, .init(.half), "D5"), event(0, 36, .init(.quarter), "E5"), event(0, 48, .init(.quarter, rest: true)),
+            event(0, 12, .init(.quarter), "F#4", voice: 1), event(0, 24, .init(.quarter, rest: true), voice: 1), event(0, 36, .init(.half), "G4", voice: 1),
+            event(1, 12, .init(.whole), "D3 A3"),
+            event(0, 60, triplet, "F#4"), event(0, 64, triplet, "A4"), event(0, 68, triplet, "D5"), event(0, 72, .init(.quarter), "F#5"),
+            event(0, 84, wide, "E5"), event(0, 92, wide, "D5"), event(0, 100, wide, "C#5"),
+            event(1, 60, .init(.whole), "A2 E3", tied: true), event(1, 108, .init(.whole), "A2 E3"), event(0, 108, .init(.whole), "C#5 E5 A5"),
+        ])
+        let six = Score(clefs: [.treble], key: .none, beatsPerBar: 6, beatUnit: 8, barLines: [0, 36, 72], events:
+            zip(0..., ["G4", "C5", "E5", "G5", "E5", "C5"]).map { event(0, $0 * 6, eighth, $1) } + [event(0, 36, .init(.half, dotted: true), "D5")])
+        let engraver = ScoreEngraver(score: voices)
+        let systems = [0..<3, 3..<4]
+        return VStack(spacing: 14) {
+            ScoreView(score: voices).frame(height: 280)
+            ForEach(0..<2, id: \.self) {
+                ScoreLineView(engraver: engraver, systems: systems, index: $0, cursor: 60, passage: 1..<2, spacing: 9)
+            }
+            ScoreView(score: six).frame(height: 170)
         }
     }
 

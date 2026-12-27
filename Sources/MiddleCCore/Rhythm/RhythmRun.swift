@@ -26,19 +26,27 @@ public struct BeatPlan: Sendable, Equatable {
     public var beatCount: Int
     /// In beats, ascending.
     public var onsets: [Double]
+    /// Beats before the first full bar.
+    public var pickupBeats: Int
 
-    public init(beatsPerBar: Int, beatCount: Int, onsets: [Double]) {
+    public init(beatsPerBar: Int, beatCount: Int, onsets: [Double], pickupBeats: Int = 0) {
         self.beatsPerBar = beatsPerBar
         self.beatCount = beatCount
         self.onsets = onsets
+        self.pickupBeats = pickupBeats
     }
 
     public init(_ pattern: RhythmPattern) {
         self.init(beatsPerBar: pattern.beatsPerBar, beatCount: pattern.beatCount, onsets: pattern.onsets)
     }
 
-    /// Beats counted in before it starts: a bar, or two when a bar is only two beats.
-    public var countInBeats: Int { beatsPerBar < 3 ? beatsPerBar * 2 : beatsPerBar }
+    /// Beats counted in before it starts: a bar, or as many bars as make at least three beats. A pickup takes the place of
+    /// the count's last beats, so that the accent falls where the bars begin.
+    public var countInBeats: Int {
+        var beats = beatsPerBar - pickupBeats
+        while beats < 3 { beats += beatsPerBar }
+        return beats
+    }
 }
 
 /// One time through a rhythm: the pattern, when its beats fall, and how the playing went.

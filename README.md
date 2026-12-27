@@ -112,6 +112,12 @@ MIDI output to Logic or a digital piano.
   hesitate. Or improvise in the scale, with its notes marked on the keyboard.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
+### Your own pieces
+
+- **Songs**: import a piece as MusicXML, which MuseScore and other notation programs export, and see it on the grand staff.
+  Listen to it, then play it at your own pace, with the app waiting for every note, or in time with a click. Practise one hand
+  or both, a few bars at a time or all of it, and beat your best run.
+
 ### Every day
 
 - **Learning Path**: choose a path, and see how much of it is done and what to learn next. First Steps is for everyone new to

@@ -86,6 +86,16 @@ final class StatsController {
         return lastAnswer.map { $0.duration(to: now).seconds }
     }
 
+    /// Playing that isn't question by question: a song. `isCorrect` is nil when it wasn't finished.
+    func recordPlaying(mode: String, isCorrect: Bool?, seconds: Double) {
+        book.history.record(mode: mode, isCorrect: isCorrect, playedSeconds: seconds, on: PracticeDay(.now, calendar: .current))
+        if let isCorrect { answered(mode: mode, isCorrect: isCorrect) }
+        save()
+    }
+
+    /// Returns whether it's a new best.
+    func recordSong(_ result: SongBest, key: String) -> Bool { book.recordSong(result, key: key) }
+
     func setDailySession(_ session: DailySession) {
         book.dailySession = session
         save()

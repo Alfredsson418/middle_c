@@ -102,6 +102,18 @@ public struct PracticeHistory: Codable, Sendable, Equatable {
         days[day.id, default: [:]][mode] = activity
     }
 
+    /// Time that was measured, such as playing a song: it counts in full. `isCorrect` is nil when it wasn't played to the end.
+    public mutating func record(mode: String, isCorrect: Bool?, playedSeconds: Double, on day: PracticeDay) {
+        var activity = days[day.id]?[mode] ?? PracticeActivity()
+        activity.answers += 1
+        if let isCorrect {
+            activity.judged += 1
+            if isCorrect { activity.correct += 1 }
+        }
+        activity.seconds += max(0, playedSeconds)
+        days[day.id, default: [:]][mode] = activity
+    }
+
     /// For stats from before days were kept: each item's last-seen date proves practice on that day, though not how much.
     static func recovered(from entries: [String: NoteStats], calendar: Calendar) -> PracticeHistory {
         var history = PracticeHistory()

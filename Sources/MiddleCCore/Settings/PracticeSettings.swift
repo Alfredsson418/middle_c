@@ -57,6 +57,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var sightReading = SightReadingSettings()
     /// Rhythm Reading's own settings.
     public var rhythm = RhythmSettings()
+    /// How songs are played.
+    public var songs = SongSettings()
     /// Daily Practice: how long, and which modes.
     public var daily = DailySettings()
 
@@ -134,7 +136,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, daily, scalePractice
+        case keySignatures, sightReading, rhythm, songs, daily, scalePractice
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -163,6 +165,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         keySignatures = (try? c.decodeIfPresent(KeySignatureSettings.self, forKey: .keySignatures)) ?? d.keySignatures
         sightReading = (try? c.decodeIfPresent(SightReadingSettings.self, forKey: .sightReading)) ?? d.sightReading
         rhythm = (try? c.decodeIfPresent(RhythmSettings.self, forKey: .rhythm)) ?? d.rhythm
+        songs = (try? c.decodeIfPresent(SongSettings.self, forKey: .songs)) ?? d.songs
         daily = (try? c.decodeIfPresent(DailySettings.self, forKey: .daily)) ?? d.daily
         soundOutput = try c.decodeIfPresent(SoundOutputKind.self, forKey: .soundOutput) ?? d.soundOutput
         audioUnit = try c.decodeIfPresent(AudioUnitID.self, forKey: .audioUnit)

@@ -51,6 +51,8 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public var entries: [String: NoteStats] = [:]
     /// Best timed sprint per configuration (`PracticeSettings.sprintKey`).
     public var sprintBests: [String: SprintResult] = [:]
+    /// Best run per song, hands and way of playing (`SongBest.key`).
+    public var songBests: [String: SongBest] = [:]
     /// Practice per day and mode.
     public var history = PracticeHistory()
     /// The latest daily session, finished or not.
@@ -60,13 +62,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, history, dailySession }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let fileVersion = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         entries = try c.decodeIfPresent([String: NoteStats].self, forKey: .entries) ?? [:]
         sprintBests = try c.decodeIfPresent([String: SprintResult].self, forKey: .sprintBests) ?? [:]
+        songBests = (try? c.decodeIfPresent([String: SongBest].self, forKey: .songBests)) ?? [:]
         if fileVersion < 2 {
             entries = Self.migrateToVersion2(entries)
             migratedFromVersion = fileVersion
@@ -83,6 +86,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         try c.encode(version, forKey: .version)
         try c.encode(entries, forKey: .entries)
         try c.encode(sprintBests, forKey: .sprintBests)
+        if !songBests.isEmpty { try c.encode(songBests, forKey: .songBests) }
         try c.encode(history, forKey: .history)
         try c.encodeIfPresent(dailySession, forKey: .dailySession)
     }
@@ -102,6 +106,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
         let previous = sprintBests[key]
         if result.beats(previous) { sprintBests[key] = result }
         return previous
+    }
+
+    /// Stores the result if it's a new best, and says whether it was.
+    @discardableResult
+    public mutating func recordSong(_ result: SongBest, key: String) -> Bool {
+        guard result.beats(songBests[key]) else { return false }
+        songBests[key] = result
+        return true
     }
 
     public subscript(item: some QuizItem) -> NoteStats? {

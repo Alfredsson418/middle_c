@@ -26,7 +26,38 @@ struct ScoreView: View {
     private var description: String {
         let staff = score.clefs.count == 1 ? "\(score.clefs[0].title) staff" : "Grand staff"
         let key = score.key == .none ? "" : ", key signature \(score.key.name.lowercased())"
-        return "\(staff)\(key), \(score.beatsPerBar) 4, \(score.barCount) \(score.barCount == 1 ? "bar" : "bars")"
+        return "\(staff)\(key), \(score.beatsPerBar) \(score.beatUnit), \(score.barCount) \(score.barCount == 1 ? "bar" : "bars")"
+    }
+}
+
+/// One line of a longer piece, for a list of them that scrolls. Click a bar to choose it.
+struct ScoreLineView: View {
+    let engraver: ScoreEngraver
+    let systems: [Range<Int>]
+    let index: Int
+    var colors: [Int: [Color]] = [:]
+    var cursor: Int?
+    var symbols: [Int: String] = [:]
+    var passage: Range<Int>?
+    let spacing: CGFloat
+    var onBar: (Int) -> Void = { _ in }
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let bars = systems[index]
+        Canvas { context, size in
+            ScoreRenderer(engraver: engraver, colors: colors, cursor: cursor, symbols: symbols, shaded: passage, showsBarNumbers: true, s: spacing)
+                .draw(system: index, of: systems, in: &context, size: size)
+        }
+        .frame(height: engraver.systemHeight * spacing)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(.rect)
+        .onTapGesture { point in
+            let layout = engraver.layout(bars, isShortLast: index > 0 && index == systems.count - 1, left: spacing / 2, width: width - spacing, s: spacing)
+            if let bar = layout.lines.firstIndex(where: { point.x < $0 }) { onBar(bars.lowerBound + bar) }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Bars \(engraver.number(ofBar: bars.lowerBound)) to \(engraver.number(ofBar: bars.upperBound - 1))")
     }
 }
 
@@ -42,6 +73,9 @@ struct ScoreEngraver {
 
     let score: Score
     let layouts: [ChordLayout]
+    let triplets: [[Int]]
+    /// Bars where a staff has two voices, whose rests then make room for each other.
+    private let sharedBars: Set<[Int]>
     let stems: [StemDirection]
     let beams: [Score.BeamGroup]
     /// Columns per bar: one for every moment something starts.
@@ -61,6 +95,8 @@ struct ScoreEngraver {
             ChordLayout(signs: event.notes.map { (score.clefs[event.staff].staffPosition(of: $0.pitch), $0.sign) }, stem: stem)
         }
         self.stems = stems
+        triplets = score.tripletGroups
+        sharedBars = Set(score.events.filter { $0.voice == 1 }.map { [$0.staff, score.bar(of: $0)] })
         self.beams = beams
 
         var columns: [[Int: Column]] = Array(repeating: [:], count: score.barCount)
@@ -76,16 +112,21 @@ struct ScoreEngraver {
         bars = columns.enumerated().map { bar, byTick in
             var row = byTick.values.sorted { $0.tick < $1.tick }
             // A bar of rest in every staff still needs room.
-            if row.isEmpty { row = [Column(tick: bar * score.ticksPerBar, left: 0, right: 0)] }
+            if row.isEmpty { row = [Column(tick: score.barLines[bar], left: 0, right: 0)] }
             for index in row.indices {
                 let isLast = index == row.count - 1
-                let end = isLast ? (bar + 1) * score.ticksPerBar : row[index + 1].tick
+                let end = isLast ? score.barLines[bar + 1] : row[index + 1].tick
                 let sixteenths = CGFloat(end - row[index].tick) / CGFloat(Score.ticksPerQuarter) * 4
                 // Longer notes get more room, but not in proportion, as in print.
                 row[index].width = max(1.75 * sixteenths.squareRoot(), row[index].right + Self.gap + (isLast ? 0 : row[index + 1].left))
             }
             return row
         }
+    }
+
+    /// Staff positions a rest is moved by: up for the upper of two voices, down for the lower.
+    func restShift(_ event: Score.Event) -> Int {
+        sharedBars.contains([event.staff, score.bar(of: event)]) ? (event.voice == 0 ? 4 : -4) : 0
     }
 
     func leadIn(isFirst: Bool) -> CGFloat {
@@ -99,6 +140,41 @@ struct ScoreEngraver {
     func width(of system: Range<Int>) -> CGFloat {
         leadIn(isFirst: system.lowerBound == 0) + system.reduce(Self.trail) { $0 + width(ofBar: $1) } + (score.clefs.count > 1 ? 1.6 : 0)
     }
+
+    /// Where the bars and notes of one line go.
+    struct SystemLayout {
+        /// The staff's ends.
+        var left: CGFloat, right: CGFloat
+        /// Note centres, by tick.
+        var xs: [Int: CGFloat] = [:]
+        /// Where each bar begins and ends.
+        var starts: [CGFloat] = [], lines: [CGFloat] = []
+    }
+
+    func layout(_ bars: Range<Int>, isShortLast: Bool, left outerLeft: CGFloat, width: CGFloat, s: CGFloat) -> SystemLayout {
+        let brace: CGFloat = score.clefs.count > 1 ? 1.6 : 0
+        let needed = self.width(of: bars)
+        // The last line only fills up when it's nearly full anyway.
+        let isShort = isShortLast && needed * s < 0.7 * width
+        var layout = SystemLayout(left: outerLeft + brace * s, right: isShort ? outerLeft + needed * 1.15 * s : outerLeft + width)
+        let columnWidth = bars.reduce(0) { $0 + self.bars[$1].reduce(0) { $0 + $1.width } }
+        let stretch = max(1, ((layout.right - layout.left) / s - (needed - columnWidth - brace)) / columnWidth)
+        var x = layout.left + leadIn(isFirst: bars.lowerBound == 0) * s
+        for bar in bars {
+            layout.starts.append(x)
+            x += (Self.barPadding + (self.bars[bar].first?.left ?? 0)) * s
+            for column in self.bars[bar] {
+                layout.xs[column.tick] = x
+                x += column.width * stretch * s
+            }
+            if bar == bars.upperBound - 1 { x = layout.right }
+            layout.lines.append(x)
+        }
+        return layout
+    }
+
+    /// As printed: a pickup is bar 0.
+    func number(ofBar bar: Int) -> Int { bar + (score.hasPickup ? 0 : 1) }
 
     /// From the top of one line of music to the next.
     var systemHeight: CGFloat { score.clefs.count == 1 ? 12 : 13 + StaffGap.grand }
@@ -136,6 +212,9 @@ private struct ScoreRenderer {
     let colors: [Int: [Color]]
     let cursor: Int?
     let symbols: [Int: String]
+    /// Bars that are shaded: the passage being practised.
+    var shaded: Range<Int>?
+    var showsBarNumbers = false
     let s: CGFloat
 
     private var score: Score { engraver.score }
@@ -163,40 +242,39 @@ private struct ScoreRenderer {
         drawNotes(places, in: &context)
     }
 
+    /// One line of the music, filling the width.
+    func draw(system index: Int, of systems: [Range<Int>], in context: inout GraphicsContext, size: CGSize) {
+        var places: [Int: Place] = [:]
+        drawSystem(systems[index], index: index, isLast: index == systems.count - 1, left: s / 2, width: size.width - s, top: 0,
+                   places: &places, in: &context)
+        drawNotes(places, in: &context)
+    }
+
     private func drawSystem(_ bars: Range<Int>, index system: Int, isLast: Bool, left outerLeft: CGFloat, width: CGFloat, top: CGFloat,
                             places: inout [Int: Place], in context: inout GraphicsContext) {
         let isGrand = score.clefs.count > 1
-        let left = outerLeft + (isGrand ? 1.6 * s : 0)
-        let needed = engraver.width(of: bars)
-        // The last line only fills up when it's nearly full anyway.
-        let isShort = isLast && system > 0 && needed * s < 0.7 * width
-        let right = isShort ? outerLeft + needed * 1.15 * s : outerLeft + width
+        let layout = engraver.layout(bars, isShortLast: isLast && system > 0, left: outerLeft, width: width, s: s)
+        let (left, right, xs, lines) = (layout.left, layout.right, layout.xs, layout.lines)
         let staves = score.clefs.indices.map { staff in
             StaffGeometry(spacing: s, bottomLineY: top + (4 + 4 + CGFloat(staff) * (4 + ScoreEngraver.StaffGap.grand)) * s)
         }
         let ink = GraphicsContext.Shading.color(.primary)
-
         let lead = engraver.leadIn(isFirst: bars.lowerBound == 0)
-        let columnWidth = bars.reduce(0) { $0 + engraver.bars[$1].reduce(0) { $0 + $1.width } }
-        let fixed = needed - columnWidth - (isGrand ? 1.6 : 0)
-        let stretch = max(1, ((right - left) / s - fixed) / columnWidth)
 
-        // Columns first: the cursor goes under everything.
-        var xs: [Int: CGFloat] = [:]
-        var lines: [CGFloat] = []
-        var middles: [Int: CGFloat] = [:]
-        var x = left + lead * s
-        for bar in bars {
-            let start = x
-            x += (ScoreEngraver.barPadding + (engraver.bars[bar].first?.left ?? 0)) * s
-            for column in engraver.bars[bar] {
-                xs[column.tick] = x
-                if column.tick == cursor { drawCursor(at: x, column: column, staves: staves, in: &context) }
-                x += column.width * stretch * s
-            }
-            if bar == bars.upperBound - 1 { x = right }
-            lines.append(x)
-            middles[bar] = (start + x) / 2
+        // Under everything: the passage, and the cursor.
+        if let shaded, let first = bars.first(where: shaded.contains), let last = bars.last(where: shaded.contains) {
+            let from = layout.starts[first - bars.lowerBound], to = lines[last - bars.lowerBound]
+            context.fill(Path(CGRect(x: from, y: staves[0].y(forPosition: 12), width: to - from,
+                                     height: staves[staves.count - 1].y(forPosition: -4) - staves[0].y(forPosition: 12))),
+                         with: .color(.accentColor.opacity(0.07)))
+        }
+        if let cursor, let bar = bars.first(where: { bar in engraver.bars[bar].contains { $0.tick == cursor } }), let x = xs[cursor],
+           let column = engraver.bars[bar].first(where: { $0.tick == cursor }) {
+            drawCursor(at: x, column: column, staves: staves, in: &context)
+        }
+        if showsBarNumbers, bars.lowerBound > 0 {
+            context.draw(Text(verbatim: "\(engraver.number(ofBar: bars.lowerBound))").font(.system(size: 1.3 * s)).foregroundStyle(.secondary),
+                         at: CGPoint(x: left, y: staves[0].y(forPosition: 10.5)), anchor: .leading)
         }
 
         for (staff, geometry) in staves.enumerated() {
@@ -211,7 +289,7 @@ private struct ScoreRenderer {
             NotationDrawing.drawKeySignature(score.key, clef: clef, geometry: geometry, x: left + NotationDrawing.keySignatureStart * s, in: &context)
             if bars.lowerBound == 0 {
                 let x = left + (lead - ScoreEngraver.timeSignatureWidth / 2 + 0.2) * s
-                for (text, position) in [("\(score.beatsPerBar)", 6), ("4", 2)] {
+                for (text, position) in [("\(score.beatsPerBar)", 6), ("\(score.beatUnit)", 2)] {
                     context.draw(Text(verbatim: text).font(.system(size: 2.75 * s, weight: .bold, design: .serif)).foregroundStyle(.primary),
                                  at: CGPoint(x: x, y: geometry.y(forPosition: position)))
                 }
@@ -237,8 +315,9 @@ private struct ScoreRenderer {
             context.fill(NotationDrawing.bracePath(in: CGRect(x: left - 1.45 * s, y: barTop, width: 1.05 * s, height: barBottom - barTop)), with: ink)
         }
 
+        func middle(_ bar: Int) -> CGFloat { (layout.starts[bar - bars.lowerBound] + lines[bar - bars.lowerBound]) / 2 }
         for (index, event) in score.events.enumerated() where bars.contains(score.bar(of: event)) {
-            guard let x = event.isBarRest ? middles[score.bar(of: event)] : xs[event.start] else { continue }
+            guard let x = event.isBarRest ? middle(score.bar(of: event)) : xs[event.start] else { continue }
             places[index] = Place(x: x, system: system, geometry: staves[event.staff])
         }
     }
@@ -266,14 +345,16 @@ private struct ScoreRenderer {
     private func drawNotes(_ places: [Int: Place], in context: inout GraphicsContext) {
         var tips: [Int: CGFloat] = [:]
         for group in engraver.beams { drawBeams(group, places: places, tips: &tips, in: &context) }
+        for group in engraver.triplets { drawTriplet(group, places: places, tips: tips, in: &context) }
         for (index, event) in score.events.enumerated() {
             guard let place = places[index] else { continue }
             if event.isRest {
                 let value = event.isBarRest ? .whole : event.symbol.value
-                let y = place.geometry.y(forPosition: value == .whole ? 6 : 4)
+                let shift = engraver.restShift(event)
+                let y = place.geometry.y(forPosition: (value == .whole ? 6 : 4) + shift)
                 context.fill(RhythmGlyph.rest(value, s: s).offsetBy(dx: place.x, dy: y), with: .color(.primary))
                 if event.symbol.isDotted, !event.isBarRest {
-                    context.fill(Path(ellipseIn: CGRect(x: place.x + s, y: place.geometry.y(forPosition: 5) - 0.21 * s,
+                    context.fill(Path(ellipseIn: CGRect(x: place.x + s, y: place.geometry.y(forPosition: 5 + shift) - 0.21 * s,
                                                         width: 0.42 * s, height: 0.42 * s)), with: .color(.primary))
                 }
                 continue
@@ -284,6 +365,14 @@ private struct ScoreRenderer {
                 drawTie(from: index, note: note, places: places, in: &context)
             }
             if let symbol = symbols[index] { drawSymbol(symbol, event: index, place: place, in: &context) }
+        }
+        // Ties that come in from a line that isn't drawn here.
+        guard let first = places.keys.min(), first > 0 else { return }
+        for index in 0..<first where places[index] == nil {
+            for (note, written) in score.events[index].notes.enumerated() where written.isTiedToNext {
+                guard let to = tieEnd(from: index, pitch: written.pitch), let place = places[to] else { continue }
+                drawTieCurve(event: index, note: note, from: place.x - 2.6 * s, to: place.x - 0.5 * s, geometry: place.geometry, in: &context)
+            }
         }
     }
 
@@ -339,32 +428,68 @@ private struct ScoreRenderer {
         }
     }
 
-    /// A curve on the side away from the stem. Over a line break it runs out of one line and into the next.
+    /// A 3 on the beam's side, with a bracket when there's no beam to hold the notes together.
+    private func drawTriplet(_ group: [Int], places: [Int: Place], tips: [Int: CGFloat], in context: inout GraphicsContext) {
+        let placed = group.compactMap { places[$0] }
+        guard placed.count == group.count, let first = placed.first, let last = placed.last, first.system == last.system else { return }
+        let stems = group.filter { !score.events[$0].isRest }.map { engraver.stems[$0] }
+        let up = stems.count { $0 == .up } * 2 >= stems.count
+        let g = first.geometry
+        // Clear of the stems' ends, and of the staff.
+        let ends = group.filter { !score.events[$0].isRest }.map { index -> CGFloat in
+            if let tip = tips[index], (engraver.stems[index] == .up) == up { return tip }
+            let positions = engraver.layouts[index].heads.map(\.position)
+            return up ? g.y(forPosition: (positions.max() ?? 4) + 7) : g.y(forPosition: (positions.min() ?? 4) - 7)
+        }
+        let y = up ? min(ends.min() ?? g.topLineY, g.topLineY) - 1.1 * s : max(ends.max() ?? g.bottomLineY, g.bottomLineY) + 1.1 * s
+        let x = (first.x + last.x) / 2
+        context.draw(Text(verbatim: "3").font(.system(size: 1.5 * s, weight: .semibold, design: .serif).italic()).foregroundStyle(.primary),
+                     at: CGPoint(x: x, y: y))
+        guard !group.allSatisfy({ tips[$0] != nil }) else { return }
+        let hook = (up ? 0.6 : -0.6) * s
+        context.stroke(Path { path in
+            path.move(to: CGPoint(x: first.x - 0.7 * s, y: y + hook))
+            path.addLine(to: CGPoint(x: first.x - 0.7 * s, y: y))
+            path.addLine(to: CGPoint(x: x - 0.8 * s, y: y))
+            path.move(to: CGPoint(x: x + 0.8 * s, y: y))
+            path.addLine(to: CGPoint(x: last.x + 0.7 * s, y: y))
+            path.addLine(to: CGPoint(x: last.x + 0.7 * s, y: y + hook))
+        }, with: .color(.primary), lineWidth: max(1, 0.11 * s))
+    }
+
+    private func tieEnd(from index: Int, pitch: SpelledPitch) -> Int? {
+        let event = score.events[index], end = event.start + score.length(of: event)
+        for next in score.events.indices[(index + 1)...] {
+            if score.events[next].start > end { return nil }
+            if score.events[next].start == end, score.events[next].staff == event.staff, score.events[next].notes.contains(where: { $0.pitch == pitch }) {
+                return next
+            }
+        }
+        return nil
+    }
+
+    /// Over a line break it runs out of one line and into the next.
     private func drawTie(from index: Int, note: Int, places: [Int: Place], in context: inout GraphicsContext) {
-        let event = score.events[index], pitch = event.notes[note].pitch
         guard let from = places[index] else { return }
-        let next = score.events.indices.first {
-            $0 > index && score.events[$0].staff == event.staff && score.events[$0].start >= event.start + score.length(of: event)
-                && score.events[$0].notes.contains { $0.pitch == pitch }
-        }
-        let below = engraver.stems[index] == .up
-        let direction: CGFloat = below ? 1 : -1
-        let position = score.clefs[event.staff].staffPosition(of: pitch)
-        func curve(_ x1: CGFloat, _ x2: CGFloat, _ geometry: StaffGeometry) {
-            let y = geometry.y(forPosition: position) + direction * 0.7 * s
-            let bow = direction * min(1.1, 0.35 + (x2 - x1) / s * 0.08) * s
-            context.fill(Path { path in
-                path.move(to: CGPoint(x: x1, y: y))
-                path.addQuadCurve(to: CGPoint(x: x2, y: y), control: CGPoint(x: (x1 + x2) / 2, y: y + bow * 1.6))
-                path.addQuadCurve(to: CGPoint(x: x1, y: y), control: CGPoint(x: (x1 + x2) / 2, y: y + bow * 1.6 - direction * 0.4 * s))
-            }, with: .color(color(index, note)))
-        }
-        let to = next.flatMap { places[$0] }
+        let to = tieEnd(from: index, pitch: score.events[index].notes[note].pitch).flatMap { places[$0] }
         if let to, to.system == from.system {
-            curve(from.x + 0.5 * s, to.x - 0.5 * s, from.geometry)
+            drawTieCurve(event: index, note: note, from: from.x + 0.5 * s, to: to.x - 0.5 * s, geometry: from.geometry, in: &context)
         } else {
-            curve(from.x + 0.5 * s, from.x + 2.6 * s, from.geometry)
-            if let to { curve(to.x - 2.6 * s, to.x - 0.5 * s, to.geometry) }
+            drawTieCurve(event: index, note: note, from: from.x + 0.5 * s, to: from.x + 2.6 * s, geometry: from.geometry, in: &context)
+            if let to { drawTieCurve(event: index, note: note, from: to.x - 2.6 * s, to: to.x - 0.5 * s, geometry: to.geometry, in: &context) }
         }
+    }
+
+    /// A curve on the side away from the stem.
+    private func drawTieCurve(event index: Int, note: Int, from x1: CGFloat, to x2: CGFloat, geometry: StaffGeometry, in context: inout GraphicsContext) {
+        let event = score.events[index]
+        let direction: CGFloat = engraver.stems[index] == .up ? 1 : -1
+        let y = geometry.y(forPosition: score.clefs[event.staff].staffPosition(of: event.notes[note].pitch)) + direction * 0.7 * s
+        let bow = direction * min(1.1, 0.35 + (x2 - x1) / s * 0.08) * s
+        context.fill(Path { path in
+            path.move(to: CGPoint(x: x1, y: y))
+            path.addQuadCurve(to: CGPoint(x: x2, y: y), control: CGPoint(x: (x1 + x2) / 2, y: y + bow * 1.6))
+            path.addQuadCurve(to: CGPoint(x: x1, y: y), control: CGPoint(x: (x1 + x2) / 2, y: y + bow * 1.6 - direction * 0.4 * s))
+        }, with: .color(color(index, note)))
     }
 }
