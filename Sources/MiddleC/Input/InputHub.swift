@@ -38,6 +38,7 @@ final class InputHub {
     @ObservationIgnored var shouldDrop: ((NoteEvent) -> Bool)?
     @ObservationIgnored private var consumer: Task<Void, Never>?
     @ObservationIgnored private var nextLogID = 0
+    @ObservationIgnored private let screenWake = ScreenWake()
     private let logLimit = 200
 
     init(debug: Bool) {
@@ -92,6 +93,7 @@ final class InputHub {
         case .on:
             heldNotes.insert(event.midiNote)
             lastNoteOn = event
+            screenWake.notePlayed()
         case .off: heldNotes.remove(event.midiNote)
         }
         log.insert(LogEntry(id: nextLogID, event: event, receivedAt: .now), at: 0)

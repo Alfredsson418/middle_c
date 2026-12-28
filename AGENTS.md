@@ -55,6 +55,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   build those blocks in `nonisolated static` functions so they aren't inferred `@MainActor`. A `@MainActor`
   closure called off the main thread traps at runtime in Swift 6. Yield to `AsyncStream.Continuation`
   (`Sendable`) on the hot path, then hop to the main actor for state.
+- **Screen sleep**: macOS doesn't count MIDI as activity, so `InputHub` tells `ScreenWake` about every note, which keeps the
+  screen on until ten minutes after the last one. Modes needn't do anything.
 - **Pitch.** Keep the MIDI number separate from the spelled pitch (letter, accidental, octave). Staff position
   comes from the spelled pitch (diatonic steps), never from the MIDI number. Answers compare MIDI numbers, so
   enharmonics count as correct.
