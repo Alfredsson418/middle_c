@@ -24,7 +24,7 @@ enum Snapshots {
                                                ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("songs-easy", AnyView(includedSongs(.easy))), ("songs-medium", AnyView(includedSongs(.medium))), ("songs-hard", AnyView(includedSongs(.hard))), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
         // The printed page, US Letter, for checking the print layout.
@@ -340,6 +340,21 @@ enum Snapshots {
                 ScoreLineView(engraver: engraver, systems: systems, index: $0, cursor: 60, passage: 1..<2, spacing: 9)
             }
             ScoreView(score: six).frame(height: 170)
+        }
+    }
+
+    /// The songs that come with the app, whole, smaller than in the window.
+    private static func includedSongs(_ level: IncludedSong.Level) -> some View {
+        let spacing: CGFloat = 5
+        return VStack(alignment: .leading, spacing: 18) {
+            ForEach(SongLibrary.included.first { $0.level == level }?.items ?? []) { item in
+                let engraver = ScoreEngraver(score: item.song.score)
+                let systems = engraver.systems(width: 860 / spacing - 1)
+                SongRow(item: item, best: nil)
+                VStack(spacing: 0) {
+                    ForEach(systems.indices, id: \.self) { ScoreLineView(engraver: engraver, systems: systems, index: $0, spacing: spacing) }
+                }
+            }
         }
     }
 

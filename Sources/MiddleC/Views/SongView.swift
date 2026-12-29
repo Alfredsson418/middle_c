@@ -2,7 +2,7 @@ import MiddleCCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The player's own pieces, from MusicXML files: a list, then the open one.
+/// Pieces to learn, the player's own from MusicXML files and those that come with the app: a list, then the open one.
 struct SongsView: View {
     @Environment(SongController.self) private var songs
     @Environment(SongLibrary.self) private var library
@@ -33,27 +33,21 @@ private struct SongList: View {
 
     var body: some View {
         @Bindable var library = library
-        Group {
-            if library.items.isEmpty, !library.isLoading {
-                ContentUnavailableView {
-                    Label("No Songs Yet", systemImage: "music.note.list")
-                } description: {
-                    Text("Import a piece as a MusicXML file (.musicxml or .mxl). Notation programs such as MuseScore can export them. You can also drop files here.")
-                } actions: {
-                    Button("Import…") { imports = true }.buttonStyle(.borderedProminent)
+        List {
+            Section("Your Songs") {
+                ForEach(library.items) { item in
+                    row(item).contextMenu {
+                        if let url = item.url { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+                        Button("Move to Trash", role: .destructive) { library.remove(item) }
+                    }
                 }
-            } else {
-                List(library.items) { item in
-                    Button { songs.open(item) } label: { SongRow(item: item, best: best(item)) }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
-                            Button("Move to Trash", role: .destructive) { library.remove(item) }
-                        }
-                }
-                .listStyle(.inset)
+                if library.items.isEmpty, !library.isLoading { ImportHint { imports = true } }
+            }
+            ForEach(SongLibrary.included, id: \.level) { level, items in
+                Section(level.title) { ForEach(items) { row($0) } }
             }
         }
+        .listStyle(.inset)
         .overlay {
             if isTargeted { RoundedRectangle(cornerRadius: 8).strokeBorder(.tint, lineWidth: 3).padding(4).allowsHitTesting(false) }
         }
@@ -71,7 +65,7 @@ private struct SongList: View {
             Text(library.problems.joined(separator: "\n\n"))
         }
         .navigationTitle("Songs")
-        .navigationSubtitle(library.items.isEmpty ? "" : "\(library.items.count) \(library.items.count == 1 ? "song" : "songs")")
+        .navigationSubtitle("\(library.items.count + IncludedSong.all.count) songs")
         .toolbar {
             ToolbarItem {
                 Button("Import", systemImage: "plus") { imports = true }
@@ -81,9 +75,28 @@ private struct SongList: View {
         }
     }
 
+    private func row(_ item: SongLibrary.Item) -> some View {
+        Button { songs.open(item) } label: { SongRow(item: item, best: best(item)) }.buttonStyle(.plain)
+    }
+
     /// The best with both hands: in time if there is one.
     private func best(_ item: SongLibrary.Item) -> SongBest? {
         [true, false].lazy.compactMap { stats.book.songBests[SongBest.key(song: item.id, hands: .both, inTime: $0)] }.first
+    }
+}
+
+/// In place of the player's own songs, until there are any.
+struct ImportHint: View {
+    let onImport: () -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text("Import a piece as a MusicXML file (.musicxml or .mxl), which notation programs such as MuseScore can export, or drop it here.")
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Import…", action: onImport)
+        }
+        .padding(.vertical, 4)
     }
 }
 

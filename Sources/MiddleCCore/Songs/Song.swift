@@ -80,7 +80,7 @@ private struct MusicXMLReader {
 
         var events: [Score.Event] = []
         for (index, staff) in staves.enumerated() {
-            events += Self.withSigns(Self.filled(staff, barLines: lead.barLines), key: lead.key, barLines: lead.barLines).map {
+            events += Score.Event.withSigns(Self.filled(staff, barLines: lead.barLines), key: lead.key, barLines: lead.barLines).map {
                 var event = $0
                 event.staff = index
                 return event
@@ -269,10 +269,12 @@ private struct MusicXMLReader {
         let empty = zip(barLines, barLines.dropFirst()).filter { start, end in !events.contains { (start..<end).contains($0.start) } }
         return events + empty.map { Score.Event(staff: 0, start: $0.0, symbol: RhythmSymbol(.whole, rest: true), notes: [], isBarRest: true) }
     }
+}
 
-    /// Signs as they're printed: they last to the end of the bar, for that line or space. Worked out here instead of taken from
-    /// the file, so they fit the key signature that's shown.
-    private static func withSigns(_ events: [Score.Event], key: KeySignature, barLines: [Int]) -> [Score.Event] {
+extension Score.Event {
+    /// Signs as they're printed: they last to the end of the bar, for that line or space. Worked out here, also for
+    /// files that have their own, so they fit the key signature that's shown.
+    static func withSigns(_ events: [Score.Event], key: KeySignature, barLines: [Int]) -> [Score.Event] {
         var events = events.sorted { ($0.start, $0.voice) < ($1.start, $1.voice) }
         var written: [Int: Accidental] = [:], held: Set<Int> = [], bar = 0
         for index in events.indices {

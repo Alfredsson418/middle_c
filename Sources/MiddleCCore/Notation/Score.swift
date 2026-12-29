@@ -112,7 +112,7 @@ public struct Score: Sendable, Hashable {
         public let beams: [RhythmBeam]
     }
 
-    /// Notes with flags that follow each other within a beat are joined.
+    /// Notes with flags that follow each other within a beat are joined, never across a bar line.
     public var beamGroups: [BeamGroup] {
         // Eighths go in threes in 6/8, 9/8 and 12/8, and otherwise by the quarter.
         let span = beatUnit == 8 && beatsPerBar.isMultiple(of: 3) ? Self.ticksPerQuarter * 3 / 2 : Self.ticksPerQuarter
@@ -131,7 +131,7 @@ public struct Score: Sendable, Hashable {
                 guard !event.isRest, event.symbol.value.flagCount > 0 else { close(); continue }
                 if let last = run.last {
                     let before = events[last]
-                    if beat(before) != beat(event)
+                    if bar(of: before) != bar(of: event) || beat(before) != beat(event)
                         || before.start + length(of: before) != event.start { close() }
                 }
                 run.append(index)

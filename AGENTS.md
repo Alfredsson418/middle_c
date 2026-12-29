@@ -191,6 +191,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
   pace and `KeyRun` in time. A `Score` counts in its time signature's beats (`beatUnit`), its bars can differ in length, and a staff can
   have two voices. Songs are drawn a line at a time (`ScoreLineView`). The `song` snapshot sheet shows all that.
+  Twenty come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`). Only tunes that are
+  traditional or whose composers died long enough ago, with left hands of our own or the notes as the composer wrote them, never another
+  arranger's. Check notes against a public edition (Mutopia, for one). `IncludedSongTests` checks bars and reach; `songs-easy`, `-medium` and `-hard` draw them.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
 - **Finger Drumming** (`Sources/MiddleCCore/Drums/`): everything is judged as a `DrumPiece`, never as the note that came in: `PadLayout`
   (the player's own, set up on the practice screen) turns one into the other, and `piece.note` stands for the piece from there on.

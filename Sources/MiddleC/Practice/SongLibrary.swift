@@ -2,18 +2,28 @@ import Foundation
 import MiddleCCore
 import Observation
 
-/// The player's songs: copies of the files they imported, in a folder of the app's own.
+/// The songs that come with the app, and the player's own: copies of the files they imported, in a folder of the app's own.
 @MainActor
 @Observable
 final class SongLibrary {
     struct Item: Identifiable, Equatable {
-        /// The file's name, which also names its best runs.
+        /// The file's name, which also names its best runs. An included song has a name that no file can have.
         let id: String
-        let url: URL
+        /// Nil for an included song.
+        let url: URL?
         let song: Song
     }
 
+    /// The player's own.
     private(set) var items: [Item] = []
+
+    /// What comes with the app, from easy to hard.
+    static let included: [(level: IncludedSong.Level, items: [Item])] = IncludedSong.Level.allCases.map { level in
+        (level, IncludedSong.all.filter { $0.level == level }.compactMap { included in
+            (try? included.song()).map { Item(id: included.id, url: nil, song: $0) }
+        })
+    }
+
     private(set) var isLoading = false
     /// Files that couldn't be imported, and why.
     var problems: [String] = []
@@ -80,8 +90,9 @@ final class SongLibrary {
 
     /// To the Trash, so it can be put back.
     func remove(_ item: Item) {
+        guard let url = item.url else { return }
         do {
-            try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             items.removeAll { $0.id == item.id }
         } catch {
             problems.append("“\(item.song.title)” couldn’t be moved to the Trash: \(error.localizedDescription)")

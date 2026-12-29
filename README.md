@@ -86,7 +86,7 @@ MIDI output to Logic or a digital piano.
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/songs-dark.png">
         <img src="docs/images/songs-light.png" alt="Songs: Ode to Joy on the grand staff, with a cursor on the first notes and buttons for the left hand, both hands or the right.">
       </picture>
-      <br><b>Songs</b>: play your own pieces from MusicXML files
+      <br><b>Songs</b>: twenty well-known pieces, and your own from MusicXML files
     </td>
   </tr>
   <tr>
@@ -159,10 +159,10 @@ the rows from `1`, `Q`, `A` and `Z`.
 - **Pads**: a drum is named; find its pad on a 4×4 pad controller.
 - **Grooves**: play beats and fills from a step grid with a click, and see which drum comes early or late.
 
-### Your own pieces
+### Real pieces
 
-- **Songs**: import a piece as MusicXML, which MuseScore and other notation programs export, and see it on the grand staff.
-  Listen to it, then play it at your own pace, with the app waiting for every note, or in time with a click. Practise one hand
+- **Songs**: twenty come with the app, from Twinkle, Twinkle to Für Elise, all free of copyright. Or import a piece as MusicXML, which
+  MuseScore and other notation programs export, and see it on the grand staff. Listen to it, then play it at your own pace, with the app waiting for every note, or in time with a click. Practise one hand
   or both, a few bars at a time or all of it, and beat your best run.
 
 ### Every day
