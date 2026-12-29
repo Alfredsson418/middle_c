@@ -43,6 +43,12 @@ struct PathView: View {
             // Practice in the modes counts too.
             .onAppear { path.update() }
         }
+        .goesOnWithMiddleC { _ in
+            // Under a stage's practice the key is an answer.
+            guard path.route.isEmpty, let next else { return false }
+            path.open(next)
+            return true
+        }
     }
 
     private var summary: String {
@@ -115,6 +121,7 @@ private struct PathNextSection: View {
                         Text(detail(step, stage)).foregroundStyle(.secondary)
                     }
                     Spacer()
+                    MiddleCHint()
                     Button("Continue") { path.open(step) }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)

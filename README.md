@@ -160,6 +160,7 @@ the rows from `1`, `Q`, `A` and `Z`.
 ### And also
 
 - **Play Freely**: play what you like and see the notes on the staff and the names of your chords, with a metronome.
+- **Middle C is Next**: in lessons and on the learning path, play it to go on without leaving the keyboard.
 - **Cheat sheets**: a page to look at or print for every lesson.
 - **MusicXML export**: open the rhythm or phrase on screen in a notation program.
 

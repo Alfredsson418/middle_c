@@ -32,6 +32,8 @@ final class InputHub {
 
     @ObservationIgnored private var eventHandlers: [(NoteEvent) -> Void] = []
     @ObservationIgnored private var pauseHandlers: [(Bool) -> Void] = []
+    /// Screens where middle C goes on, the one in front last.
+    @ObservationIgnored private var goOnHandlers: [(owner: UUID, handler: (NoteEvent) -> Bool)] = []
     /// Every event that gets through, note-offs included (for echoing input as sound).
     @ObservationIgnored var onEvent: ((NoteEvent) -> Void)?
     /// Drops an event before anything sees it: our own MIDI output looping back in.
@@ -70,6 +72,15 @@ final class InputHub {
         pauseHandlers.append(handler)
     }
 
+    /// Middle C works as the screen's Next button while it's in front. The handler returns whether it went on; if not, the key is
+    /// played as usual.
+    func beginGoingOn(_ owner: UUID, handler: @escaping (NoteEvent) -> Bool) {
+        endGoingOn(owner)
+        goOnHandlers.append((owner, handler))
+    }
+
+    func endGoingOn(_ owner: UUID) { goOnHandlers.removeAll { $0.owner == owner } }
+
     func setPracticePaused(_ paused: Bool) {
         guard paused != isPracticePaused else { return }
         isPracticePaused = paused
@@ -102,6 +113,7 @@ final class InputHub {
         onEvent?(event)
         // Releases still get through, for keys that were held down when it paused.
         if isPracticePaused, event.isNoteOn { return }
+        if event.isNoteOn, Int(event.midiNote) == SpelledPitch.middleC.midiNumber, goOnHandlers.last?.handler(event) == true { return }
         eventHandlers.forEach { $0(event) }
     }
 }

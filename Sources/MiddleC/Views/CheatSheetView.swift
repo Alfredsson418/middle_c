@@ -62,12 +62,18 @@ struct CheatSheetSheet: View {
                     .keyboardShortcut("p")
                     .help("Print this cheat sheet (⌘P)")
                 Spacer()
+                MiddleCHint()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
+            .controlSize(.large)
             .padding(16)
         }
         .frame(minWidth: 560, idealWidth: 620, minHeight: 420, idealHeight: 560)
+        .goesOnWithMiddleC { _ in
+            dismiss()
+            return true
+        }
     }
 }
 
