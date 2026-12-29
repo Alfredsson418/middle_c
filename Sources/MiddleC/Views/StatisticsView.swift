@@ -284,6 +284,8 @@ struct HeatmapCell: View {
             if !label.isEmpty {
                 Text(label)
                     .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             Text(stats?.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—")
                 .font(.system(size: label.isEmpty ? 11 : 9))

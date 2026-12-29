@@ -38,7 +38,20 @@ import Testing
     @Test func seventhSymbols() {
         #expect(ChordQuality.sevenths.map { chord("C", $0).symbol } == ["C7", "Cmaj7", "Cm7", "Cm7♭5", "C°7"])
         #expect(chord("B", .halfDiminished7).name == "B half-diminished seventh")
-        #expect(ChordQuality.triads + ChordQuality.sevenths == ChordQuality.allCases)
+        #expect(ChordQuality.triads + ChordQuality.sevenths + ChordQuality.colourful == ChordQuality.allCases)
+    }
+
+    @Test("Suspended, added-note and ninth chords, with the 9th on top")
+    func colourfulSpellings() {
+        #expect(names("C", .suspended4) == "C F G" && names("C", .suspended2) == "C D G" && names("G", .dominant7Suspended4) == "G C D F")
+        #expect(names("C", .major6) == "C E G A" && names("F", .minor6) == "F A♭ C D" && names("C", .added9) == "C E G D")
+        #expect(names("C", .dominant9) == "C E G B♭ D" && names("F", .major9) == "F A C E G" && names("D", .minor9) == "D F A C E")
+        #expect(names("A", .minorMajor7) == "A C E G♯" && names("G", .augmented7) == "G B D♯ F")
+        #expect(ChordQuality.colourful.map { chord("C", $0).symbol }
+            == ["Csus4", "Csus2", "C7sus4", "C6", "Cm6", "Cadd9", "C9", "Cmaj9", "Cm9", "Cm(maj7)", "C+7"])
+        #expect(ChordItem.voicing(chord("C", .dominant9), inversion: 0, rootOctave: 4)?.map(\.id) == ["C4", "E4", "G4", "Bb4", "D5"])
+        #expect(PlayBackItem(midi: 60, octaveMatters: false, sound: .chord(.added9)).notes == [60, 64, 67, 74])
+        #expect(ChordItem(chord: chord("A", .minor7), presentation: .symbol, inversion: 1, rootOctave: 3)!.symbol == "Am7/C")
     }
 
     @Test func symbols() {
@@ -53,12 +66,12 @@ import Testing
     func roots(_ quality: ChordQuality) {
         let roots = SpelledChord.roots(for: quality, blackKeys: true)
         #expect(Set(roots.map(\.pitchClass)).count == roots.count)
-        #expect(roots.count == (quality == .diminished7 ? 10 : quality == .augmented ? 11 : 12))
+        #expect(roots.count == (quality == .diminished7 ? 10 : [.augmented, .augmented7].contains(quality) ? 11 : 12))
         for root in roots {
             let notes = SpelledChord(root: root, quality: quality).notes
             #expect(notes != nil, "\(root) \(quality)")
             let semitones = (notes ?? []).map { (($0.pitchClass - root.pitchClass) % 12 + 12) % 12 }
-            #expect(semitones == quality.template.tones.map(\.semitones), "\(root) \(quality)")
+            #expect(semitones == quality.tones.map { $0.semitones % 12 }, "\(root) \(quality)")
         }
     }
 
@@ -161,11 +174,11 @@ import Testing
         let staff = settings.candidates().filter { $0.presentation == .staff }
         for item in staff {
             let clef = try! #require(item.clef)
-            #expect(item.pitches.allSatisfy { ChordSettings.positions.contains(clef.staffPosition(of: $0)) })
+            #expect(item.pitches.allSatisfy { ChordSettings.positions(for: item.chord.quality).contains(clef.staffPosition(of: $0)) })
         }
         // Every chord, inversion and clef gets at least one placement.
         let covered = Set(staff.map { "\($0.chord.symbol)-\($0.inversion)-\($0.clef!.rawValue)" })
-        #expect(covered.count == settings.chords.reduce(0) { $0 + ($1.quality.isSeventh ? 4 : 3) } * 2)
+        #expect(covered.count == settings.chords.reduce(0) { $0 + $1.quality.inversionCount } * 2)
     }
 
     @Test func symbolsSoundInTheMiddle() {

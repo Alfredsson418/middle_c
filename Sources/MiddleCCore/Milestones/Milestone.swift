@@ -175,6 +175,14 @@ public struct Milestone: Identifiable, Sendable {
     private static let intervals = keys("intervalShapes", "wideIntervals")
     private static let signatures = keys("signatures")
     private static let triads = keys("triads")
+    /// Suspended, sixth, ninth and rarer seventh chords, on every root and shown either way.
+    private static let colourfulChords: Set<String> = {
+        var settings = ChordSettings()
+        settings.qualities = Set(ChordQuality.colourful)
+        settings.blackKeyRoots = true
+        settings.clef = .grand
+        return Set(settings.candidates().map(\.statsKey))
+    }()
     private static let swungRhythms = Set(RhythmFigure.swung.map { $0.statsKey(.swing) })
 
     /// What the statistics rate and measure.
@@ -188,6 +196,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringIntervals", "Mastering Intervals", "Master reading every interval up to an octave", symbol: "arrow.up.and.down", level: .mastery) { $0.mastered(of: intervals) },
         Milestone("masteringSignatures", "Mastering Key Signatures", "Master the major keys with up to two signs", symbol: "number", level: .mastery) { $0.mastered(of: signatures) },
         Milestone("masteringChords", "Mastering Chords", "Master playing the major and minor chords from their symbols", symbol: "square.stack.3d.up.fill", level: .mastery) { $0.mastered(of: triads) },
+        Milestone("masteringColours", "Rich Harmony", "Master ten suspended, sixth or ninth chords", symbol: "paintpalette", level: .mastery) {
+            Count(done: $0.mastered(of: colourfulChords).done, total: 10)
+        },
         Milestone("masteringScales", "Mastering Scales", "Get ten scales rated Mastered", symbol: "stairs", level: .mastery) { $0.mastered("scales", total: 10) },
         Milestone("masteringEar", "Golden Ear", "Master ten sounds by ear", symbol: "ear.badge.waveform", level: .mastery) { $0.mastered("playBack", total: 10) },
         Milestone("masteringTouch", "Mastering Touch", "Have every way of shaping a line rated Mastered", symbol: "hand.point.up.braille", level: .mastery) {
@@ -276,6 +287,9 @@ public struct Milestone: Identifiable, Sendable {
             Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { $0.split(separator: ":").dropFirst().first }).count >= 5
         },
         Milestone("tenChords", "Ten Chords", "Play ten different chords", symbol: "square.stack") { Count(done: $0.found("chords").count, total: 10) },
+        Milestone("firstColour", "A Splash of Colour", "Play a suspended, sixth or ninth chord", symbol: "paintbrush", level: .starting) { facts in
+            colourfulChords.contains { facts.book.entries[$0].map { $0.correct > 0 } ?? false }
+        },
         Milestone("endlessFive", "Off You Go", "Reach step 5 in Endless, in any skill", symbol: "infinity", level: .starting) { Count(done: $0.book.furthestEndless, total: 5) },
         Milestone("endlessFifteen", "Well on the Way", "Reach step 15 in Endless", symbol: "infinity") { Count(done: $0.book.furthestEndless, total: 15) },
         Milestone("endlessThirtyFive", "Nothing New Under the Sun", "Reach step 35 in Endless, past everything new", symbol: "infinity", level: .mastery) { Count(done: $0.book.furthestEndless, total: 35) },

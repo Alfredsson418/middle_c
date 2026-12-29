@@ -130,7 +130,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
 ### Theory
 
 - **Scale Identification**: play a named scale, from major and minor to pentatonic, blues and modes, with a click if you like.
-- **Chord Identification**: play a chord from its symbol or from the staff, from triads to sevenths and inversions.
+- **Chord Identification**: play a chord from its symbol or from the staff: triads, sevenths and inversions, then suspended,
+  sixth and ninth chords and the rest of what stands in chord charts.
 - **Key Signatures**: name the key of a signature, and read notes in it.
 
 ### Keyboard and ear

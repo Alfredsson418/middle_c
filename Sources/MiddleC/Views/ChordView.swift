@@ -88,6 +88,11 @@ struct ChordChoiceMenu: View {
         Menu("Chords", systemImage: "slider.horizontal.3") {
             Section("Triads") { Self.toggles(ChordQuality.triads, in: $settings.qualities) }
             Section("Sevenths") { Self.toggles(ChordQuality.sevenths, in: $settings.qualities) }
+            Menu("More Chords") {
+                ForEach(ChordQuality.Group.allCases.dropFirst(2), id: \.self) { group in
+                    Section(group.title) { Self.toggles(group.qualities, in: $settings.qualities) }
+                }
+            }
             Section("Shown As") {
                 ForEach(ChordPresentation.allCases, id: \.self) { presentation in
                     Toggle(presentation.title, isOn: Self.binding(presentation, in: $settings.presentations))
@@ -104,10 +109,10 @@ struct ChordChoiceMenu: View {
         .help("Choose which chords to practise")
     }
 
-    /// One toggle per quality; sevenths show their symbol too ("Dominant seventh (7)").
+    /// One toggle per quality; all but triads show their symbol too ("Dominant seventh (7)").
     static func toggles(_ qualities: [ChordQuality], in set: Binding<Set<ChordQuality>>) -> some View {
         ForEach(qualities, id: \.self) { quality in
-            Toggle(quality.title.capitalizedFirst + (quality.isSeventh ? " (\(quality.symbolSuffix))" : ""),
+            Toggle(quality.title.capitalizedFirst + (quality.group == .triads ? "" : " (\(quality.symbolSuffix))"),
                    isOn: binding(quality, in: set))
         }
     }
@@ -217,6 +222,10 @@ struct ChordStatisticsView: View {
                 SessionSummary(session: quiz.session, lifetimeAttempts: lifetimeAttempts)
                 ForEach(ChordPresentation.allCases, id: \.self) { presentation in
                     ChordHeatmap(presentation: presentation, settings: settings.value.chords, book: stats.book)
+                    // The others once they're met.
+                    if showsColourful(presentation) {
+                        ChordHeatmap(presentation: presentation, settings: settings.value.chords, book: stats.book, qualities: ChordQuality.colourful)
+                    }
                 }
                 MasteryLegend()
             }
@@ -225,6 +234,12 @@ struct ChordStatisticsView: View {
         }
         .navigationTitle("Chord Identification")
         .navigationSubtitle("Statistics")
+    }
+
+    private func showsColourful(_ presentation: ChordPresentation) -> Bool {
+        let chords = settings.value.chords, endings = ChordQuality.colourful.map { "-\($0.rawValue)-\(presentation.rawValue)" }
+        return chords.presentations.contains(presentation) && !chords.qualities.isDisjoint(with: ChordQuality.colourful)
+            || stats.book.entries.keys.contains { key in key.hasPrefix(ChordItem.statsPrefix) && endings.contains { key.hasSuffix($0) } }
     }
 
     private var lifetimeAttempts: Int {
@@ -237,14 +252,16 @@ struct ChordHeatmap: View {
     let presentation: ChordPresentation
     let settings: ChordSettings
     let book: StatsBook
+    var qualities = ChordQuality.triads + ChordQuality.sevenths
 
     private let cellSize: CGFloat = 42
-    private let cellWidth: CGFloat = 62
+    /// The longer names need more room.
+    private var cellWidth: CGFloat { qualities.count > 9 ? 56 : 62 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(presentation == .symbol ? "Chord Symbols" : "Written Chords").font(.headline)
+                Text((qualities == ChordQuality.colourful ? "More " : "") + (presentation == .symbol ? "Chord Symbols" : "Written Chords")).font(.headline)
                 if !settings.presentations.contains(presentation) {
                     Text("Not in current practice").font(.caption).foregroundStyle(.tertiary)
                 }
@@ -252,9 +269,11 @@ struct ChordHeatmap: View {
             Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)
-                    ForEach(ChordQuality.allCases, id: \.self) { quality in
-                        Text(quality.isSeventh ? quality.symbolSuffix : quality.title.capitalizedFirst)
+                    ForEach(qualities, id: \.self) { quality in
+                        Text(quality.group == .triads ? quality.title.capitalizedFirst : quality.symbolSuffix)
                             .font(.caption)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .foregroundStyle(settings.qualities.contains(quality) ? .secondary : .tertiary)
                             .frame(width: cellWidth)
                             .accessibilityLabel(quality.title)
@@ -266,7 +285,7 @@ struct ChordHeatmap: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .frame(minWidth: 28, alignment: .leading)
-                        ForEach(ChordQuality.allCases, id: \.self) { quality in
+                        ForEach(qualities, id: \.self) { quality in
                             cell(pitchClass: pitchClass, quality: quality)
                         }
                     }

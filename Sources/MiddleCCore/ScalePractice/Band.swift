@@ -138,7 +138,7 @@ public struct BandTune: Sendable, Equatable {
         let tones = (0..<4).map { (steps[(index + 2 * $0) % 7] - steps[index] + 12) % 12 }
         func quality(_ count: Int) -> ChordQuality? {
             let stack = Array(tones.prefix(count))
-            return ChordQuality.allCases.first { $0.template.tones.map(\.semitones) == stack }
+            return (ChordQuality.triads + ChordQuality.sevenths).first { $0.template.tones.map(\.semitones) == stack }
         }
         // A minor chord with a major 7th has no place among the qualities: its triad does as well.
         let found = style.usesTriads ? quality(3) : quality(4) ?? quality(3)

@@ -169,6 +169,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
   chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`). By yourself it's `ExpectedAnswer.chords`, any
   voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
+- **Kinds of chords**: `ChordQuality.Group` sorts them, and decides their lesson and where they stand in menus and settings. Use a quality's
+  `tones`, not its template's: a 9th belongs on top, an octave up. Chords with one have fewer inversions (`inversionCount`). A new kind needs
+  its group, a tip in Endless for chords and for ear, and a lesson that explains its symbol. The improvising band keeps to triads and sevenths.
 - **Loud and Soft** (`Sources/MiddleCCore/Dynamics/`): `ShapeReading` judges a line's velocities on the player's own `TouchRange` (set up on
   the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
   a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
