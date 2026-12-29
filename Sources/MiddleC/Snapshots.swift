@@ -847,6 +847,20 @@ enum Snapshots {
             ("Bass: D3, middle line", .single(.bass), PracticeItem(pitch: p("D3"), clef: .bass)),
             ("Bass: G♯3, sharp in space", .single(.bass), PracticeItem(pitch: p("G#3"), clef: .bass)),
         ]
+        // A missed note: the first miss, the second, found, and missed far away on the grand staff.
+        func search(_ pitch: String, _ clef: Clef, _ keys: UInt8...) -> NoteSearch {
+            let start = ContinuousClock.now
+            var search = NoteSearch(after: .init(item: PracticeItem(pitch: p(pitch), clef: clef), played: keys[0], isCorrect: false,
+                                                 responseTime: .seconds(1), answeredAt: start))
+            for key in keys.dropFirst() {
+                _ = search.handle(NoteEvent(kind: .on, midiNote: key, velocity: 90, timestamp: start + .seconds(1), source: .debug), acceptAnyOctave: false)
+            }
+            return search
+        }
+        let searches: [(String, NoteSearch, StaffKind)] = [
+            ("First miss", search("F3", .bass, 52), .single(.bass)), ("Second miss", search("Bb3", .bass, 53, 56), .single(.bass)),
+            ("Found", search("F3", .bass, 52, 53), .single(.bass)), ("An octave out", search("C3", .bass, 72), .grand),
+        ]
         var typing = MusicalTypingKeyboard()
         _ = typing.keyDown(MusicalTypingKeyboard.octaveDownKey)
 
@@ -870,6 +884,17 @@ enum Snapshots {
                     Text("Grand: E4 on bass (2 ledgers), wrong").font(.caption).foregroundStyle(.secondary)
                     StaffView(kind: .grand, note: PracticeItem(pitch: p("E4"), clef: .bass), noteColor: .red)
                         .frame(height: 260).background(.quaternary.opacity(0.3))
+                }
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(searches, id: \.0) { title, search, kind in
+                    VStack(alignment: .leading) {
+                        Text(title).font(.caption).foregroundStyle(.secondary)
+                        StaffView(kind: kind, note: search.item, noteColor: search.isFound ? .green : .primary, aside: search.missedEvent(on: kind))
+                            .frame(height: 170).background(.quaternary.opacity(0.3))
+                        FeedbackRow(attempt: nil, search: search, naming: .scientific, acceptAnyOctave: false, emptyPick: false)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
             Text("Keyboard: typing octave −1 (A = C3), held E3 + G3, marks C4 green / D♯4 red")

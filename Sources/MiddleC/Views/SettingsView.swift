@@ -624,7 +624,7 @@ private struct GeneralSettingsForm: View {
             } header: {
                 Text("Next Note")
             } footer: {
-                Text("A longer pause after mistakes gives you time to see the correct note.")
+                Text("A longer pause after mistakes gives you time to see the correct answer. In Note Identification a missed note stays until you find it.")
             }
 
             Section {

@@ -29,7 +29,7 @@ place in the order are under [Future work](#future-work).
 |---|---|
 | Instruments: Piano or Finger Drumming, chosen on top of the sidebar; each with its own modes, daily session and progress, and shared practice days | Done |
 | Play Freely (free play, note/interval/chord naming) | Done |
-| Note Identification (quiz, adaptive selection, stats heatmap, note sets, timed sprint) | Done |
+| Note Identification (quiz where a missed note stays, with hints, until it's found; adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
