@@ -3,9 +3,10 @@ import MiddleCCore
 import SwiftUI
 
 /// Renders the custom-drawn views to PNG files (`MiddleC --snapshot <dir>`), in light and dark mode.
+/// With a word after the folder, only the sheets whose names begin with it.
 @MainActor
 enum Snapshots {
-    static func render(to directory: URL) {
+    static func render(to directory: URL, only prefix: String = "") {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let sheets: [(String, AnyView)] = [("sheet", AnyView(sheet)), ("stats", AnyView(statsSheet)),
                                            ("harmony", AnyView(harmonySheet)), ("sprint", AnyView(sprintSheet)),
@@ -24,9 +25,9 @@ enum Snapshots {
                                                ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("songs-easy", AnyView(includedSongs(.easy))), ("songs-medium", AnyView(includedSongs(.medium))), ("songs-hard", AnyView(includedSongs(.hard))), ("drums", AnyView(drumSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
-                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))]
+                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -51,7 +52,7 @@ enum Snapshots {
             let url = directory.appendingPathComponent("\(name).musicxml")
             do { try score.xml.write(to: url, atomically: true, encoding: .utf8); print("Wrote \(url.path)") } catch { print("\(name): \(error)") }
         }
-        for (sheetName, content) in sheets {
+        for (sheetName, content) in sheets where sheetName.hasPrefix(prefix) {
         for scheme in [ColorScheme.light, .dark] {
             let name = "\(sheetName)-\(scheme == .light ? "light" : "dark").png"
             let view = content
@@ -343,11 +344,24 @@ enum Snapshots {
         }
     }
 
-    /// The songs that come with the app, whole, smaller than in the window.
-    private static func includedSongs(_ level: IncludedSong.Level) -> some View {
+    /// The songs that come with the app, whole, smaller than in the window. A few to a sheet: an image can be at most 16384 pixels tall.
+    private static var includedSongs: [(String, AnyView)] {
         let spacing: CGFloat = 5
-        return VStack(alignment: .leading, spacing: 18) {
-            ForEach(SongLibrary.included.first { $0.level == level }?.items ?? []) { item in
+        return SongLibrary.included.flatMap { level, items in
+            var pages: [[SongLibrary.Item]] = [], room: CGFloat = 0
+            for item in items {
+                let height = ScoreEngraver(score: item.song.score).height(width: 860, spacing: spacing) + 70
+                if height > room { pages.append([]); room = 7500 }
+                pages[pages.count - 1].append(item)
+                room -= height
+            }
+            return pages.enumerated().map { ("songs-\(level)-\($0 + 1)", AnyView(songSheet($1, spacing: spacing))) }
+        }
+    }
+
+    private static func songSheet(_ items: [SongLibrary.Item], spacing: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ForEach(items) { item in
                 let engraver = ScoreEngraver(score: item.song.score)
                 let systems = engraver.systems(width: 860 / spacing - 1)
                 SongRow(item: item, best: nil)
