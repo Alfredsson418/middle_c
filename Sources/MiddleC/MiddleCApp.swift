@@ -9,7 +9,7 @@ enum Main {
     static func main() {
         let args = CommandLine.arguments
         if let flag = args.firstIndex(of: "--snapshot"), args.indices.contains(flag + 1) {
-            Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]))
+            Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]), only: args.dropFirst(flag + 2).first ?? "")
             return
         }
         if args.contains("--sound-check") {

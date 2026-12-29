@@ -177,7 +177,7 @@ private struct SongPracticeView: View {
             if !item.song.omissions.isEmpty {
                 ToolbarItem {
                     Button("What’s Left Out", systemImage: "info.circle") { showsOmissions = true }
-                        .help("What the file has that isn’t shown here")
+                        .help("What the music has that isn’t shown here")
                         .popover(isPresented: $showsOmissions, arrowEdge: .bottom) {
                             VStack(alignment: .leading, spacing: 8) { ForEach(item.song.omissions, id: \.self) { Text($0) } }
                                 .frame(width: 300, alignment: .leading)

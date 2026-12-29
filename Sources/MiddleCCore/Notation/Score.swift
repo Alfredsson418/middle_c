@@ -163,6 +163,15 @@ public struct Score: Sendable, Hashable {
     /// Bars where a staff has two voices, by staff.
     var sharedBars: Set<[Int]> { Set(events.filter { $0.voice == 1 }.map { [$0.staff, bar(of: $0)] }) }
 
+    /// The events that start when this one does, itself included. They stand next to each other.
+    private func together(with index: Int) -> ArraySlice<Event> {
+        let start = events[index].start
+        var first = index, last = index
+        while first > 0, events[first - 1].start == start { first -= 1 }
+        while last + 1 < events.count, events[last + 1].start == start { last += 1 }
+        return events[first...last]
+    }
+
     /// How many staff positions each rest is moved by, by event. Where two voices share a staff the upper one's rests go up and
     /// the lower one's down, as far as it takes to clear the other voice's notes at that moment.
     public func restShifts() -> [Int] {
@@ -173,7 +182,7 @@ public struct Score: Sendable, Hashable {
             let isUpper = event.voice == 0
             var shift = 4
             // A bar's rest stands in the middle, away from the notes.
-            let others = event.isBarRest ? [] : events.filter { $0.start == event.start && $0.staff == event.staff && $0.voice != event.voice }
+            let others = event.isBarRest ? [] : together(with: index).filter { $0.staff == event.staff && $0.voice != event.voice }
             let positions = others.flatMap { other in other.notes.map { clefs[event.staff].staffPosition(of: $0.pitch) } }
             let (rest, gap) = (event.symbol.value.restPositions, 2)
             if isUpper, let highest = positions.max() {

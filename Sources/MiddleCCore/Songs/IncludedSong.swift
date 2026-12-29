@@ -3,8 +3,9 @@
 ///
 /// Notes are separated by spaces and bars by `|`. A note is its name and octave (`F#4`; without an octave, that of the note
 /// before), then how long it lasts: nothing for a quarter, `'` an eighth, `''` a sixteenth, `-` a half, `=` a whole, and `.`
-/// after it for a dot. `C3+E+G-` is a chord, `~` at the end ties it to the next, and `r` is a rest. A bar with only `r` rests
-/// throughout. Every sign is written out, whatever the key: a B♭ in F major is `Bb`.
+/// after it for a dot, or `t` for one of a triplet. `C3+E+G-` is a chord, `~` at the end ties it to the next, and `r` is a rest.
+/// `s` is a gap where nothing is written, for a second voice that comes and goes. A bar with only `r` rests throughout, and with
+/// only `s` stays empty. Every sign is written out, whatever the key: a B♭ in F major is `Bb`.
 public struct IncludedSong: Identifiable, Sendable {
     public enum Level: Int, CaseIterable, Sendable {
         case easy, medium, hard
@@ -31,11 +32,13 @@ public struct IncludedSong: Identifiable, Sendable {
     /// In the time signature's beats.
     let bpm: Int
     let right: String, left: String
-    /// The lower of two voices in the left hand.
-    let leftLower: String?
+    /// The lower of two voices in a hand.
+    let rightLower: String?, leftLower: String?
+    /// What the composer wrote that isn't here, for the player to read.
+    let omissions: [String]
 
     init(_ id: String, _ title: String, _ composer: String, _ level: Level, fifths: Int = 0, _ beats: Int = 4, _ unit: Int = 4, bpm: Int,
-         right: String, left: String, leftLower: String? = nil) {
+         right: String, rightLower: String? = nil, left: String, leftLower: String? = nil, omissions: [String] = []) {
         self.id = "included:\(id)"
         self.title = title
         self.composer = composer
@@ -44,8 +47,10 @@ public struct IncludedSong: Identifiable, Sendable {
         meter = (beats, unit)
         self.bpm = bpm
         self.right = right
+        self.rightLower = rightLower
         self.left = left
         self.leftLower = leftLower
+        self.omissions = omissions
     }
 
     /// Read from the text. The first and the last bar can be short, and the hands always have to agree.
@@ -55,33 +60,37 @@ public struct IncludedSong: Identifiable, Sendable {
         let full = meter.beats * Score.ticksPerQuarter * 4 / meter.unit
         var barLines = [0]
         for (index, bar) in upper.enumerated() {
-            let length = bar.isEmpty ? full : bar.reduce(0) { $0 + $1.symbol.ticks }
+            let length = bar.tokens.isEmpty ? full : bar.tokens.reduce(0) { $0 + $1.symbol.ticks }
             guard length == full || (length < full && (index == 0 || index == upper.count - 1)) else {
                 throw NotationError(hand: "right", bar: index + 1, text: "\(length) ticks of \(full)")
             }
             barLines.append(barLines[index] + length)
         }
-        var events = Score.Event.withSigns(try Self.events(upper, staff: 0, voice: 0, barLines: barLines, hand: "right"), key: key, barLines: barLines)
+        var events = try Self.events(upper, staff: 0, voice: 0, barLines: barLines, hand: "right")
+        if let rightLower { events += try Self.events(try Self.read(rightLower, hand: "right lower"), staff: 0, voice: 1, barLines: barLines, hand: "right lower") }
+        events = Score.Event.withSigns(events, key: key, barLines: barLines)
         var lower = try Self.events(try Self.read(left, hand: "left"), staff: 1, voice: 0, barLines: barLines, hand: "left")
         if let leftLower { lower += try Self.events(try Self.read(leftLower, hand: "lower"), staff: 1, voice: 1, barLines: barLines, hand: "lower") }
         events += Score.Event.withSigns(lower, key: key, barLines: barLines)
         let score = Score(clefs: [.treble, .bass], key: key, beatsPerBar: meter.beats, beatUnit: meter.unit, barLines: barLines, events: events)
-        return Song(title: title, composer: composer, score: score, bpm: bpm, omissions: [])
+        return Song(title: title, composer: composer, score: score, bpm: bpm, omissions: omissions)
     }
 
-    private struct Token { var symbol: RhythmSymbol, notes: [Score.Note] }
+    private struct Token { var symbol: RhythmSymbol, notes: [Score.Note], isGap = false }
 
-    /// Bar by bar; one that rests throughout is empty.
-    private static func read(_ text: String, hand: String) throws -> [[Token]] {
+    /// Without tokens it lasts the whole bar: a rest, or nothing at all.
+    private struct Bar { var tokens: [Token] = [], isGap = false }
+
+    private static func read(_ text: String, hand: String) throws -> [Bar] {
         var octave = 4
         return try text.split(separator: "|", omittingEmptySubsequences: false).enumerated().map { index, bar in
             let words = bar.split(whereSeparator: \.isWhitespace)
-            if words == ["r"] { return [] }
+            if words == ["r"] || words == ["s"] { return Bar(isGap: words == ["s"]) }
             guard !words.isEmpty else { throw NotationError(hand: hand, bar: index + 1, text: "nothing") }
-            return try words.map { word in
+            return Bar(tokens: try words.map { word in
                 guard let token = token(word, octave: &octave) else { throw NotationError(hand: hand, bar: index + 1, text: String(word)) }
                 return token
-            }
+            })
         }
     }
 
@@ -92,10 +101,12 @@ public struct IncludedSong: Identifiable, Sendable {
             names.removeLast(ending.count)
             return true
         }
-        let isTied = cut("~"), isDotted = cut(".")
+        let isTied = cut("~"), isTriplet = cut("t"), isDotted = cut(".")
         let value: RhythmSymbol.Value = cut("''") ? .sixteenth : cut("'") ? .eighth : cut("-") ? .half : cut("=") ? .whole : .quarter
-        guard !(isDotted && value == .sixteenth) else { return nil }
-        if names == "r" { return isTied ? nil : Token(symbol: RhythmSymbol(value, dotted: isDotted, rest: true), notes: []) }
+        guard !(isDotted && (isTriplet || value == .sixteenth)) else { return nil }
+        if names == "r" || names == "s" {
+            return isTied ? nil : Token(symbol: RhythmSymbol(value, dotted: isDotted, rest: true, triplet: isTriplet), notes: [], isGap: names == "s")
+        }
         var notes: [Score.Note] = []
         for name in names.split(separator: "+", omittingEmptySubsequences: false) {
             let hasOctave = name.last.map(\.isNumber) ?? false
@@ -104,19 +115,19 @@ public struct IncludedSong: Identifiable, Sendable {
             notes.append(Score.Note(pitch, isTiedToNext: isTied))
         }
         guard zip(notes, notes.dropFirst()).allSatisfy({ $0.pitch.midiNumber < $1.pitch.midiNumber }) else { return nil }
-        return Token(symbol: RhythmSymbol(value, dotted: isDotted), notes: notes)
+        return Token(symbol: RhythmSymbol(value, dotted: isDotted, triplet: isTriplet), notes: notes)
     }
 
-    private static func events(_ bars: [[Token]], staff: Int, voice: Int, barLines: [Int], hand: String) throws -> [Score.Event] {
+    private static func events(_ bars: [Bar], staff: Int, voice: Int, barLines: [Int], hand: String) throws -> [Score.Event] {
         guard bars.count == barLines.count - 1 else { throw NotationError(hand: hand, bar: bars.count, text: "\(barLines.count - 1) bars in the right hand") }
         return try bars.enumerated().flatMap { index, bar in
             var start = barLines[index]
-            if bar.isEmpty {
-                return [Score.Event(staff: staff, start: start, symbol: RhythmSymbol(.whole, rest: true), notes: [], isBarRest: true, voice: voice)]
+            if bar.tokens.isEmpty {
+                return bar.isGap ? [] : [Score.Event(staff: staff, start: start, symbol: RhythmSymbol(.whole, rest: true), notes: [], isBarRest: true, voice: voice)]
             }
-            let events = bar.map { token in
+            let events = bar.tokens.compactMap { token in
                 defer { start += token.symbol.ticks }
-                return Score.Event(staff: staff, start: start, symbol: token.symbol, notes: token.notes, voice: voice)
+                return token.isGap ? nil : Score.Event(staff: staff, start: start, symbol: token.symbol, notes: token.notes, voice: voice)
             }
             guard start == barLines[index + 1] else {
                 throw NotationError(hand: hand, bar: index + 1, text: "\(start - barLines[index]) ticks of \(barLines[index + 1] - barLines[index])")

@@ -34,8 +34,9 @@ test:
 	swift test $(TEST_FLAGS)
 
 # Renders the custom-drawn views (staff, keyboard) in light and dark mode to build/snapshots/*.png.
+# ONLY=songs draws just the sheets whose names begin with that.
 snapshot: build
-	$$(swift build -c $(CONFIG) --show-bin-path)/$(APP_NAME) --snapshot build/snapshots
+	$$(swift build -c $(CONFIG) --show-bin-path)/$(APP_NAME) --snapshot build/snapshots $(ONLY)
 
 # Loads the built-in piano, every installed Audio Unit instrument and the MIDI virtual port; plays nothing.
 sound-check: bundle

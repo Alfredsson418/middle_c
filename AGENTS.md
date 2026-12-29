@@ -25,7 +25,7 @@ make run ARGS=--debug   # also enables the fake input source
 make test               # swift test (adds the CLT Testing.framework paths, see below)
 make bundle             # build/MiddleC.app
 make install            # release build, copied to /Applications/Middle C.app (INSTALL_DIR=... to change)
-make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png
+make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png (ONLY=songs for some of them)
 make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port, metronome timing; plays nothing
 make clean
 ```
@@ -191,9 +191,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
   pace and `KeyRun` in time. A `Score` counts in its time signature's beats (`beatUnit`), its bars can differ in length, and a staff can
   have two voices. Songs are drawn a line at a time (`ScoreLineView`). The `song` snapshot sheet shows all that.
-  Twenty come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`). Only tunes that are
+  46 come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`), in a file per level and kind. Only tunes that are
   traditional or whose composers died long enough ago, with left hands of our own or the notes as the composer wrote them, never another
-  arranger's. Check notes against a public edition (Mutopia, for one). `IncludedSongTests` checks bars and reach; `songs-easy`, `-medium` and `-hard` draw them.
+  arranger's. Check notes against a public edition (Mutopia, for one). `IncludedSongTests` checks bars and reach; the `songs-easy-1`, `-medium-1`, `-hard-1` … sheets draw them.
+  Notes stay between C2 and C7, for keyboards with 61 keys, and what's left out goes in `omissions`. An id names its best runs: a song that gets longer gets a new one
+  (`twinkle-2`), as a best run of the short one says nothing about it. Take sources only from public-domain editions, not Creative Commons ones that ask for more.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
 - **Finger Drumming** (`Sources/MiddleCCore/Drums/`): everything is judged as a `DrumPiece`, never as the note that came in: `PadLayout`
   (the player's own, set up on the practice screen) turns one into the other, and `piece.note` stands for the piece from there on.
