@@ -74,10 +74,9 @@ private struct LessonRow: View {
             }
             if lesson.cheatSheet != nil {
                 Button("Cheat Sheet", systemImage: "list.bullet.rectangle", action: showCheatSheet)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
                     .help("Show the cheat sheet")
             }
         }
@@ -110,6 +109,9 @@ struct LessonPlayerView: View {
     @State private var loaded = false
     @State private var inputOwner = UUID()
     @State private var showsCheatSheet = false
+    /// When the step appeared or its task was solved. Middle C goes on only a moment later, so a key that's still part of the
+    /// answer doesn't.
+    @State private var readySince = ContinuousClock.now
     /// Times the step's rhythm was played through, clean or not.
     @State private var rhythmTries = 0
 
@@ -192,12 +194,14 @@ struct LessonPlayerView: View {
         .toolbar {
             if lesson.cheatSheet != nil {
                 Button("Cheat Sheet", systemImage: "list.bullet.rectangle") { showsCheatSheet = true }
+                    .labelStyle(.titleAndIcon)
                     .help("Show the lesson's cheat sheet")
             }
         }
         .sheet(isPresented: $showsCheatSheet) { CheatSheetSheet(lesson: lesson) }
         .focusedSceneValue(\.cheatSheetLesson, lesson)
         .playsPads(step.usesPads ? padLayout : nil)
+        .goesOnWithMiddleC { goOn(with: $0) }
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
             lessonInput.begin(inputOwner, onFinish: { run in rhythmFinished(run) }, handler: { event in handle(event) })
@@ -246,6 +250,7 @@ struct LessonPlayerView: View {
             Spacer()
             Text("\(index + 1) of \(lesson.steps.count)").foregroundStyle(.secondary).monospacedDigit()
             Spacer()
+            if middleCGoesOn { MiddleCHint() }
             if isLast {
                 if lesson.offersPractice, let onPractise {
                     Button("Practise This") {
@@ -266,6 +271,18 @@ struct LessonPlayerView: View {
         }
         .controlSize(.large)
         .padding(16)
+    }
+
+    /// Until a task is solved its keys are answers. Trying a rhythm again takes any key, so there only a clean one frees middle C.
+    private var middleCGoesOn: Bool {
+        guard step.task == nil || task?.isSolved == true, !rhythm.isRunning else { return false }
+        return !step.usesPads || padLayout.piece(for: SpelledPitch.middleC.midiNumber) == nil
+    }
+
+    private func goOn(with event: NoteEvent) -> Bool {
+        guard middleCGoesOn, event.timestamp > readySince + .milliseconds(400) else { return false }
+        if isLast { finish() } else { enter(index + 1) }
+        return true
     }
 
     // MARK: Drums
@@ -339,6 +356,7 @@ struct LessonPlayerView: View {
 
     private func show(_ newFeedback: Feedback) {
         feedback = newFeedback
+        if newFeedback == .right { readySince = .now }
         let text = switch newFeedback {
         case .right: "Right"
         case .progress(let found, let total): "\(found) of \(total)"
@@ -375,6 +393,7 @@ struct LessonPlayerView: View {
         lessonInput.groove.cancel()
         rhythmTries = 0
         index = newIndex
+        readySince = .now
         let newStep = lesson.steps[newIndex]
         task = newStep.task.map(LessonTaskState.init)
         feedback = nil

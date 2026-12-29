@@ -62,6 +62,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   enharmonics count as correct.
 - **Musical Typing** maps by physical `keyCode` (layout-independent, as in Logic), not by characters. It must
   not react while a text field has focus, and it ignores key repeats.
+- **Middle C is Next** where a screen has a way on and the key isn't an answer: `.goesOnWithMiddleC` on the view (the one in front gets it),
+  and a `MiddleCHint` by the button. Not in practice, where it's an answer or starts the next run.
 - **A missed note is found, not judged.** In Note Identification (outside sprints) `NoteSearch` keeps the note, says which way to look and
   marks the key after the second miss. The first try alone goes into the stats. Keep the wording descriptive ("That was E"), without
   "wrong", red or a cross.
@@ -70,7 +72,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
 - **README screenshots** (`docs/images/*-{light,dark}.png`; all but `screenshot-*` scaled to 1280 pixels wide) are real window captures, not snapshots:
-  launch with `--open noteID.practice` (light: run the binary with `-NSRequiresAquaSystemAppearance YES`, then
+  launch with `--open noteID.practice` (with fake input, set `MIDDLEC_DEBUG=1`: `--debug --open …` opens no window) (light: run the binary with `-NSRequiresAquaSystemAppearance YES`, then
   `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
   `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
   draw the sidebar and toolbar materials. Use a copy with another bundle id and made-up stats, never the user's own.
