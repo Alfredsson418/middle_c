@@ -41,8 +41,8 @@ public struct DailyPlanner: Sendable {
 
     /// Modes that a session doesn't suggest to anyone who hasn't opened them. First Tunes is for beginners, who get to it on the
     /// learning path, Chord Backing takes knowing some
-    /// chords, and Loud and Soft a keyboard that senses touch.
-    static let waitToBeOpened: Set<String> = [TuneItem.mode, BackingItem.mode, DynamicsItem.mode]
+    /// chords, Loud and Soft a keyboard that senses touch, and Endless is something to choose for yourself.
+    static let waitToBeOpened: Set<String> = [TuneItem.mode, BackingItem.mode, DynamicsItem.mode, EndlessSettings.mode]
 
     static func leavingOutUnstarted(_ modes: [String], book: StatsBook) -> [String] {
         let others = modes.filter { !waitToBeOpened.contains($0) || book.history.lastDay(ofMode: $0) != nil }

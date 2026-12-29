@@ -12,7 +12,8 @@ struct PracticeMode: Identifiable {
     /// Stable id, used in the saved sidebar selection (and matching the mode's stats prefix).
     let id: String
     let title: String
-    let group: Group
+    /// Nil for one with a row of its own, above the headings.
+    let group: Group?
     let symbol: String
     let lessons: [Lesson]
     let practice: @MainActor () -> AnyView
@@ -86,6 +87,9 @@ struct PracticeMode: Identifiable {
                      symbol: "ear",
                      lessons: PlayBackLessons.all,
                      practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
+        // Its results also show under Sight-Reading Phrases, and its level on the page itself.
+        PracticeMode(id: EndlessSettings.mode, title: "Endless", group: nil, symbol: "infinity", lessons: [],
+                     practice: { AnyView(EndlessView()) }, statistics: nil),
         PracticeMode(id: DrumSettings.padsMode, title: "Pads", group: .drums,
                      symbol: "square.grid.3x3.fill",
                      lessons: DrumLessons.forPads,
@@ -276,6 +280,7 @@ struct ContentView: View {
                 Label("Today", systemImage: "calendar").tag(Row.today)
                 let instrument = settings.value.instrument, modes = PracticeMode.modes(of: instrument)
                 if instrument == .piano { Label("Learning Path", systemImage: "signpost.right").tag(Row.path) }
+                ForEach(modes.filter { $0.group == nil }) { Label($0.title, systemImage: $0.symbol).tag(Row.mode($0.id)) }
                 Label("Progress", systemImage: "chart.bar.xaxis").tag(Row.progress)
                 if instrument == .piano {
                     Label("Play Freely", systemImage: "pianokeys").tag(Row.piano)
@@ -302,7 +307,7 @@ struct ContentView: View {
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         if sound.showsMIDIEchoHint { MIDIEchoHint() }
-                        if case .mode(let id, let page) = selection, let mode = PracticeMode.mode(id: id) {
+                        if case .mode(let id, let page) = selection, let mode = PracticeMode.mode(id: id), mode.pages.count > 1 {
                             PageBar(mode: mode, page: Binding { page } set: { selection = .mode(id, $0) })
                         }
                     }
@@ -336,7 +341,7 @@ struct ContentView: View {
             }
         case .piano: PianoView()
         case .songs: SongsView()
-        case .path: PathView()
+        case .path: PathView { selection = $0 }
         case .progress: ProgressPage()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView { selection = $0 } }

@@ -9,6 +9,7 @@ finger drumming too. Play the answers on a MIDI keyboard or pads, on the Mac's o
 </picture>
 
 - **Piano and finger drumming**, with thirteen practice modes, each with short lessons, and practice that brings up what you find hard more often
+- **Endless reading**: new music for either hand or both, always a small step harder when it goes well
 - **A daily session** of 5 to 15 minutes that picks what to practise, with a calendar and reminders
 - **For sheet music, improvising and producing**: lessons start with the basics and go on to what they're good for
 - **Private**: no account, no tracking, and it works offline
@@ -116,6 +117,10 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for 60 seconds.
   New to it? A Few at a Time starts with three notes and adds one when you know them, and names can be shown until you've learnt each note.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
+- **Endless**: when you've learnt what the rest has to teach, or whenever you like, read music that's made up as you go. Each step
+  makes one thing harder: one more sharp, a wider jump, triplets, a left hand that moves. Two good pieces take you a step on, two rough
+  ones a step back, and each hand, and both together, has a step of its own. After everything new, the pieces keep getting longer and
+  busier. What you read counts in Sight-Reading Phrases too.
 - **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. Read one
   clef, or both with your hands taking turns or together. They're made up as you go, around the notes you find hardest.
 - **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late. Straight, or with swing: written the

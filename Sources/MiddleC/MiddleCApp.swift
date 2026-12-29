@@ -40,6 +40,7 @@ struct MiddleCApp: App {
     @State private var chords: ChordController
     @State private var keySignatures: KeySignatureController
     @State private var sightReading: SightReadingController
+    @State private var endless: EndlessController
     @State private var rhythm: RhythmController
     @State private var drums: DrumController
     @State private var songs: SongController
@@ -84,6 +85,7 @@ struct MiddleCApp: App {
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))
+        _endless = State(initialValue: .endless(settings: settings, stats: stats, input: input))
         _rhythm = State(initialValue: RhythmController(settings: settings, stats: stats, input: input))
         _drums = State(initialValue: DrumController(settings: settings, stats: stats, sound: sound, input: input))
         _songs = State(initialValue: SongController(settings: settings, stats: stats, sound: sound, input: input))
@@ -121,6 +123,7 @@ struct MiddleCApp: App {
                 .environment(chords)
                 .environment(keySignatures)
                 .environment(sightReading)
+                .environment(endless)
                 .environment(rhythm)
                 .environment(drums)
                 .environment(songs)

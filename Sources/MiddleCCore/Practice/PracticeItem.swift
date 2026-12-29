@@ -11,12 +11,18 @@ public protocol QuizItem: Hashable, Sendable {
     /// How many notes the response time is spread over in the stats, so a phrase's time is comparable with a
     /// single note's (and isn't always over `NoteStats.maxResponseTime`). Defaults to 1.
     var timedNoteCount: Int { get }
+    /// The mode it's practised in, for the history. Defaults to the one in `statsKey`.
+    var historyMode: String { get }
+    /// What goes into the stats for an answer. Defaults to the item itself, right or not.
+    func results(played: [Int], tempo: TempoResult?, isCorrect: Bool) -> [(key: String, isCorrect: Bool)]
     /// The time kept in the stats for a right answer. Defaults to the response time per note.
     func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration?
 }
 
 extension QuizItem {
     public var timedNoteCount: Int { 1 }
+    public var historyMode: String { PracticeHistory.modeID(ofKey: statsKey) }
+    public func results(played: [Int], tempo: TempoResult?, isCorrect: Bool) -> [(key: String, isCorrect: Bool)] { [(statsKey, isCorrect)] }
     public var answerKeys: [Int] { [pitch.midiNumber] }
 
     public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? { responseTime / timedNoteCount }

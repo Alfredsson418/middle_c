@@ -173,6 +173,12 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
   a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
   snapshot sheet shows every shape and its signs.
+- **Endless** (`Sources/MiddleCCore/Endless/`): `ReadingStep` is data: an ordered list of `ReadingChange`s per track, each making one thing
+  harder, then longer and busier for ever. `ReadingComposer` makes a piece that asks no more than its step, with what's new surely in it;
+  `EndlessTests` checks pieces of every step. `ReadingLevel` moves both ways; `furthest` only grows, by playing well and never by choosing.
+  It's a `PracticeMode` without a group (its own row, no lessons or statistics page). `ReadingItem` goes into the history as `endless`
+  (`QuizItem.historyMode`) and into the stats as phrases, two bars at a time (`QuizItem.results`). It never changes other modes' settings.
+  The daily session leaves it out until it's been opened. The `endless` snapshot sheet shows pieces of many steps.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
@@ -212,7 +218,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Instruments** (`Instrument` in Core): the menu on top of the sidebar decides which modes, daily session and Progress are shown;
   `Instrument(mode:)` says which one a mode belongs to. The history is shared, so the calendar and days in a row count everything.
   A new instrument is a case there, its modes in `PracticeMode.all` and a symbol. Opening a page brings its instrument along.
-- **App structure**: under the instrument menu, the sidebar is Today (daily practice), Learning Path (piano), Progress (every mode's statistics over time, Swift Charts), Play Freely and Songs (piano), then one row per practice mode under the headings of
+- **App structure**: under the instrument menu, the sidebar is Today (daily practice), Learning Path and Endless (piano), Progress (every mode's statistics over time, Swift Charts), Play Freely and Songs (piano), then one row per practice mode under the headings of
   `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
   each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
   detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back

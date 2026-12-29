@@ -3,6 +3,8 @@ import SwiftUI
 
 /// The learning paths to choose from, then the chosen one: what's next, and its stages. Lessons and practice open on top.
 struct PathView: View {
+    /// Opens another page.
+    let open: (SidebarItem) -> Void
     @Environment(PathController.self) private var path
     @Environment(LessonStore.self) private var lessons
 
@@ -19,7 +21,7 @@ struct PathView: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
-                PathNextSection(step: next)
+                PathNextSection(step: next, open: open)
                 Section(path.chosen.title) {
                     ForEach(path.chosen.stages) { stage in
                         PathStageRow(stage: stage, isNext: next?.stage == stage.id)
@@ -110,6 +112,7 @@ private struct PathChooser: View {
 /// The one thing to do now.
 private struct PathNextSection: View {
     let step: PathStep?
+    let open: (SidebarItem) -> Void
     @Environment(PathController.self) private var path
 
     var body: some View {
@@ -129,12 +132,17 @@ private struct PathNextSection: View {
                 }
                 .padding(.vertical, 6)
             } else {
-                Label {
-                    Text("\(path.chosen.title) is done. Choose another path, or keep it fresh with the daily session.")
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                HStack(spacing: 14) {
+                    Label {
+                        Text("\(path.chosen.title) is done. Choose another path, or read on in Endless, where there’s always a next step.")
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    Spacer()
+                    Button("Open Endless", systemImage: "infinity") { open(.mode(EndlessSettings.mode, .practice)) }
+                        .controlSize(.large)
                 }
-                    .padding(.vertical, 6)
+                .padding(.vertical, 6)
             }
         }
     }

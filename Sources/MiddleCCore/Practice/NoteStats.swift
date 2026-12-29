@@ -68,12 +68,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public var milestoneEvents: Set<String> = []
     /// How things were when this week and last week began, for looking back.
     public internal(set) var weekStarts: [WeekStart] = []
+    /// How far Endless has come, by track.
+    var readingLevels: [String: ReadingLevel] = [:]
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents, weekStarts }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents, weekStarts, readingLevels }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -93,6 +95,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         milestones = try? c.decodeIfPresent([String: String].self, forKey: .milestones)
         milestoneEvents = (try? c.decodeIfPresent(Set<String>.self, forKey: .milestoneEvents)) ?? []
         weekStarts = (try? c.decodeIfPresent([WeekStart].self, forKey: .weekStarts)) ?? []
+        readingLevels = (try? c.decodeIfPresent([String: ReadingLevel].self, forKey: .readingLevels)) ?? [:]
         version = Self.currentVersion
     }
 
@@ -107,6 +110,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         try c.encodeIfPresent(milestones, forKey: .milestones)
         if !milestoneEvents.isEmpty { try c.encode(milestoneEvents, forKey: .milestoneEvents) }
         if !weekStarts.isEmpty { try c.encode(weekStarts, forKey: .weekStarts) }
+        if !readingLevels.isEmpty { try c.encode(readingLevels, forKey: .readingLevels) }
         if !otherSessions.isEmpty { try c.encode(otherSessions, forKey: .otherSessions) }
     }
 
@@ -145,13 +149,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
         entries[item.statsKey]
     }
 
-    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, onsets: [ContinuousClock.Instant] = [],
+    public mutating func record(_ item: some QuizItem, isCorrect: Bool, responseTime: Duration, onsets: [ContinuousClock.Instant] = [], played: [Int] = [], tempo: TempoResult? = nil,
                                 at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
-        history.record(mode: PracticeHistory.modeID(ofKey: item.statsKey), isCorrect: isCorrect, seconds: responseTime.seconds,
+        history.record(mode: item.historyMode, isCorrect: isCorrect, seconds: responseTime.seconds,
                        sinceLastAnswer: sinceLastAnswer, on: PracticeDay(date, calendar: calendar))
-        entries[item.statsKey, default: NoteStats()].record(isCorrect: isCorrect,
-                                                             responseTime: item.statsTime(responseTime: responseTime, onsets: onsets),
-                                                             at: date)
+        for result in item.results(played: played, tempo: tempo, isCorrect: isCorrect) {
+            entries[result.key, default: NoteStats()].record(isCorrect: result.isCorrect,
+                                                             responseTime: item.statsTime(responseTime: responseTime, onsets: onsets), at: date)
+        }
     }
 }
 
