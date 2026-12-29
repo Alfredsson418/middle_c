@@ -118,7 +118,7 @@ final class Band {
         getsReady?.cancel()
         getsReady = Task { [weak self] in
             for bpm in missing {
-                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm), !Task.isCancelled,
+                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts), !Task.isCancelled,
                       let self, self.take == take else { return }
                 self.ready[bpm] = form
             }
@@ -154,7 +154,7 @@ final class Band {
             do {
                 try await Task.sleep(for: delay)
                 let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm) : nil
-                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm)
+                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts)
                 try Task.checkCancellation()
                 try self?.play(form, after: countIn, tune: tune, bpm: bpm)
             } catch is CancellationError {

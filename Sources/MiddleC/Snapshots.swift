@@ -12,14 +12,14 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -100,7 +100,7 @@ enum Snapshots {
         var days: [String: [String: PracticeActivity]] = [:]
         var book = StatsBook()
         for (index, mode) in PracticeMode.modes(of: .piano).dropLast(2).enumerated() {
-            for back in 0..<(330 - index * 40) where Double.random(in: 0..<1, using: &rng) < 0.3 {
+            for back in 0..<(max(30, 330 - index * 40)) where Double.random(in: 0..<1, using: &rng) < 0.3 {
                 var activity = PracticeActivity()
                 activity.answers = Int.random(in: 5...60, using: &rng)
                 activity.seconds = Double(activity.answers) * Double.random(in: 3...12, using: &rng)
@@ -781,6 +781,21 @@ enum Snapshots {
     }
 
     /// First Tunes: every tune, one halfway with a slip, the left hand, and the keys with their fingers.
+    private static var backingSheet: some View {
+        let item = BackingItem(Backing.backing(id: "twoFiveOne")!), blues = Backing.backing(id: "twelveBars")!
+        var book = StatsBook(), stats = NoteStats()
+        for _ in 0..<6 { stats.record(isCorrect: true, responseTime: .seconds(1), at: .now) }
+        for backing in Backing.all.prefix(4) { book.entries[BackingItem(backing).statsKey] = stats }
+        return VStack(spacing: 24) {
+            BackingChart(chords: item.backing.chords, colors: [.green, .orange], current: 2)
+            BackingFeedback(item: item, current: 2, attempt: nil, hint: item.hint(Miss(notes: [62], count: 1, position: 2)))
+            BackingChart(chords: blues.chords, colors: [.green], current: 1)
+            BackingFeedback(item: BackingItem(blues), current: 1, attempt: nil, isWithBand: true, isCountingIn: true)
+            BackingHeatmap(book: book)
+        }
+        .frame(width: 800)
+    }
+
     private static var firstTunesSheet: some View {
         let mary = TuneItem(tune: Tune.tune(id: "mary")!, hand: .right), left = TuneItem(tune: Tune.tune(id: "odeToJoy")!, hand: .left)
         var rng = SeededRandomNumberGenerator(seed: 9)

@@ -36,9 +36,12 @@ public struct DailyPlanner: Sendable {
         return Self.share(minutes, among: picked.map { DailyBlock(mode: $0, minutes: 0) })
     }
 
-    /// First Tunes is for beginners, who get to it on the learning path. It isn't suggested to anyone who hasn't opened it.
+    /// Modes that a session doesn't suggest to anyone who hasn't opened them. First Tunes is for beginners, who get to it on the
+    /// learning path, and Chord Backing takes knowing some chords.
+    static let waitToBeOpened: Set<String> = [TuneItem.mode, BackingItem.mode]
+
     static func leavingOutUnstarted(_ modes: [String], book: StatsBook) -> [String] {
-        let others = modes.filter { $0 != TuneItem.mode || book.history.lastDay(ofMode: $0) != nil }
+        let others = modes.filter { !waitToBeOpened.contains($0) || book.history.lastDay(ofMode: $0) != nil }
         return others.isEmpty ? modes : others
     }
 

@@ -83,9 +83,11 @@ extension LearningPath {
                           $0.exercise = .chord
                           $0.chordQualities = [.major, .minor, .diminished]
                       }),
+            .backing,
             PathStage("pentatonics", "Notes That Fit", lessons: ["scales.pentatonic"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
             .sevenths,
+            .smallMoves,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
                       practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
             PathStage("improvise", "Making It Up", lessons: ["scales.using"],
@@ -110,7 +112,9 @@ extension LearningPath {
             PathStage("minorKeys", "Keys and Minor Scales", lessons: ["keySignatures.what", "scales.minor"],
                       practice: .scales("Major and minor scales", types: [.major, .naturalMinor], maxAccidentals: 1)),
             .chordsInKey,
+            .backing,
             .sevenths,
+            .smallMoves,
             PathStage("producingScales", "Scales for Producing",
                       lessons: ["scales.pentatonic", "scales.blues", "scales.modes", "scales.using"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
@@ -127,6 +131,10 @@ extension PathStage {
         practice: .chords("Major, minor and diminished chords", qualities: [.major, .minor, .diminished]))
     static let sevenths = PathStage("sevenths", "Inversions and Seventh Chords", lessons: ["chords.inversions", "chords.sevenths"],
         practice: .chords("Seventh chords", qualities: [.dominant7, .major7, .minor7]))
+    static let backing = PathStage("backing", "Chords Behind a Melody", lessons: ["backing.behind"],
+        practice: .backing("Four chords with the band", level: .fourChords))
+    static let smallMoves = PathStage("smallMoves", "Small Moves", lessons: ["backing.smallMoves"],
+        practice: .backing("Seventh chords, close together", level: .sevenths, shape: .close))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
         practice: .rhythm("Eighths, dots and off-beats", level: .offbeats))
     static let majorScales = PathStage("majorScales", "Major Scales", lessons: ["scales.steps", "scales.major", "scales.oneAccidental"],
@@ -156,6 +164,19 @@ extension PathPractice {
             settings.firstTunes.bpm = own.bpm
             settings.firstTunes.bandVolume = own.bandVolume
             settings.firstTunes.tempoFollows = own.tempoFollows
+        }
+    }
+
+    /// The keys of each chord lit, at the player's own tempo.
+    static func backing(_ title: String, level: BackingLevel, shape: BackingShape = .rootPosition) -> PathPractice {
+        PathPractice(BackingItem.mode, title) { settings in
+            let own = settings.backing
+            settings.backing = BackingSettings()
+            settings.backing.level = level
+            settings.backing.shape = shape
+            settings.backing.bpm = own.bpm
+            settings.backing.bandVolume = own.bandVolume
+            settings.backing.tempoFollows = own.tempoFollows
         }
     }
 

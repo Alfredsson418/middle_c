@@ -157,7 +157,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `FollowingTempo` (Core) decides each round's tempo from the one before; `Band.getReady` renders what it could be, and `goOver` changes
   at the end of a round without a gap (`make sound-check` measures it).
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
-  The daily session leaves the mode out until it's been opened. The `first-tunes` snapshot sheet shows it.
+  The daily session leaves the mode out until it's been opened (`DailyPlanner.waitToBeOpened`). The `first-tunes` snapshot sheet shows it.
+- **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
+  chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`). By yourself it's `ExpectedAnswer.chords`, any
+  voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own

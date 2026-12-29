@@ -82,6 +82,16 @@ enum SoundCheck {
         } catch {
             print("✘ Call and response: \(error)")
         }
+        for id in ["twelveBars", "cuckoo"] {
+            let tune = Backing.backing(id: id)!.bandTune
+            do {
+                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: tune.parts))
+                let lead = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: [.lead]))
+                print("\(full < 1 && lead > 0.05 ? "✔" : "✘") Backing, \(id): peak \(String(format: "%.2f", full)), melody \(String(format: "%.2f", lead))")
+            } catch {
+                print("✘ Backing, \(id): \(error)")
+            }
+        }
         // Really played, silently: counts in, reaches the first bar, and goes over to another tune.
         let band = Band()
         band.volume = 0

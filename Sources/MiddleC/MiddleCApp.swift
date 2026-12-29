@@ -34,6 +34,7 @@ struct MiddleCApp: App {
     @State private var scales: ScaleController
     @State private var scaleRuns: ScaleRunController
     @State private var tunes: TuneController
+    @State private var backings: BackingController
     @State private var improvisation: ImprovisationController
     @State private var chords: ChordController
     @State private var keySignatures: KeySignatureController
@@ -75,6 +76,7 @@ struct MiddleCApp: App {
         let band = Band()
         _band = State(initialValue: band)
         _tunes = State(initialValue: TuneController(settings: settings, stats: stats, band: band, input: input))
+        _backings = State(initialValue: BackingController(settings: settings, stats: stats, band: band, input: input))
         _calls = State(initialValue: CallController(settings: settings, stats: stats, band: band, input: input))
         _improvisation = State(initialValue: ImprovisationController(input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
@@ -111,6 +113,7 @@ struct MiddleCApp: App {
                 .environment(scales)
                 .environment(scaleRuns)
                 .environment(tunes)
+                .environment(backings)
                 .environment(improvisation)
                 .environment(chords)
                 .environment(keySignatures)
