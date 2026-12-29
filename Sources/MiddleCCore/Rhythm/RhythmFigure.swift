@@ -49,6 +49,8 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
     case eighths, offbeatEighth
     case dottedQuarterEighth, eighthQuarterEighth
     case sixteenths, eighthTwoSixteenths, twoSixteenthsEighth, dottedEighthSixteenth, sixteenthEighthSixteenth
+    /// On no level of Rhythm Reading: it comes up in Endless.
+    case eighthTriplet
 
     public var symbols: [RhythmSymbol] {
         switch self {
@@ -66,10 +68,20 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
         case .twoSixteenthsEighth: [.init(.sixteenth), .init(.sixteenth), .init(.eighth)]
         case .dottedEighthSixteenth: [.init(.eighth, dotted: true), .init(.sixteenth)]
         case .sixteenthEighthSixteenth: [.init(.sixteenth), .init(.eighth), .init(.sixteenth)]
+        case .eighthTriplet: Array(repeating: .init(.eighth, triplet: true), count: 3)
         }
     }
 
-    public var beats: Int { symbols.reduce(0) { $0 + $1.length } / 4 }
+    public var beats: Int { symbols.reduce(0) { $0 + $1.ticks } / Score.ticksPerQuarter }
+
+    /// Where each symbol starts, in beats from the figure's own start.
+    public var offsets: [Double] {
+        var ticks = 0
+        return symbols.map { symbol in
+            defer { ticks += symbol.ticks }
+            return Double(ticks) / Double(Score.ticksPerQuarter)
+        }
+    }
 
     public var noteCount: Int { symbols.count { !$0.isRest } }
 
@@ -90,6 +102,7 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
         case .twoSixteenthsEighth: "Two sixteenths, eighth"
         case .dottedEighthSixteenth: "Dotted eighth, sixteenth"
         case .sixteenthEighthSixteenth: "Sixteenth, eighth, sixteenth"
+        case .eighthTriplet: "Triplet"
         }
     }
 

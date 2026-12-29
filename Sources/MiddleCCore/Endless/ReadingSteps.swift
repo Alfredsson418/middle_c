@@ -90,13 +90,13 @@ public struct ReadingDemand: Sendable, Equatable {
 }
 
 /// The one thing a step makes harder.
-public enum ReadingChange: Sendable, Hashable {
+public enum ReadingChange: EndlessChange {
     case range(ReadingRange), bars(Int), leap(Int), signs(Int), rhythm(RhythmLevel)
     case threeBeats, sixEight, triplets, accidentals, together(Int)
     case accompaniment(ReadingAccompaniment), swappedHands
     case busier
 
-    func apply(to demand: inout ReadingDemand) {
+    public func apply(to demand: inout ReadingDemand) {
         switch self {
         case .range(let range): demand.range = range
         case .bars(let bars): demand.bars = bars
@@ -225,29 +225,22 @@ public struct ReadingStep: Sendable, Equatable {
 
     /// `number` counts from 1.
     public init(_ number: Int, track: ReadingTrack) {
-        let number = max(1, number)
-        var demand = track == .both ? ReadingDemand(accompaniments: [.wholeBars]) : ReadingDemand()
-        var change: ReadingChange?
-        let new = track == .both ? Self.bothHands : Self.oneHand
-        for index in 0..<number - 1 {
-            // Then it's length and busyness by turns.
-            let next = index < new.count ? new[index] : (index - new.count).isMultiple(of: 2) ? .bars(demand.bars + 2) : .busier
-            next.apply(to: &demand)
-            change = next
-        }
-        self.number = number
-        self.demand = demand
-        self.change = change
+        let step = Self.plan(track).step(number)
+        self.number = max(1, number)
+        demand = step.demand
+        change = step.change
     }
 
-    /// What's new after one step and up to another, latest last. Of two of a kind only the later.
-    public static func news(after: Int, through: Int, track: ReadingTrack) -> [ReadingChange] {
-        guard through > after else { return [] }
-        return (after + 1...through).compactMap { ReadingStep($0, track: track).change }.reduce(into: []) { news, change in
-            news.removeAll { $0.kind == change.kind }
-            news.append(change)
-        }
+    static func plan(_ track: ReadingTrack) -> EndlessPlan<ReadingChange> {
+        track == .both ? EndlessPlan(start: ReadingDemand(accompaniments: [.wholeBars]), new: bothHands, tail: tail)
+            : EndlessPlan(start: ReadingDemand(), new: oneHand, tail: tail)
     }
+
+    /// Length and busyness by turns.
+    private static func tail(_ index: Int, _ demand: ReadingDemand) -> ReadingChange { index.isMultiple(of: 2) ? .bars(demand.bars + 2) : .busier }
+
+    /// What's new after one step and up to another, latest last. Of two of a kind only the later.
+    public static func news(after: Int, through: Int, track: ReadingTrack) -> [ReadingChange] { plan(track).news(after: after, through: through) }
 
     /// How many steps bring something new, before it's only longer and busier.
     static func newCount(_ track: ReadingTrack) -> Int { (track == .both ? bothHands : oneHand).count + 1 }
@@ -268,8 +261,7 @@ public struct ReadingStep: Sendable, Equatable {
 }
 
 extension ReadingChange {
-    /// Changes of a kind replace each other: 8 bars after 4.
-    fileprivate var kind: Int {
+    public var kind: Int {
         switch self {
         case .range: 0
         case .bars: 1
@@ -285,117 +277,5 @@ extension ReadingChange {
         case .busier: 20
         case .accompaniment(let kind): 30 + kind.rawValue
         }
-    }
-}
-
-/// How far the player has come on a track. It follows how it goes, both ways.
-public struct ReadingLevel: Codable, Sendable, Equatable {
-    public enum Move: Sendable, Equatable { case up, down }
-
-    public private(set) var step = 1
-    /// The furthest step that playing well has led to. It never gets smaller, and choosing a harder step isn't enough.
-    public private(set) var furthest = 1
-    /// The latest step whose news has been seen and played.
-    public private(set) var introduced = 1
-    /// How far the next good piece goes, until the first one that isn't: that finds the right place quickly.
-    private var stride: Int? = 1
-    private var good = 0
-    private var rough = 0
-
-    /// Shares of the notes that were right at the first try.
-    static let goodShare = 0.9
-    static let roughShare = 0.7
-    /// This many good ones in a row for the next step, or rough ones for the one before.
-    static let inARow = 2
-
-    public init() {}
-
-    private enum CodingKeys: String, CodingKey { case step, furthest, introduced, stride, good, rough }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        step = max(1, (try? c.decodeIfPresent(Int.self, forKey: .step)) ?? 1)
-        furthest = max(1, (try? c.decodeIfPresent(Int.self, forKey: .furthest)) ?? 1)
-        introduced = max(1, (try? c.decodeIfPresent(Int.self, forKey: .introduced)) ?? 1)
-        stride = (try? c.decodeIfPresent(Int.self, forKey: .stride)).flatMap { $0 }.map { $0.clamped(to: 1...4) }
-        good = max(0, (try? c.decodeIfPresent(Int.self, forKey: .good)) ?? 0)
-        rough = max(0, (try? c.decodeIfPresent(Int.self, forKey: .rough)) ?? 0)
-    }
-
-    public var isFinding: Bool { stride != nil }
-
-    /// A piece at `step` was played, with this share of it right.
-    @discardableResult
-    public mutating func record(share: Double) -> Move? {
-        introduced = max(introduced, step)
-        if share >= Self.goodShare { furthest = max(furthest, step) }
-        if let stride {
-            if share >= Self.goodShare {
-                self.stride = min(stride * 2, 4)
-                return goUp(by: stride)
-            }
-            self.stride = nil
-            // The last leap was half too far.
-            return share < Self.roughShare && stride > 1 ? go(to: step - stride / 2) : nil
-        }
-        good = share >= Self.goodShare ? good + 1 : 0
-        rough = share < Self.roughShare ? rough + 1 : 0
-        if good >= Self.inARow { return goUp(by: 1) }
-        if rough >= Self.inARow { return go(to: step - 1) }
-        return nil
-    }
-
-    /// The player asks for something easier or harder.
-    public mutating func move(by steps: Int) {
-        stride = nil
-        go(to: step + steps)
-    }
-
-    private mutating func goUp(by steps: Int) -> Move? {
-        furthest = max(furthest, step + steps)
-        return go(to: step + steps)
-    }
-
-    @discardableResult
-    private mutating func go(to new: Int) -> Move? {
-        let old = step
-        step = max(1, new)
-        (good, rough) = (0, 0)
-        return step == old ? nil : step > old ? .up : .down
-    }
-}
-
-public struct EndlessSettings: Codable, Sendable, Equatable {
-    public static let mode = "endless"
-
-    public var track = ReadingTrack.right
-    public var isInTime = false
-    /// Added to each step's own tempo.
-    public var tempoShift = 0
-
-    static let shifts = -40...60
-
-    public init() {}
-
-    private enum CodingKeys: String, CodingKey { case track, isInTime, tempoShift }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        track = (try? c.decodeIfPresent(ReadingTrack.self, forKey: .track)) ?? .right
-        isInTime = (try? c.decodeIfPresent(Bool.self, forKey: .isInTime)) ?? false
-        tempoShift = ((try? c.decodeIfPresent(Int.self, forKey: .tempoShift)) ?? 0).clamped(to: Self.shifts)
-    }
-
-    /// The tempo for a step, with the player's own shift in it.
-    public func tempo(_ step: ReadingStep) -> TempoSettings {
-        var tempo = TempoSettings()
-        tempo.isOn = isInTime
-        tempo.bpm = (step.demand.bpm + tempoShift).clamped(to: MetronomeSettings.tempoRange)
-        return tempo
-    }
-
-    public mutating func setTempo(_ tempo: TempoSettings, at step: ReadingStep) {
-        isInTime = tempo.isOn
-        tempoShift = (tempo.bpm - step.demand.bpm).clamped(to: Self.shifts)
     }
 }

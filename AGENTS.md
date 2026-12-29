@@ -173,12 +173,16 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
   a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
   snapshot sheet shows every shape and its signs.
-- **Endless** (`Sources/MiddleCCore/Endless/`): `ReadingStep` is data: an ordered list of `ReadingChange`s per track, each making one thing
-  harder, then longer and busier for ever. `ReadingComposer` makes a piece that asks no more than its step, with what's new surely in it;
-  `EndlessTests` checks pieces of every step. `ReadingLevel` moves both ways; `furthest` only grows, by playing well and never by choosing.
-  It's a `PracticeMode` without a group (its own row, no lessons or statistics page). `ReadingItem` goes into the history as `endless`
-  (`QuizItem.historyMode`) and into the stats as phrases, two bars at a time (`QuizItem.results`). It never changes other modes' settings.
-  The daily session leaves it out until it's been opened. The `endless` snapshot sheet shows pieces of many steps.
+- **Endless** (`Sources/MiddleCCore/Endless/`): one page with four `EndlessSkill`s, and a level for each `EndlessTrack` (reading has one per
+  hand and one for both) in `StatsBook.endlessLevels`. Steps are data: an `EndlessPlan` per track, an ordered list of `EndlessChange`s that each
+  make one thing harder, then longer and busier for ever. A step's demand is all that may come up, and what's new surely does:
+  `EndlessTests` and `EndlessSkillTests` check that for every step. `EndlessLevel` moves both ways, after pieces (reading, rhythm) or after
+  rounds of five questions (ear, chords); `furthest` only grows, by playing well and never by choosing. It never changes other modes' settings.
+  Results go into the history as `endless` (`QuizItem.historyMode`) and into the stats of the ordinary mode; only what that mode doesn't have
+  gets a key with `endless:`. `ReadingComposer` makes the reading pieces. Rhythm has its own `EndlessRhythmController`; the others are
+  `ModeController`s. `RhythmFigure.eighthTriplet` is on no `RhythmLevel`, so it only comes up here, and rhythms from here have no MusicXML export.
+  It's a `PracticeMode` without a group (its own row, no lessons or statistics page). The daily session leaves it out until it's been opened. The
+  `endless` and `endless-more` snapshot sheets show it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own

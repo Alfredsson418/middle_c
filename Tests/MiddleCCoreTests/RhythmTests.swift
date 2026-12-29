@@ -8,8 +8,9 @@ private let start = ContinuousClock.now
 struct RhythmPatternTests {
     @Test("Every figure fills whole beats, belongs to one level, and has a place in 4/4", arguments: RhythmFigure.allCases)
     func figures(figure: RhythmFigure) {
-        #expect(figure.symbols.reduce(0) { $0 + $1.length } == figure.beats * 4)
-        #expect(RhythmLevel.allCases.count { $0.newFigures.contains(figure) } == 1)
+        #expect(figure.symbols.reduce(0) { $0 + $1.ticks } == figure.beats * Score.ticksPerQuarter)
+        // Triplets are only in Endless.
+        #expect(RhythmLevel.allCases.count { $0.newFigures.contains(figure) } == (figure == .eighthTriplet ? 0 : 1))
         #expect((0..<4).contains { figure.fits(atBeat: $0, beatsPerBar: 4) })
     }
 

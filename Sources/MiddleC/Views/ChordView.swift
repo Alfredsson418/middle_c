@@ -13,7 +13,7 @@ struct ChordPracticeView: View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
             VStack(spacing: 8) {
-                ChordPrompt()
+                if let item = quiz.session.currentItem { ChordPrompt(item: item, color: quiz.tint) }
                 ChordFeedbackRow()
                     .frame(height: 64)
             }
@@ -127,28 +127,35 @@ struct ChordChoiceMenu: View {
 }
 
 /// The symbol in large type, or the chord on its staff. Green once it's found.
-private struct ChordPrompt: View {
-    @Environment(ChordController.self) private var quiz
-
-    private var color: Color { quiz.tint }
+struct ChordPrompt: View {
+    let item: ChordItem
+    var color: Color = .primary
 
     var body: some View {
-        if let item = quiz.session.currentItem {
-            if item.presentation == .symbol {
-                Text(item.symbol)
-                    .font(.system(size: 120, weight: .semibold, design: .rounded))
-                    // "G♯m7♭5/F♯" is wider than a small window.
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .foregroundStyle(color)
-                    .accessibilityLabel("Play \(item.spokenName)")
-                    .frame(maxHeight: 240)
-            } else if let clef = item.clef {
-                StaffView(kind: .single(clef),
-                          events: [StaffEvent(clef: clef, notes: item.pitches.map { StaffNote(pitch: $0, color: color) },
-                                              color: color)])
-                    .frame(maxWidth: 560, maxHeight: 240)
-            }
+        if item.presentation == .symbol {
+            Text(item.symbol)
+                .font(.system(size: 120, weight: .semibold, design: .rounded))
+                // "G♯m7♭5/F♯" is wider than a small window.
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(color)
+                .accessibilityLabel("Play \(item.spokenName)")
+                .frame(maxHeight: 240)
+        } else if let clef = item.clef {
+            StaffView(kind: .single(clef),
+                      events: [StaffEvent(clef: clef, notes: item.pitches.map { StaffNote(pitch: $0, color: color) }, color: color)])
+                .frame(maxWidth: 560, maxHeight: 240)
+        }
+    }
+}
+
+extension ChordItem {
+    /// How to answer it.
+    var instruction: String {
+        switch (presentation, inversion) {
+        case (.symbol, 0): "Play the chord in any voicing, then let go"
+        case (.symbol, _): "Play the chord with \(bass) lowest, then let go"
+        case (.staff, _): "Play the written notes, bottom note lowest, then let go"
         }
     }
 }
@@ -168,18 +175,10 @@ private struct ChordFeedbackRow: View {
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
-                Text(quiz.hint ?? instruction(item))
+                Text(quiz.hint ?? item.instruction)
                     .font(.title3)
                     .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
-        }
-    }
-
-    private func instruction(_ item: ChordItem) -> String {
-        switch (item.presentation, item.inversion) {
-        case (.symbol, 0): "Play the chord in any voicing, then let go"
-        case (.symbol, _): "Play the chord with \(item.bass) lowest, then let go"
-        case (.staff, _): "Play the written notes, bottom note lowest, then let go"
         }
     }
 }

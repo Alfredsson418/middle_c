@@ -188,6 +188,7 @@ struct ReadingComposer {
         case .eighthTwoSixteenths, .twoSixteenthsEighth: 0.5
         case .dottedEighthSixteenth: 0.4
         case .sixteenthEighthSixteenth: 0.15
+        case .eighthTriplet: 0
         }
     }
 

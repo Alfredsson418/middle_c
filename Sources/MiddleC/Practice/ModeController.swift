@@ -342,6 +342,8 @@ typealias ChordController = ModeController<ChordItem>
 typealias KeySignatureController = ModeController<KeySignatureItem>
 typealias SightReadingController = ModeController<PhraseItem>
 typealias EndlessController = ModeController<ReadingItem>
+typealias EndlessEarController = ModeController<EarItem>
+typealias EndlessChordController = ModeController<ChordRowItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -356,11 +358,6 @@ extension ModeController where Item == GeographyItem {
 }
 
 extension ModeController where Item == PlayBackItem {
-    /// Gap between the reference C and the note.
-    static let referenceGap: Duration = .milliseconds(800)
-    /// Between the notes of an interval or a melody.
-    static let noteGap: Duration = .milliseconds(550)
-
     static func playBack(settings: SettingsStore, stats: StatsController, sound: SoundController,
                          input: InputHub) -> PlayBackController {
         let player = PlayBackPlayer(sound: sound)
@@ -373,29 +370,14 @@ extension ModeController where Item == PlayBackItem {
             acceptAnyOctave: { $0.playBack.octaveMode == .any },
             spokenName: { $0.name($1) },
             present: { item in
-                player.stop()
-                var delay = Duration.zero
-                if settings.value.playBack.playReference, item.usesReference {
-                    player.play([item.referenceMIDI], gap: .zero, after: .zero)
-                    delay = referenceGap
-                }
-                // Answers count from the last note on; before that there's nothing to answer yet.
-                return player.play(item.notes, gap: item.isTogether ? .zero : noteGap, after: delay)
+                player.ask(item, reference: settings.value.playBack.playReference && item.usesReference ? item.referenceMIDI : nil)
             },
             answered: { attempt in
                 // Hearing the right note after a miss is the lesson, whatever the general playback setting.
-                guard !attempt.isCorrect else { return }
-                player.stop()
-                player.play(attempt.item.notes, gap: attempt.item.isTogether ? .zero : noteGap, after: .milliseconds(350))
+                if !attempt.isCorrect { player.playAgain(attempt.item) }
             },
-            minimumReview: { attempt in
-                guard !attempt.isCorrect, attempt.item.notes.count > 1 else { return .zero }
-                return .milliseconds(1250) + (attempt.item.isTogether ? .zero : noteGap * (attempt.item.notes.count - 1))
-            },
-            missedAgain: { item in
-                player.stop()
-                player.play(item.notes, gap: item.isTogether ? .zero : noteGap, after: .milliseconds(350))
-            }
+            minimumReview: { $0.isCorrect ? .zero : PlayBackPlayer.review(of: $0.item) },
+            missedAgain: { player.playAgain($0) }
         ))
     }
 }
@@ -406,11 +388,34 @@ private final class PlayBackPlayer {
     private let sound: SoundController
     private var playing: [Task<Void, Never>] = []
 
+    /// Gap between the reference C and the note.
+    private static let referenceGap: Duration = .milliseconds(800)
+    /// Between the notes of an interval or a melody.
+    private static let noteGap: Duration = .milliseconds(550)
+
     init(sound: SoundController) { self.sound = sound }
+
+    /// Answers count from the last note on, which is what this returns; before that there's nothing to answer yet.
+    func ask(_ item: PlayBackItem, reference: Int?) -> Duration {
+        stop()
+        if let reference { play([reference], gap: .zero, after: .zero) }
+        return play(item.notes, gap: item.isTogether ? .zero : Self.noteGap, after: reference == nil ? .zero : Self.referenceGap)
+    }
+
+    /// After a miss.
+    func playAgain(_ item: PlayBackItem) {
+        stop()
+        play(item.notes, gap: item.isTogether ? .zero : Self.noteGap, after: .milliseconds(350))
+    }
+
+    /// Long enough to hear it again.
+    static func review(of item: PlayBackItem) -> Duration {
+        item.notes.count > 1 ? .milliseconds(1250) + (item.isTogether ? .zero : noteGap * (item.notes.count - 1)) : .zero
+    }
 
     /// Returns when the last note starts.
     @discardableResult
-    func play(_ notes: [Int], gap: Duration, after delay: Duration) -> Duration {
+    private func play(_ notes: [Int], gap: Duration, after delay: Duration) -> Duration {
         for (index, note) in notes.enumerated() {
             if let task = sound.play(UInt8(clamping: note), after: delay + gap * index) { playing.append(task) }
         }
@@ -558,11 +563,11 @@ extension ModeController where Item == ReadingItem {
                 return settings.nextReading(stats: book, excluding: previous, using: &rng)
             },
             // Once the level moves, the piece belongs to a step that's behind.
-            allows: { $0.endless.track == $1.track && stats.book.readingLevel($1.track).step == $1.step },
+            allows: { $0.endless.track == $1.track && stats.book.level($1.track.endless).step == $1.step },
             acceptAnyOctave: { _ in false },
             spokenName: { _, _ in "the piece" },
             answered: { attempt in
-                stats.recordReading(attempt.item, share: attempt.item.share(played: attempt.playedNotes.map(Int.init), tempo: attempt.tempo))
+                stats.recordEndless(attempt.item.track.endless, step: attempt.item.step, share: attempt.item.share(played: attempt.playedNotes.map(Int.init), tempo: attempt.tempo))
             },
             // Long enough to read how it went.
             minimumReview: { _ in .seconds(2.5) },
@@ -574,6 +579,52 @@ extension ModeController where Item == ReadingItem {
                 let bpm = endless.tempo(ReadingStep(item.step, track: item.track)).bpm * item.score.beatUnit / 4
                 return Pace(bpm: bpm, moments: item.passage.keyMoments, beatsPerBar: plan.beatsPerBar, beatCount: plan.beatCount, anyOctave: false)
             }
+        ))
+    }
+}
+
+/// Long enough to read where it goes when the step moves; otherwise the General delay is enough.
+@MainActor private func endlessReview(_ track: EndlessTrack, from step: Int, stats: StatsController) -> Duration {
+    stats.book.level(track).step == step ? .zero : .seconds(2.5)
+}
+
+extension ModeController where Item == EarItem {
+    static func endlessEar(settings: SettingsStore, stats: StatsController, sound: SoundController, input: InputHub) -> EndlessEarController {
+        let player = PlayBackPlayer(sound: sound)
+        return EndlessEarController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, book, previous in
+                var rng = SystemRandomNumberGenerator()
+                return settings.nextEar(stats: book, excluding: previous, using: &rng)
+            },
+            allows: { stats.book.level(.ear).step == $1.step },
+            acceptAnyOctave: { _ in true },
+            spokenName: { $0.sound.name($1) },
+            present: { player.ask($0.sound, reference: $0.sound.usesReference ? $0.home : nil) },
+            answered: { attempt in
+                stats.recordEndless(.ear, step: attempt.item.step, share: attempt.item.share(isCorrect: attempt.isCorrect, mistakes: attempt.mistakes))
+                if !attempt.isCorrect { player.playAgain(attempt.item.sound) }
+            },
+            minimumReview: { max($0.isCorrect ? .zero : PlayBackPlayer.review(of: $0.item.sound), endlessReview(.ear, from: $0.item.step, stats: stats)) },
+            missedAgain: { player.playAgain($0.sound) }
+        ))
+    }
+}
+
+extension ModeController where Item == ChordRowItem {
+    static func endlessChords(settings: SettingsStore, stats: StatsController, sound: SoundController, input: InputHub) -> EndlessChordController {
+        EndlessChordController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, book, previous in
+                var rng = SystemRandomNumberGenerator()
+                return settings.nextChords(stats: book, excluding: previous, using: &rng)
+            },
+            allows: { stats.book.level(.chords).step == $1.step },
+            acceptAnyOctave: { _ in true },
+            spokenName: { item, _ in item.spokenName },
+            answered: { attempt in
+                stats.recordEndless(.chords, step: attempt.item.step, share: attempt.item.share(isCorrect: attempt.isCorrect, mistakes: attempt.mistakes))
+                if !attempt.item.isRow { sound.playTargetIfNeeded(after: attempt, notes: attempt.item.chords[0].pitches.map(\.midiNumber), gap: nil) }
+            },
+            minimumReview: { max($0.item.isRow ? .seconds(1.5) : .zero, endlessReview(.chords, from: $0.item.step, stats: stats)) }
         ))
     }
 }
