@@ -20,6 +20,8 @@ extension LearningPath {
                       practice: .tunes("Tunes with four or five notes", level: .fiveNotes)),
             PathStage("beats", "Beats and Bars", lessons: ["rhythm.beats", "rhythm.bars"],
                       practice: .rhythm("Quarters and halves", level: .quarters)),
+            PathStage("newPositions", "Other Places for Your Hand", lessons: ["firstTunes.positions"],
+                      practice: .tunes("Tunes from G, D and A", level: .newPositions)),
             PathStage("accidentals", "Sharps and Flats", lessons: ["geography.blackKeys", "noteID.sharpsAndFlats"],
                       practice: .geography("All keys", accidentals: true)),
         ])

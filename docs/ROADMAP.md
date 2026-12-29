@@ -32,20 +32,20 @@ place in the order are under [Future work](#future-work).
 | Finding a missed answer: in every mode at your own pace, what you missed stays, with hints, until you find it; only the first try counts | Done |
 | Missed answers come back after a few other questions, and once more later | Done |
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
-| First Tunes: eight short melodies in C position, either hand, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hand | Done |
+| First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hand | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
-| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page, with a band (pop, blues, lo-fi) whose chords fit the scale; call and response with the band, from two notes to six; stats per scale | Done |
+| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page, with a band (pop, blues, lo-fi, waltz, bossa nova) whose chords fit the scale; call and response with the band, from two notes to six; stats per scale | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 3 for First Tunes, 4 for Finger Drumming; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 4 for First Tunes, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
-| Learning paths: First Steps (7 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
+| Learning paths: First Steps (8 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -179,7 +179,7 @@ our own.
 | Key Signatures | What a key signature is · Naming the major key · Minor keys |
 | Sight-Reading Phrases | Reading by shape · Before you play · How melodies move |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
-| First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers |
+| First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand |
 | Scale Practice | Playing a scale evenly · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.
@@ -239,7 +239,7 @@ In order. All of these are done. A step is specified when it's about to be built
 | 13 | ✓ **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Technique, and a place to try scales out | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | ✓ **Finger Drumming** (below) | Decided: it belongs in the app | L |
-| 16 | ✓ **A band to improvise with**: drums, bass and chords in three styles, any scale and tempo, on the Improvise page | Playing should feel like music from the first five notes | M |
+| 16 | ✓ **A band to improvise with**: drums, bass and chords in five styles, any scale and tempo, on the Improvise page | Playing should feel like music from the first five notes | M |
 
 ### Daily Practice
 

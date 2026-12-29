@@ -1,4 +1,4 @@
-/// A short phrase in a scale, one bar long, that's played to you to be played back.
+/// A short phrase in a scale, four beats long, that's played to you to be played back.
 public struct CallPhrase: Sendable, Hashable {
     public var notes: [Int]
     /// When each note starts, in beats from the start of the bar.
@@ -6,6 +6,7 @@ public struct CallPhrase: Sendable, Hashable {
 
     public static let lengths = 2...6
     public static let easyLengths = 2...3
+    public var beatCount: Int { 4 }
     /// Notes start before this beat, so there's time to see how the answer went before the next bar.
     static let lastStart = 3.0
 

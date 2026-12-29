@@ -3,7 +3,7 @@ import MiddleCCore
 import Observation
 import SwiftUI
 
-/// Call and response with the band: a phrase in one bar, the player's answer in the next. The band's grid is the only clock:
+/// Call and response with the band: a phrase, and then the player's answer. The band's grid is the only clock:
 /// phrases are scheduled on it in samples, and keys are placed in the bar by when they went down.
 @MainActor
 @Observable
@@ -22,13 +22,15 @@ final class CallController {
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var isEasy = false
     @ObservationIgnored private var take: Int?
-    /// The bar the phrase is played in; the answer is the bar after it.
-    @ObservationIgnored private var callBar: Int?
+    /// The beat the phrase starts on; the answer comes `phraseBeats` after it.
+    @ObservationIgnored private var callBeat: Int?
+    /// A bar, or two short ones.
+    private var phraseBeats: Int { game?.style.phraseBeats ?? 4 }
     @ObservationIgnored private var sounds: [CallPhrase: AVAudioPCMBuffer] = [:]
     @ObservationIgnored private var rendering: Set<CallPhrase> = []
     @ObservationIgnored private var rng = SystemRandomNumberGenerator()
 
-    /// The answer ends here, in beats of its bar: after the last note, before the band's next bar has to be decided.
+    /// The answer ends here, in beats from its start: after the last note, before the band's next phrase has to be decided.
     private static let answerEnd = 3.3
     /// Eager players come in a little early.
     private static let answerStart = -0.5
@@ -70,7 +72,7 @@ final class CallController {
 
     private func reset() {
         take = nil
-        callBar = nil
+        callBeat = nil
         sounds = [:]
         rendering = []
         if phase != .waiting { phase = .waiting }
@@ -95,10 +97,10 @@ final class CallController {
         guard let game else { return }
         render(game.phrase)
         render(game.upNext)
-        guard let callBar else { return schedule(on: grid) }
+        guard let callBeat else { return schedule(on: grid) }
 
-        let beat = grid.beat(at: .now) - Double(callBar * BandTune.beatsPerBar)
-        let bar = Double(BandTune.beatsPerBar)
+        let beat = grid.beat(at: .now) - Double(callBeat)
+        let bar = Double(phraseBeats)
         if beat >= bar + Self.answerEnd {
             finish(on: grid)
         } else if beat >= bar + Self.answerStart {
@@ -122,22 +124,22 @@ final class CallController {
             AccessibilityNotification.Announcement(outcome.text(of: phrase.notes.count)).post()
         }
         phase = .waiting
-        callBar = nil
+        callBeat = nil
         if let game { sounds = sounds.filter { $0.key == game.phrase || $0.key == game.upNext } }
         schedule(on: grid)
     }
 
-    /// The next pair of bars that there's still time for. If the sound isn't ready it's tried again in a moment.
+    /// The next turn that there's still time for. If the sound isn't ready it's tried again in a moment.
     private func schedule(on grid: BeatGrid) {
         guard let game, let sound = sounds[game.phrase] else { return }
-        let pair = max(0, Int((grid.beat(at: .now) / Double(2 * BandTune.beatsPerBar)).rounded(.up)))
-        if band.play(sound, atBar: 2 * pair) { callBar = 2 * pair }
+        let round = 2 * phraseBeats, start = round * max(0, Int((grid.beat(at: .now) / Double(round)).rounded(.up)))
+        if band.play(sound, atBeat: start) { callBeat = start }
     }
 
     private func render(_ phrase: CallPhrase) {
         guard let take, let bpm = band.grid?.bpm, sounds[phrase] == nil, rendering.insert(phrase).inserted else { return }
         Task { [weak self] in
-            let sound = try? await BandRenderer.render(phrase.bandNotes, beats: BandTune.beatsPerBar, bpm: Int(bpm), parts: [.lead])
+            let sound = try? await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: Int(bpm), parts: [.lead])
             guard let self, self.take == take else { return }
             rendering.remove(phrase)
             sounds[phrase] = sound
@@ -145,8 +147,8 @@ final class CallController {
     }
 
     private func handle(_ event: NoteEvent) {
-        guard follower != nil, event.isNoteOn, phase == .answering, let grid = band.grid, let callBar else { return }
-        let beat = grid.beat(at: event.timestamp - settings.value.calibration) - Double((callBar + 1) * BandTune.beatsPerBar)
+        guard follower != nil, event.isNoteOn, phase == .answering, let grid = band.grid, let callBeat else { return }
+        let beat = grid.beat(at: event.timestamp - settings.value.calibration) - Double(callBeat + phraseBeats)
         guard beat >= Self.answerStart, beat < Self.answerEnd else { return }
         game?.play(Int(event.midiNote), atBeat: beat)
     }

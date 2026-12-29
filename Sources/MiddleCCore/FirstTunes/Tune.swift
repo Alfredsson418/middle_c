@@ -1,50 +1,95 @@
-/// Which hand plays a first tune. It stays in one place, a finger on each of five white keys from C.
+/// Which hand plays a first tune. It stays in one place, a finger on each of five white keys.
 public enum Hand: String, CaseIterable, Codable, Sendable {
     case right, left
 
     public var title: String { self == .right ? "Right Hand" : "Left Hand" }
     public var clef: Clef { self == .right ? .treble : .bass }
-    /// The octave of the C where the hand starts: middle C, or the C below it.
-    var octave: Int { self == .right ? 4 : 3 }
 
-    /// The white keys under the hand, C to G.
-    public var keys: [Int] { [Letter.c, .d, .e, .f, .g].map { SpelledPitch($0, octave: octave).midiNumber } }
+    /// The white keys under the hand, C to G unless it's somewhere else.
+    public func keys(in position: HandPosition = .c) -> [Int] { position.pitches(self).map(\.midiNumber) }
 
     /// 1 is the thumb, in both hands. Nil outside the five keys.
-    public func finger(on key: Int) -> Int? {
-        keys.firstIndex(of: key).map { self == .right ? $0 + 1 : 5 - $0 }
+    public func finger(on key: Int, in position: HandPosition = .c) -> Int? {
+        keys(in: position).firstIndex(of: key).map { self == .right ? $0 + 1 : 5 - $0 }
     }
 }
 
-/// How many different notes the tunes have.
+/// Where the hands lie: five white keys, named after the lowest. From C and G they're the start of a major scale, from D and A
+/// of a minor one.
+public enum HandPosition: String, CaseIterable, Sendable {
+    case c, g, d, a
+
+    public var title: String { "\(lowest.name) Position" }
+
+    var lowest: Letter {
+        switch self {
+        case .c: .c
+        case .g: .g
+        case .d: .d
+        case .a: .a
+        }
+    }
+
+    var scale: Scale {
+        Scale(tonic: PitchName(letter: lowest, accidental: .natural), type: self == .c || self == .g ? .major : .naturalMinor)
+    }
+
+    /// The five keys, low to high. The left hand is as near below the right one as the bass staff has room for.
+    func pitches(_ hand: Hand) -> [SpelledPitch] {
+        let octave = switch self {
+        case .c, .d: hand == .right ? 4 : 3
+        case .g, .a: hand == .right ? 4 : 2
+        }
+        return (0..<5).map { step in
+            let index = lowest.rawValue + step
+            return SpelledPitch(Letter(rawValue: index % 7)!, octave: octave + index / 7)
+        }
+    }
+
+    /// "thumb on middle C", "little finger on the C below middle C".
+    public func place(_ hand: Hand) -> String {
+        let finger = hand == .right ? "thumb" : "little finger", key = pitches(hand)[0].midiNumber
+        if key == 60 { return "\(finger) on middle C" }
+        if key > 60 { return "\(finger) on the \(lowest.name) above middle C" }
+        return "\(finger) on the \(60 - key > 12 ? "second " : "")\(lowest.name) below middle C"
+    }
+}
+
+/// How many different notes the tunes have, or that the hand lies somewhere else than on C.
 public enum TuneLevel: String, CaseIterable, Codable, Sendable {
-    case threeNotes, fiveNotes, all
+    case threeNotes, fiveNotes, newPositions, all
 
     public var title: String {
         switch self {
         case .threeNotes: "Three Notes"
         case .fiveNotes: "Four or Five Notes"
+        case .newPositions: "Other Hand Positions"
         case .all: "All Tunes"
         }
     }
 }
 
 /// A very short melody for one hand that doesn't move, with chords for the band. The melodies are traditional, or old enough to be
-/// anyone's; the first is only an exercise.
+/// anyone's; `isOurs` are little pieces of our own.
 public struct Tune: Identifiable, Sendable, Hashable {
     /// Also in the stats keys: don't rename.
     public let id: String
     public let title: String
-    /// Notes and rests in order, filling 4/4 bars. The letter is nil for a rest.
+    /// Notes and rests in order, filling the style's bars. The letter is nil for a rest.
     let line: [(letter: Letter?, symbol: RhythmSymbol)]
     /// One for each bar.
     public let chords: [SpelledChord]
+    public let position: HandPosition
+    /// What the band makes of it, and with that how many beats a bar has. Not a swung one: the eighths are even.
+    public let style: BandStyle
+    let isOurs: Bool
 
-    public static let beatsPerBar = 4
-
-    /// `melody`: letters from C to G, or `r` for a rest. Quarters unless followed by `'` (eighth), `.` (dotted quarter), `-` (half),
+    /// `melody`: letters of the five keys, or `r` for a rest. Quarters unless followed by `'` (eighth), `.` (dotted quarter), `-` (half),
     /// `-.` (dotted half) or `=` (whole). `|` between bars is only for the reader. `chords`: a root for each bar, `m` for minor.
-    init(_ id: String, _ title: String, _ melody: String, chords: String) {
+    init(_ id: String, _ title: String, _ melody: String, chords: String, in position: HandPosition = .c, style: BandStyle = .pop, isOurs: Bool = false) {
+        self.position = position
+        self.style = style
+        self.isOurs = isOurs
         self.id = id
         self.title = title
         line = melody.split(separator: " ").filter { $0 != "|" }.map { word in
@@ -69,17 +114,24 @@ public struct Tune: Identifiable, Sendable, Hashable {
 
     public var barCount: Int { chords.count }
     var letters: Set<Letter> { Set(line.compactMap(\.letter)) }
-    public var level: TuneLevel { letters.count <= 3 ? .threeNotes : .fiveNotes }
+    public var beatsPerBar: Int { style.beatsPerBar }
+    public var level: TuneLevel { position != .c ? .newPositions : letters.count <= 3 ? .threeNotes : .fiveNotes }
 
     public static func tune(id: String) -> Tune? { all.first { $0.id == id } }
 
-    /// Easiest first.
+    /// Level by level, easiest first.
     public static let all: [Tune] = [
-        Tune("upAndDown", "Up and Down", "C D E- | E D C- | C D E D | C=", chords: "C Am F C"),
+        Tune("upAndDown", "Up and Down", "C D E- | E D C- | C D E D | C=", chords: "C Am F C", isOurs: true),
         Tune("hotCrossBuns", "Hot Cross Buns", "E D C- | E D C- | C' C' C' C' D' D' D' D' | E D C-", chords: "C C F C"),
         Tune("auClair", "Au Clair de la Lune", "C C C D | E- D- | C E D D | C=", chords: "C G C C"),
+        Tune("threeNoteWaltz", "Three-Note Waltz", "C D E | D-. | E D C | D-. | C D E | D C D | E- D | C-.",
+             chords: "C G C G C G C C", style: .waltz, isOurs: true),
         Tune("mary", "Mary Had a Little Lamb", "E D C D | E E E- | D D D- | E G G- | E D C D | E E E E | D D E D | C=",
              chords: "C C G C C C G C"),
+        Tune("cabbage", "Boil ’Em Cabbage Down", "E E E E | F F F F | E E E E | D D D- | E E E E | F F F F | E E D D | C=",
+             chords: "C F C G C F C C"),
+        Tune("largo", "New World Largo", "E. G' G- | E. D' C- | D E G. E' | D= | E. G' G- | E. D' C- | D E D. C' | C=",
+             chords: "C C G G C C G C"),
         Tune("lightlyRow", "Lightly Row", "G E E- | F D D- | C D E F | G G G- | G E E- | F D D- | C E G G | C=",
              chords: "C G C C C G C C"),
         Tune("odeToJoy", "Ode to Joy", "E E F G | G F E D | C C D E | E. D' D- | E E F G | G F E D | C C D E | D. C' C-",
@@ -89,6 +141,16 @@ public struct Tune: Identifiable, Sendable, Hashable {
         Tune("saints", "When the Saints", "r C E F | G= | r C E F | G= | r C E F | G- E- | C- E- | D= | "
                 + "r E E D | C-. C | E- G- | F= | r- E F | G- E- | C- D- | C=",
              chords: "C C C C C C C G C C C F F C G C"),
+        Tune("beachWalk", "Beach Walk", "E. D' C- | E. D' C- | F. E' D- | D= | E. F' G- | E. D' C- | D E F D | C=",
+             chords: "C Am Dm G C Am G C", style: .bossa, isOurs: true),
+        Tune("auntRhody", "Go Tell Aunt Rhody", "B- B A | G- G- | A- A- | C B A- | D- D C | B- B- | A G A B | G=",
+             chords: "G G D Am G G D G", in: .g),
+        Tune("cuckoo", "Cuckoo", "D B r | D B r | A G A | G-. | A A B | C- A | B B C | D- B | D B r | D B r | A G A | G-.",
+             chords: "G G D G D D G G G G D G", in: .g, style: .waltz),
+        Tune("eveningWalk", "Evening Walk", "D E F E | D- A- | G F E- | F= | D E F E | D- A- | G- E- | D=",
+             chords: "Dm Dm C F Dm Dm C Dm", in: .d, isOurs: true),
+        Tune("musicBox", "Music Box", "E- C | A-. | D- C | B-. | E- C | A- B | C- B | A-.",
+             chords: "Am Am Dm E Am Am E Am", in: .a, style: .waltz, isOurs: true),
     ]
 }
 
@@ -106,7 +168,13 @@ public struct TuneItem: QuizItem {
 
     public var statsKey: String { "\(Self.mode):\(tune.id)-\(hand.rawValue)" }
 
-    public var pitches: [SpelledPitch] { tune.line.compactMap(\.letter).map { SpelledPitch($0, octave: hand.octave) } }
+    public var pitches: [SpelledPitch] { tune.line.compactMap { $0.letter.map(pitch) } }
+
+    private func pitch(_ letter: Letter) -> SpelledPitch { tune.position.pitches(hand).first { $0.letter == letter }! }
+
+    /// The keys the hand lies on.
+    public var keys: [Int] { hand.keys(in: tune.position) }
+    public func finger(on key: Int) -> Int? { hand.finger(on: key, in: tune.position) }
     public var pitch: SpelledPitch { pitches[0] }
     public var timedNoteCount: Int { pitches.count }
 
@@ -124,9 +192,9 @@ public struct TuneItem: QuizItem {
         let events = tune.line.map { letter, symbol in
             defer { start += symbol.ticks }
             return Score.Event(staff: 0, start: start, symbol: symbol,
-                               notes: letter.map { [Score.Note(SpelledPitch($0, octave: hand.octave))] } ?? [])
+                               notes: letter.map { [Score.Note(pitch($0))] } ?? [])
         }
-        return Score(clefs: [hand.clef], key: .none, beatsPerBar: Tune.beatsPerBar, barCount: tune.barCount, events: events)
+        return Score(clefs: [hand.clef], key: .none, beatsPerBar: tune.beatsPerBar, barCount: tune.barCount, events: events)
     }
 
     /// Indices of the notes among the score's events, which has rests too.
@@ -138,7 +206,7 @@ public struct TuneItem: QuizItem {
     }
 
     public var bandTune: BandTune {
-        BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .pop, chords: tune.chords)
+        BandTune(scale: tune.position.scale, style: tune.style, chords: tune.chords)
     }
 
     /// The band joins in once the tune has been played without a slip. After a few tries it does anyway, so nobody waits for it for ever.

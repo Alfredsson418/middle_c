@@ -16,7 +16,7 @@ struct CallContent: View {
                 BandControl(start: start).fixedSize()
             } else {
                 Text(scale?.name ?? " ").font(.system(size: 48, weight: .semibold, design: .rounded))
-                Text("The band plays a short phrase. Play it back in the next bar.\nIt starts with two notes, and the first key is marked.")
+                Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes, and the first key is marked.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

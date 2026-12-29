@@ -118,11 +118,13 @@ private struct TuneMenu: View {
 
     var body: some View {
         Menu("Tunes", systemImage: "slider.horizontal.3") {
-            Section("Tunes") {
-                ForEach(settings.candidates(), id: \.self) { item in
-                    Toggle(isOn: Binding { tunes.item == item } set: { _ in tunes.choose(item) }) {
-                        Text(item.tune.title)
-                        if (stats.book[item]?.correct ?? 0) > 0 { Text("Played through") }
+            ForEach(TuneLevel.allCases.filter { level in settings.candidates().contains { $0.tune.level == level } }, id: \.self) { level in
+                Section(level.title) {
+                    ForEach(settings.candidates().filter { $0.tune.level == level }, id: \.self) { item in
+                        Toggle(isOn: Binding { tunes.item == item } set: { _ in tunes.choose(item) }) {
+                            Text(item.tune.title)
+                            if (stats.book[item]?.correct ?? 0) > 0 { Text("Played through") }
+                        }
                     }
                 }
             }
@@ -210,7 +212,7 @@ struct TuneScore: View {
     var body: some View {
         let score = item.score, events = item.noteEvents
         let coloured = zip(events, colors).compactMap { event, color in color.map { (event, [$0]) } }
-        let fingers = zip(events, item.pitches).compactMap { event, pitch in item.hand.finger(on: pitch.midiNumber).map { (event, "\($0).circle.fill") } }
+        let fingers = zip(events, item.pitches).compactMap { event, pitch in item.finger(on: pitch.midiNumber).map { (event, "\($0).circle.fill") } }
         ScoreView(score: score, colors: Dictionary(uniqueKeysWithValues: coloured), cursor: next.map { score.events[events[$0]].start },
                   symbols: showsFingers ? Dictionary(uniqueKeysWithValues: fingers) : [:])
     }
@@ -228,7 +230,7 @@ struct TuneFeedback: View {
     var body: some View {
         VStack(spacing: 4) {
             if isWithBand {
-                Text(isCountingIn ? "Four clicks, and then you’re in" : "Keep going: the band doesn’t stop").font(.title2.weight(.semibold))
+                Text(isCountingIn ? "\(item.tune.beatsPerBar == 3 ? "Three" : "Four") clicks, and then you’re in" : "Keep going: the band doesn’t stop").font(.title2.weight(.semibold))
                 Text(lastRound.map(summary) ?? "Missed a note? Let it go, and come back in where you can.").foregroundStyle(.secondary)
             } else if let attempt {
                 Text(attempt.isCorrect ? "That’s the whole tune!" : "You found every note").font(.title2.weight(.semibold))
@@ -236,8 +238,8 @@ struct TuneFeedback: View {
                 Text(attempt.isCorrect ? "Every note, without a slip" : "After \(attempt.slips)").foregroundStyle(.secondary)
             } else if let next {
                 let pitch = item.pitches[next]
-                Text("\(pitch.letter.name), finger \(item.hand.finger(on: pitch.midiNumber) ?? 1)").font(.title2.weight(.semibold))
-                Text(hint ?? (next == 0 ? "\(item.hand.title): \(item.hand == .right ? "thumb on middle C" : "little finger on the C below middle C")" : " "))
+                Text("\(pitch.letter.name), finger \(item.finger(on: pitch.midiNumber) ?? 1)").font(.title2.weight(.semibold))
+                Text(hint ?? (next == 0 ? "\(item.hand.title): \(item.tune.position.place(item.hand))" : " "))
                     .foregroundStyle(.secondary)
             }
         }
@@ -325,14 +327,15 @@ private struct TuneKeyboard: View {
 
     var body: some View {
         let own = settings.value.firstTunes, typing = input.musicalTyping
-        let hand = exercise == .tunes ? own.hand : .right
-        let fingers = own.showsFingers ? Dictionary(uniqueKeysWithValues: hand.keys.compactMap { key in hand.finger(on: key).map { (UInt8(key), $0) } }) : [:]
+        let item = exercise == .tunes ? tunes.item : nil
+        let keys = item?.keys ?? Hand.right.keys()
+        let fingers = own.showsFingers ? Dictionary(uniqueKeysWithValues: keys.compactMap { key in item?.finger(on: key).map { (UInt8(key), $0) } }) : [:]
         let named: Set<UInt8> = exercise == .answer ? [60, 62, 64] : []
         PianoKeyboardView(
-            range: PianoLayout.displayRange(covering: [hand.keys[0]...hand.keys[4]] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
+            range: PianoLayout.displayRange(covering: [keys[0]...keys[4]] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 2),
             heldNotes: input.heldNotes, marks: marks, keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
-            fingers: exercise == .tunes ? fingers : [:], named: named, naming: settings.value.octaveNaming, input: input.onScreen)
+            fingers: fingers, named: named, naming: settings.value.octaveNaming, input: input.onScreen)
     }
 
     private var marks: [UInt8: Color] {
@@ -412,7 +415,7 @@ struct FirstTunesSettingsForm: View {
                     ForEach(TuneLevel.allCases, id: \.self) { Text($0.title) }
                 }
             } footer: {
-                Text("Every tune stays on five white keys, so the hand doesn’t have to move.")
+                Text("Every tune stays on five white keys, so the hand doesn’t have to move while you play.")
             }
             Section {
                 Toggle("Light the next key", isOn: $settings.value.firstTunes.lightsNextKey)

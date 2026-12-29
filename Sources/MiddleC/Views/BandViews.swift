@@ -37,7 +37,7 @@ private struct BandOptions: View {
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
-        .frame(width: 400)
+        .frame(width: 470)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
