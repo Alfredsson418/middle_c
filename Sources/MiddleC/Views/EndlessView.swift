@@ -208,7 +208,7 @@ private struct EndlessCard<Buttons: View>: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(text).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             buttons
@@ -217,6 +217,8 @@ private struct EndlessCard<Buttons: View>: View {
         .padding(.vertical, 10)
         .frame(maxWidth: 760)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        // Room for all of the text. With a fixed size it would set the window's least height, worked out for the narrowest card.
+        .layoutPriority(1)
     }
 }
 
