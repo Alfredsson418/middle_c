@@ -17,6 +17,7 @@ struct PracticeView: View {
     }
 
     private var noteColor: Color {
+        if let search = quiz.search { return search.isFound ? .green : .primary }
         guard let attempt = quiz.lastAttempt else { return .primary }
         return attempt.isCorrect ? .green : .red
     }
@@ -29,7 +30,8 @@ struct PracticeView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 16)
             }
-            StaffView(kind: staffKind, note: quiz.session.currentItem, noteColor: noteColor)
+            StaffView(kind: staffKind, note: quiz.session.currentItem, noteColor: noteColor,
+                      aside: quiz.search.flatMap { $0.missedEvent(on: staffKind) })
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(.easeOut(duration: 0.15), value: quiz.lastAttempt != nil)
@@ -37,7 +39,7 @@ struct PracticeView: View {
                     if let sprint = quiz.sprint { SprintCountdown(sprint: sprint) }
                 }
 
-            FeedbackRow(attempt: quiz.lastAttempt, naming: settings.value.octaveNaming,
+            FeedbackRow(attempt: quiz.lastAttempt, search: quiz.search, naming: settings.value.octaveNaming,
                         acceptAnyOctave: settings.value.acceptAnyOctave,
                         emptyPick: settings.value.noteSetIsEmpty)
                 .frame(height: 44)
@@ -123,7 +125,7 @@ struct PracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Play the note you see" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -241,8 +243,9 @@ struct SprintResultSheet: View {
 }
 
 /// Result line under the staff. Fixed height, so the staff doesn't jump when feedback appears.
-private struct FeedbackRow: View {
+struct FeedbackRow: View {
     let attempt: QuizSession.Attempt?
+    let search: NoteSearch?
     let naming: OctaveNaming
     let acceptAnyOctave: Bool
     /// The custom pick has nothing on this staff, so every note in range is being asked.
@@ -250,7 +253,12 @@ private struct FeedbackRow: View {
 
     var body: some View {
         Group {
-            if let attempt {
+            if let search, search.isFound {
+                Label("You found it: \(search.item.pitch.name(naming))", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            } else if let search {
+                Text(search.hint(acceptAnyOctave: acceptAnyOctave, naming: naming))
+            } else if let attempt {
                 if attempt.isCorrect {
                     Label(attempt.item.pitch.name(naming), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
@@ -272,12 +280,28 @@ private struct FeedbackRow: View {
         }
         .font(.title2.weight(.medium))
         .contentTransition(.opacity)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(.horizontal, 24)
         .animation(.easeOut(duration: 0.15), value: attempt)
+        .animation(.easeOut(duration: 0.15), value: search)
+    }
+}
+
+extension NoteSearch {
+    /// The key last played, in grey beside the note. On the grand staff it goes on the note's own staff if there's room, and nil
+    /// when it's too far off to be drawn.
+    func missedEvent(on kind: StaffKind) -> StaffEvent? {
+        guard !isFound else { return nil }
+        var clef = item.clef
+        if kind == .grand, !(-4...12).contains(clef.staffPosition(of: missedPitch)) { clef = clef == .treble ? .bass : .treble }
+        guard (-8...16).contains(clef.staffPosition(of: missedPitch)) else { return nil }
+        return StaffEvent(PracticeItem(pitch: missedPitch, clef: clef), color: .secondary)
     }
 }
 
 /// The piano under the staff: held keys, Musical Typing caps, and after an answer, the correct key in green
-/// (and a wrong key in red).
+/// (and in a sprint, a wrong key in red). While a missed note is being looked for, its key is marked after the second miss.
 private struct PracticeKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -303,6 +327,10 @@ private struct PracticeKeyboard: View {
     }
 
     private var marks: [UInt8: Color] {
+        if let search = quiz.search {
+            guard search.showsKey || search.isFound, let target = search.item.pitch.midiNote else { return [:] }
+            return [target: .green]
+        }
         guard let attempt = quiz.lastAttempt, let target = attempt.item.pitch.midiNote else { return [:] }
         var marks: [UInt8: Color] = [target: .green]
         marks[attempt.played] = attempt.isCorrect ? .green : .red

@@ -40,6 +40,8 @@ struct StaffView: View {
     /// Drawn after the clef on every staff. Notes then show only the signs the key doesn't give them
     /// (a natural sign where they leave it).
     var key: KeySignature
+    /// Drawn beside the first event to compare with it, without moving it.
+    var aside: StaffEvent?
 
     init(kind: StaffKind, events: [StaffEvent], cursor: Int? = nil, key: KeySignature = .none) {
         self.kind = kind
@@ -49,13 +51,14 @@ struct StaffView: View {
     }
 
     /// One note, as in Note Identification.
-    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary, key: KeySignature = .none) {
+    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary, aside: StaffEvent? = nil, key: KeySignature = .none) {
         self.init(kind: kind, events: note.map { [StaffEvent($0, color: noteColor)] } ?? [], key: key)
+        self.aside = aside
     }
 
     var body: some View {
         Canvas { context, size in
-            StaffRenderer(kind: kind, events: events, cursor: cursor, key: key).draw(in: &context, size: size)
+            StaffRenderer(kind: kind, events: events, cursor: cursor, key: key, aside: aside).draw(in: &context, size: size)
         }
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
@@ -82,6 +85,10 @@ private struct StaffRenderer {
     let events: [StaffEvent]
     let cursor: Int?
     let key: KeySignature
+    let aside: StaffEvent?
+
+    /// How far to the right the note beside the first event is, in spaces.
+    static let asideOffset: CGFloat = 4
 
     /// Spaces between the treble staff's bottom line and the bass staff's top line. Enough room for two
     /// ledger lines on each side without the staves crowding each other.
@@ -151,6 +158,11 @@ private struct StaffRenderer {
             guard let staff = staves.first(where: { $0.clef == event.clef }) else { continue }
             NotationDrawing.drawChord(layout, geometry: staff.geometry, x: x, color: event.color,
                                       noteColor: { event.notes[$0].color }, in: &context)
+        }
+        if let aside, let x = xs.first, let staff = staves.first(where: { $0.clef == aside.clef }) {
+            let layout = ChordLayout(signs: aside.notes.map { (aside.clef.staffPosition(of: $0.pitch), key.sign(for: $0.pitch)) })
+            NotationDrawing.drawChord(layout, geometry: staff.geometry, x: x + Self.asideOffset * s, color: aside.color,
+                                      noteColor: { aside.notes[$0].color }, in: &context)
         }
     }
 

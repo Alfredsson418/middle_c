@@ -10,6 +10,8 @@ import SwiftUI
 @Observable
 final class QuizController {
     private(set) var session = QuizSession()
+    /// Looking for a note that was missed; nil in a sprint, which can't wait.
+    private(set) var search: NoteSearch?
     /// The running sprint, from its countdown until it ends or is stopped.
     private(set) var sprint: Sprint?
     /// A finished sprint, shown until dismissed. Input is ignored meanwhile.
@@ -87,6 +89,7 @@ final class QuizController {
     func startSprint() {
         stopSprint()
         sprintOutcome = nil
+        search = nil
         advanceTask?.cancel()
         let sprint = Sprint(key: settings.value.sprintKey, startsAt: .now + Sprint.countdown)
         self.sprint = sprint
@@ -133,18 +136,33 @@ final class QuizController {
     // MARK: Answers
 
     private func handle(_ event: NoteEvent) {
+        if isActive, search != nil { return keepLooking(event) }
         guard isActive, sprintOutcome == nil,
               let attempt = session.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) else { return }
         stats.record(attempt)
         sound.playTargetIfNeeded(after: attempt)
-        announce(attempt)
-        let delay: Duration
         if sprint != nil {
             sprint?.record(attempt)
-            delay = attempt.isCorrect ? Sprint.delayAfterCorrect : Sprint.delayAfterWrong
+            announce(attempt)
+            advance(after: attempt.isCorrect ? Sprint.delayAfterCorrect : Sprint.delayAfterWrong)
+        } else if attempt.isCorrect {
+            announce(attempt)
+            advance(after: .seconds(settings.value.delayAfterCorrect))
         } else {
-            delay = .seconds(attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong)
+            advanceTask?.cancel()
+            search = NoteSearch(after: attempt)
+            announceSearch()
         }
+    }
+
+    /// The miss is recorded already: from here on it's only about finding the note.
+    private func keepLooking(_ event: NoteEvent) {
+        guard search?.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) == true else { return }
+        announceSearch()
+        if search?.isFound == true { advance(after: .seconds(settings.value.delayAfterCorrect)) }
+    }
+
+    private func advance(after delay: Duration) {
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
@@ -155,12 +173,20 @@ final class QuizController {
 
     private func next() {
         advanceTask?.cancel()
+        search = nil
         // During the countdown the staff stays empty.
         if let sprint, !sprint.hasStarted(at: .now) { return }
         let candidates = settings.value.candidates()
         guard let item = selector.select(from: candidates, stats: stats.book,
                                          excluding: session.currentItem, using: &rng) else { return }
         session.present(item)
+    }
+
+    private func announceSearch() {
+        guard let search else { return }
+        let value = settings.value
+        AccessibilityNotification.Announcement(search.isFound ? "Found it, \(search.item.pitch.name(value.octaveNaming))"
+                                               : search.hint(acceptAnyOctave: value.acceptAnyOctave, naming: value.octaveNaming)).post()
     }
 
     private func announce(_ attempt: QuizSession.Attempt) {
