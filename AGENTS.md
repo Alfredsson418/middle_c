@@ -134,6 +134,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
   next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).
+- **Small steps** (`Practice/SmallSteps.swift`): with the note set `.growing`, Note Identification asks `PracticeSettings.asked(stats:)`, three
+  notes and one more as they're learnt; `candidates()` is still all that can come up, for goals and the keyboard's range. `namesFade`
+  shows a note's name above it, then only on its key, then not at all. Both are worked out from the stats, never saved, and off in a sprint.
+  First Steps sets both.
 - **First Tunes** (`Sources/MiddleCCore/FirstTunes/`): `Tune.all` is data: a line of letters with note values, a chord per bar, all on the five
   white keys from C (`FirstTunesTests` checks that). Only melodies that are traditional or long out of copyright. `TuneController` waits
   for each note by itself, and with the band judges a `KeyRun` per round on `Band.grid`; nothing is red there, as it's for beginners.

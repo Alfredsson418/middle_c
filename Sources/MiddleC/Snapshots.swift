@@ -12,7 +12,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -753,6 +753,21 @@ enum Snapshots {
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             ScaleRunHeatmap(settings: settings, book: book)
+        }
+    }
+
+    /// Names that fade: beside a new note, on both staves, and on the keys that aren't learnt yet.
+    private static var newNameSheet: some View {
+        func note(_ name: String, _ clef: Clef) -> PracticeItem { PracticeItem(pitch: p(name), clef: clef) }
+        return VStack(spacing: 16) {
+            HStack(spacing: 16) {
+                StaffView(kind: .single(.bass), note: note("F3", .bass), name: "F3")
+                StaffView(kind: .single(.treble), note: note("F#4", .treble), name: "F♯4")
+                StaffView(kind: .single(.bass), note: note("G3", .bass), aside: StaffEvent(note("F3", .bass), color: .secondary), name: "G3")
+            }
+            .frame(height: 190)
+            StaffView(kind: .grand, note: note("E4", .treble), name: "E4").frame(height: 260)
+            PianoKeyboardView(range: 36...71, named: [52, 53, 55]).frame(height: 120)
         }
     }
 

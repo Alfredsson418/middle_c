@@ -61,6 +61,7 @@ struct LearningPathTests {
             odd.chords.inversions = true
             odd.playBack.exercise = .chord
             odd.playBack.chordQualities = [.augmented]
+            odd.namesFade = false
             odd.firstTunes.hand = .left
             odd.firstTunes.level = .all
             odd.volume = 0.3

@@ -13,9 +13,9 @@ extension LearningPath {
             PathStage("firstTunes", "Your First Tunes", lessons: ["firstTunes.hand", "firstTunes.answering"],
                       practice: .tunes("Tunes with three notes", level: .threeNotes)),
             PathStage("bassClef", "The Staff and the Bass Clef", lessons: ["noteID.staff", "noteID.bassClef"],
-                      practice: .notes("Notes on the bass staff", on: .bass)),
+                      practice: .notes("Notes on the bass staff", on: .bass, isFirst: true)),
             PathStage("trebleClef", "The Treble Clef", lessons: ["noteID.trebleClef"],
-                      practice: .notes("Notes on the treble staff", on: .treble)),
+                      practice: .notes("Notes on the treble staff", on: .treble, isFirst: true)),
             PathStage("fiveFingers", "Tunes with Five Fingers", lessons: ["firstTunes.fiveFingers"],
                       practice: .tunes("Tunes with four or five notes", level: .fiveNotes)),
             PathStage("beats", "Beats and Bars", lessons: ["rhythm.beats", "rhythm.bars"],
@@ -161,11 +161,13 @@ extension PathPractice {
         }
     }
 
-    /// The naturals on one staff or both, without ledger lines unless told otherwise.
-    static func notes(_ title: String, on staff: ClefSetting, range: RangePreset = .staffOnly) -> PathPractice {
+    /// The naturals on one staff or both, without ledger lines unless told otherwise. The first time, a few notes at a
+    /// time, with names that fade.
+    static func notes(_ title: String, on staff: ClefSetting, range: RangePreset = .staffOnly, isFirst: Bool = false) -> PathPractice {
         PathPractice("noteID", title) { settings in
             settings.clefSetting = staff
-            settings.noteSet = .all
+            settings.noteSet = isFirst ? .growing : .all
+            settings.namesFade = isFirst
             settings.includeAccidentals = false
             settings.includeRareSpellings = false
             settings.acceptAnyOctave = false

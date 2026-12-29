@@ -174,15 +174,16 @@ private struct TuneContent: View {
         VStack(spacing: 12) {
             HStack(spacing: 16) {
                 Button("Previous Tune", systemImage: "chevron.left") { tunes.move(by: -1) }
-                    .help("The tune before this one")
+                    .keyboardShortcut(.leftArrow, modifiers: .command)
+                    .help("The tune before this one (⌘←)")
                 Text(tunes.item?.tune.title ?? " ")
                     .font(.system(size: 34, weight: .semibold, design: .rounded))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .frame(minWidth: 380)
                 Button("Next Tune", systemImage: "chevron.right") { tunes.move(by: 1) }
-                    .keyboardShortcut(.return, modifiers: [])
-                    .help("The next tune (Return)")
+                    .keyboardShortcut(.rightArrow, modifiers: .command)
+                    .help("The next tune (⌘→)")
             }
             .labelStyle(.iconOnly)
             .controlSize(.large)

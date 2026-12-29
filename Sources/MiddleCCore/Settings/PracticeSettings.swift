@@ -32,6 +32,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var includeAccidentals = false
     public var includeRareSpellings = false
     public var noteSet: NoteSet = .all
+    /// A note's name is shown until the note is learnt.
+    public var namesFade = false
     /// Picked in the Statistics heatmap; used when `noteSet` is `.custom`. Kept when switching away.
     public var customNotes: Set<PracticeItem> = []
     public var acceptAnyOctave = false
@@ -111,7 +113,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     /// The items the note set selects, which can be empty (a custom pick with nothing on this staff).
     public func noteSetCandidates() -> [PracticeItem] {
         switch noteSet {
-        case .all:
+        case .all, .growing:
             return rangeCandidates()
         case .landmarks:
             return clefSetting.clefs.flatMap { clef in
@@ -142,7 +144,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes, namesFade
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -157,6 +159,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         includeRareSpellings = try c.decodeIfPresent(Bool.self, forKey: .includeRareSpellings) ?? d.includeRareSpellings
         noteSet = (try? c.decodeIfPresent(NoteSet.self, forKey: .noteSet)) ?? d.noteSet
         customNotes = try c.decodeIfPresent(Set<PracticeItem>.self, forKey: .customNotes) ?? d.customNotes
+        namesFade = (try? c.decodeIfPresent(Bool.self, forKey: .namesFade)) ?? d.namesFade
         acceptAnyOctave = try c.decodeIfPresent(Bool.self, forKey: .acceptAnyOctave) ?? d.acceptAnyOctave
         octaveNaming = try c.decodeIfPresent(OctaveNaming.self, forKey: .octaveNaming) ?? d.octaveNaming
         delayAfterCorrect = try c.decodeIfPresent(Double.self, forKey: .delayAfterCorrect) ?? d.delayAfterCorrect

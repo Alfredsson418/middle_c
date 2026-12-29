@@ -78,6 +78,8 @@ private struct PracticeSettingsForm: View {
                 Picker("Practise", selection: $settings.value.noteSet) {
                     ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
                 }
+                Toggle("Show names of new notes", isOn: $settings.value.namesFade)
+                    .help("Above the note at first, then only on its key, and gone once you know it")
                 Toggle("Include sharps and flats", isOn: $settings.value.includeAccidentals)
                     .disabled(settings.value.noteSet == .landmarks || settings.value.noteSet == .custom)
                 Toggle("Include E♯, B♯, F♭ and C♭", isOn: $settings.value.includeRareSpellings)
@@ -112,6 +114,8 @@ enum NoteSetDescription {
         switch settings.noteSet {
         case .all:
             return "Every note in the range below."
+        case .growing:
+            return "Three notes at first, around the line the clef is named for, and one more each time you know them all. The range below says how far it goes."
         case .landmarks:
             let names = settings.clefSetting.clefs.map { clef in
                 "\(clef.title): " + NoteSet.landmarks(for: clef).map { $0.name(naming) }.joined(separator: ", ")

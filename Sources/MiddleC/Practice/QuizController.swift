@@ -40,6 +40,9 @@ final class QuizController {
         input.addPauseHandler { [weak self] in self?.pauseChanged($0) }
     }
 
+    /// What can be asked now. A sprint is always over every note, so that its best can be compared.
+    private var asked: [PracticeItem] { sprint == nil ? settings.value.asked(stats: stats.book) : settings.value.candidates() }
+
     var lastAttempt: QuizSession.Attempt? {
         if case .revealed(let attempt) = session.phase { attempt } else { nil }
     }
@@ -80,7 +83,7 @@ final class QuizController {
     func settingsChanged() {
         guard isActive else { return }
         if let sprint, sprint.key != settings.value.sprintKey { stopSprint() }
-        if let item = session.currentItem, !settings.value.candidates().contains(item) { next() }
+        if let item = session.currentItem, !asked.contains(item) { next() }
     }
 
     // MARK: Sprint
@@ -176,8 +179,7 @@ final class QuizController {
         search = nil
         // During the countdown the staff stays empty.
         if let sprint, !sprint.hasStarted(at: .now) { return }
-        let candidates = settings.value.candidates()
-        guard let item = selector.select(from: candidates, stats: stats.book,
+        guard let item = selector.select(from: asked, stats: stats.book,
                                          excluding: session.currentItem, using: &rng) else { return }
         session.present(item)
     }
