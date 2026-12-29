@@ -46,6 +46,8 @@ final class StatsController {
             savingDisabled = true
             problem = "Couldn't load stats (\(error.localizedDescription)). Not saving this session, to keep the existing file intact."
         }
+        // Also for a week that hasn't had any practice yet. It's saved with the first answer.
+        beginWeek()
     }
 
     /// Called with every answer (its mode, and whether it was right) once it's in the book, before it's saved.
@@ -73,6 +75,7 @@ final class StatsController {
     var fileURL: URL? { store?.url }
 
     func record<Item>(_ attempt: Quiz<Item>.Attempt) {
+        beginWeek()
         book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime,
                     onsets: attempt.onsets, at: .now,
                     sinceLastAnswer: secondsSinceLastAnswer())
@@ -82,6 +85,7 @@ final class StatsController {
 
     /// Extra results that aren't a whole quiz item, e.g. one degree of a scale. Saved in one go.
     func record(keys results: [(key: String, isCorrect: Bool)], responseTime: Duration) {
+        beginWeek()
         for result in results {
             book.entries[result.key, default: NoteStats()].record(isCorrect: result.isCorrect, responseTime: responseTime,
                                                                    at: .now)
@@ -90,16 +94,21 @@ final class StatsController {
     }
 
     func record(_ run: RhythmRun) {
+        beginWeek()
         book.record(run, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
         answered(mode: "rhythm", isCorrect: run.isClean)
         save()
     }
 
     func record(_ run: KeyRun, of take: GrooveTake) {
+        beginWeek()
         book.record(run, of: take, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
         answered(mode: DrumSettings.groovesMode, isCorrect: TempoResult(run).isClean)
         save()
     }
+
+    /// Before anything's recorded, so that the first answers of a week count as its own.
+    private func beginWeek() { book.beginWeek(.now, calendar: .current) }
 
     /// Seconds since the answer before this one, in any mode; nil for the first since launch.
     private func secondsSinceLastAnswer() -> Double? {
@@ -134,6 +143,7 @@ final class StatsController {
 
     func resetAll() {
         book = StatsBook()
+        beginWeek()
         save()
         // The lessons and paths aren't reset, nor what they show.
         onProgress?(true)

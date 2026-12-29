@@ -49,6 +49,7 @@ place in the order are under [Future work](#future-work).
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Milestones: 55 things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
 | Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
+| Looking back on the week, on the Today page: practice, what was learnt, what got faster, milestones, and what to try next; nothing about a slower or shorter week | Done |
 | Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
