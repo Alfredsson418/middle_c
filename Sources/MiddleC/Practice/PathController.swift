@@ -111,6 +111,7 @@ final class PathController {
         own.metronome.volume = changed.metronome.volume
         own.firstTunes.bpm = changed.firstTunes.bpm
         own.firstTunes.bandVolume = changed.firstTunes.bandVolume
+        own.firstTunes.tempoFollows = changed.firstTunes.tempoFollows
         if own != settings.value { settings.value = own }
     }
 }

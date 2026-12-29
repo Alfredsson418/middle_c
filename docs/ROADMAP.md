@@ -32,7 +32,7 @@ place in the order are under [Future work](#future-work).
 | Finding a missed answer: in every mode at your own pace, what you missed stays, with hints, until you find it; only the first try counts | Done |
 | Missed answers come back after a few other questions, and once more later | Done |
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
-| First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, or both with long notes or chords in the left, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hands | Done |
+| First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, or both with long notes or chords in the left, with the next key lit and finger numbers; then with the band, whose tempo follows how it goes; an easy call and response with three notes; stats per tune and hands | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |

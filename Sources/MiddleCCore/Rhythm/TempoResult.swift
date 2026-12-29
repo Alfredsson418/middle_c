@@ -26,6 +26,12 @@ public struct TempoResult: Sendable, Equatable {
 
     public var isClean: Bool { extras == 0 && marks.allSatisfy { $0 == .right } }
 
+    /// Every note found, whenever it came, and nothing else played.
+    public var isComplete: Bool { extras == 0 && marks.allSatisfy { $0?.isRightKey == true } }
+
+    /// How many of the notes were found, 0…1.
+    public var foundShare: Double { marks.isEmpty ? 0 : Double(marks.count { $0?.isRightKey == true }) / Double(marks.count) }
+
     public var mistakes: Int { extras + marks.count { $0 != .right } }
 
     /// "5 right, 1 late, 1 wrong key".

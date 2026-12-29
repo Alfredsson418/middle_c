@@ -96,8 +96,64 @@ enum SoundCheck {
         try? await Task.sleep(for: .seconds(1.5))
         let changed = band.tune == second && band.bar == 0
         band.stop()
+        await checkNewTempo()
         let ok = countsIn && later == 1 && changed && band.chord == nil
         print("\(ok ? "✔" : "✘") Band plays: count-in \(countsIn), then bar \(later.map { "\($0 + 1)" } ?? "none"), changes tune \(changed)")
+    }
+
+    /// The band goes over to another tempo when the form comes round: exactly there, and heard when `grid` says so.
+    private static func checkNewTempo() async {
+        do {
+            let (change, gaps) = try loopChange()
+            let band = Band()
+            band.volume = 0
+            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .pop, chords: [SpelledChord(root: PitchName("C")!, quality: .major)])
+            band.start(tune, bpm: 160)
+            while band.bar == nil, band.isRunning { try await Task.sleep(for: .milliseconds(5)) }
+            band.getReady([120])
+            var rounds = 1, goesOver = false
+            while !goesOver, rounds < 8, let grid = band.grid {
+                try await Task.sleep(until: grid.time(ofBeat: Double(4 * rounds) - 0.5), clock: .continuous)
+                goesOver = band.goOver(to: 120, afterRounds: rounds)
+                rounds += 1
+            }
+            let due = band.grid?.start
+            while goesOver, band.bpm != 120 { try await Task.sleep(for: .milliseconds(2)) }
+            // Looked for every 30 ms, and by the piece the player is about to render, so it's never exact.
+            let late = due.map { $0.duration(to: .now).seconds * 1000 } ?? .infinity
+            band.stop()
+            let ok = change == 20_000 && gaps == 0 && goesOver && (-20...60).contains(late)
+            print("\(ok ? "✔" : "✘") Band changes tempo: at frame \(change.map(String.init) ?? "none") of 20000, \(gaps) empty, "
+                  + "heard \(String(format: "%.0f", late)) ms after the grid's first beat")
+        } catch {
+            print("✘ Band changes tempo: \(error)")
+        }
+    }
+
+    /// The player by itself: a loop of 10,000 frames, and what takes its place. Where that begins, and how many frames are empty.
+    private static func loopChange() throws -> (at: Int?, gaps: Int) {
+        func buffer(_ value: Float) -> AVAudioPCMBuffer {
+            let buffer = AVAudioPCMBuffer(pcmFormat: BandRenderer.format, frameCapacity: 10_000)!
+            buffer.frameLength = 10_000
+            for channel in 0..<2 { buffer.floatChannelData![channel].update(repeating: value, count: 10_000) }
+            return buffer
+        }
+        let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+        try engine.enableManualRenderingMode(.offline, format: BandRenderer.format, maximumFrameCount: 1000)
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: BandRenderer.format)
+        try engine.start()
+        defer { engine.stop() }
+        player.scheduleBuffer(buffer(0.1), at: nil, options: .loops, completionHandler: nil)
+        player.play()
+        let piece = AVAudioPCMBuffer(pcmFormat: BandRenderer.format, frameCapacity: 1000)!
+        var samples: [Float] = []
+        for part in 0..<60 {
+            if part == 14 { player.scheduleBuffer(buffer(0.3), at: nil, options: [.interruptsAtLoop, .loops], completionHandler: nil) }
+            guard try engine.renderOffline(1000, to: piece) == .success else { throw MetronomeError.noOutput }
+            samples += UnsafeBufferPointer(start: piece.floatChannelData![0], count: Int(piece.frameLength))
+        }
+        return (samples.firstIndex { $0 > 0.2 }, samples.count { $0 < 0.05 })
     }
 
     private static func peak(_ buffer: AVAudioPCMBuffer) -> Float {

@@ -81,6 +81,7 @@ struct FirstTunesView: View {
         .onChange(of: settings.value.firstTunes.bpm) {
             if exercise == .tunes { tunes.tempoChanged() } else { band.change(to: Self.threeNotes, bpm: settings.value.firstTunes.bpm) }
         }
+        .onChange(of: settings.value.firstTunes.tempoFollows) { tunes.followTempo() }
         .onChange(of: input.isPracticePaused) {
             guard input.isPracticePaused else { return }
             if exercise == .tunes { tunes.stopBand() } else { band.stop() }
@@ -146,15 +147,20 @@ private struct TuneMenu: View {
 /// The band's tempo and volume.
 private struct TuneBandMenu: View {
     @Binding var settings: FirstTunesSettings
+    @Environment(Band.self) private var band
     @State private var isShown = false
 
     var body: some View {
-        Button("\(settings.bpm) BPM") { isShown = true }
+        Button("\(band.isRunning && band.bpm > 0 ? band.bpm : settings.bpm) BPM") { isShown = true }
             .monospacedDigit()
             .help("The band’s tempo and volume")
             .popover(isPresented: $isShown, arrowEdge: .bottom) {
                 Form {
                     TempoRow(bpm: $settings.bpm, range: FirstTunesSettings.tempoRange)
+                    Toggle(isOn: $settings.tempoFollows) {
+                        Text("Follow my playing")
+                        Text("Starts at this tempo, then a little faster after each round with every note, and slower if it gets hard")
+                    }
                     LabeledContent("Volume") { Slider(value: $settings.bandVolume, in: 0...1).labelsHidden() }
                 }
                 .formStyle(.grouped)
@@ -195,7 +201,7 @@ private struct TuneContent: View {
                 TuneScore(item: item, colors: tunes.noteColors, next: tunes.next, showsFingers: settings.value.firstTunes.showsFingers)
                     .frame(maxWidth: 860, maxHeight: .infinity)
                 TuneFeedback(item: item, next: tunes.next, attempt: tunes.lastAttempt, hint: tunes.hint, isWithBand: tunes.isWithBand,
-                             isCountingIn: band.bar == nil, lastRound: tunes.lastRound)
+                             isCountingIn: band.bar == nil, lastRound: tunes.lastRound, tempo: tunes.tempo)
                     .frame(height: 60)
                 TuneActions().frame(height: 40).padding(.bottom, 12)
             }
@@ -228,12 +234,13 @@ struct TuneFeedback: View {
     var isWithBand = false
     var isCountingIn = false
     var lastRound: TempoResult?
+    var tempo: FollowingTempo?
 
     var body: some View {
         VStack(spacing: 4) {
             if isWithBand {
                 Text(isCountingIn ? "\(item.tune.beatsPerBar == 3 ? "Three" : "Four") clicks, and then you’re in" : "Keep going: the band doesn’t stop").font(.title2.weight(.semibold))
-                Text(lastRound.map(summary) ?? "Missed a note? Let it go, and come back in where you can.").foregroundStyle(.secondary)
+                Text(lastRound.map { [summary($0), tempo?.news].compactMap(\.self).joined(separator: ". ") } ?? "Missed a note? Let it go, and come back in where you can.").foregroundStyle(.secondary)
             } else if let attempt {
                 Text(attempt.isCorrect ? "That’s the whole tune!" : "You found every note").font(.title2.weight(.semibold))
                     .foregroundStyle(attempt.isCorrect ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
@@ -265,9 +272,14 @@ struct TuneFeedback: View {
 
     private func summary(_ result: TempoResult) -> String {
         let right = result.marks.count { $0?.isRightKey == true }
-        if right == result.marks.count { return result.extras == 0 ? "Every note, last time round!" : "Every note last time round, and a few more" }
+        if right == result.marks.count { return result.extras == 0 ? "Every note, last time round" : "Every note last time round, and a few more" }
         return "\(right) of \(result.marks.count) notes last time round"
     }
+}
+
+extension FollowingTempo {
+    /// "A little faster now: 76 BPM"; nil when the tempo stayed.
+    var news: String? { change.map { "A little \($0 == .faster ? "faster" : "slower") now: \(bpm) BPM" } }
 }
 
 private struct TuneActions: View {
@@ -445,11 +457,12 @@ struct FirstTunesSettingsForm: View {
             }
             Section {
                 TempoRow(bpm: $settings.value.firstTunes.bpm, range: FirstTunesSettings.tempoRange)
+                Toggle("Follow my playing", isOn: $settings.value.firstTunes.tempoFollows)
                 LabeledContent("Volume") { Slider(value: $settings.value.firstTunes.bandVolume, in: 0...1).labelsHidden() }
             } header: {
                 Text("Band")
             } footer: {
-                Text("The band joins in on a tune once you’ve played it through.")
+                Text("The band joins in on a tune once you’ve played it through. When it follows your playing, it gets a little faster after each round with every note, and slower after two hard rounds.")
             }
         }
         .formStyle(.grouped)

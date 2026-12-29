@@ -14,6 +14,8 @@ final class TuneController {
     private(set) var round: TempoResult?
     /// The round before it.
     private(set) var lastRound: TempoResult?
+    /// The band's tempo when it follows the player.
+    private(set) var tempo: FollowingTempo?
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let stats: StatsController
@@ -157,6 +159,7 @@ final class TuneController {
         lastRound = nil
         band.volume = settings.value.firstTunes.bandVolume
         band.start(item.bandTune, bpm: settings.value.firstTunes.bpm)
+        followTempo()
         follower = Task { [weak self] in
             while !Task.isCancelled {
                 self?.follow()
@@ -174,12 +177,22 @@ final class TuneController {
         take = nil
         run = nil
         round = nil
+        tempo = nil
         if let item { session.present(item) }
     }
 
-    /// The tempo changed: it starts over at the new one.
+    /// The player set another tempo: it starts over at that one.
     func tempoChanged() {
-        if isWithBand, let item { band.change(to: item.bandTune, bpm: settings.value.firstTunes.bpm) }
+        guard isWithBand, let item else { return }
+        band.change(to: item.bandTune, bpm: settings.value.firstTunes.bpm)
+        followTempo()
+    }
+
+    /// Following was turned on or off. Off, the band stays at the tempo it has.
+    func followTempo() {
+        guard isWithBand else { return }
+        let own = settings.value.firstTunes
+        tempo = own.tempoFollows ? FollowingTempo(bpm: own.bpm, in: FirstTunesSettings.tempoRange) : nil
     }
 
     private func follow() {
@@ -192,10 +205,18 @@ final class TuneController {
             take = band.take
             roundIndex = 0
             begin(item, on: grid)
+            if let tempo { band.getReady(tempo.choices) }
         } else if grid.beat(at: .now) >= Double(roundIndex + 1) * beats - Self.earlyBeats {
             finishRound(of: item, seconds: beats * grid.beatDuration.seconds)
-            roundIndex += 1
-            begin(item, on: grid)
+            if let tempo, tempo.bpm != Int(grid.bpm), band.goOver(to: tempo.bpm, afterRounds: roundIndex + 1), let new = band.grid {
+                take = band.take
+                roundIndex = 0
+                begin(item, on: new)
+            } else {
+                roundIndex += 1
+                begin(item, on: grid)
+            }
+            if let tempo { band.getReady(tempo.choices + [tempo.bpm]) }
         }
         run?.advance(to: .now)
         publish()
@@ -226,8 +247,8 @@ final class TuneController {
         guard let run, !run.played.isEmpty else { return lastRound = nil }
         let result = TempoResult(run)
         lastRound = result
-        let isComplete = result.extras == 0 && result.marks.allSatisfy { $0?.isRightKey == true }
-        if isComplete {
+        tempo?.roundEnded(share: result.foundShare, isClean: result.isComplete)
+        if result.isComplete {
             stats.note(.tuneWithBand)
             let keys = run.played.compactMap(UInt8.init(exactly:))
             stats.record(.init(item: item, played: keys.first ?? 0, playedNotes: keys, isCorrect: true, responseTime: .seconds(seconds),

@@ -144,7 +144,7 @@ public enum FirstTunesLessons {
                 "**Look ahead.** While one note sounds, your eyes can already be on the next one. That’s what keeps a tune going."
             ),
             LessonStep(
-                "**With the band**, the beat doesn’t wait. If you miss a note, let it go and come back in where you can. Going on is a skill of its own, and the one other players notice."
+                "**With the band**, the beat doesn’t wait. If you miss a note, let it go and come back in where you can. Going on is a skill of its own, and the one other players notice. After a round with every note the band gets a little faster, and if it gets hard it slows down again."
             ),
         ],
         cheatSheet: CheatSheet(

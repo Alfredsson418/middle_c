@@ -30,8 +30,17 @@ final class Band {
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var configObserver: NSObjectProtocol?
-    @ObservationIgnored private var bpm = 0
-    @ObservationIgnored private var countInFrames: AVAudioFramePosition = 0
+    /// The tempo being heard; 0 while stopped.
+    private(set) var bpm = 0
+    /// Where the form's first beat is, in the player's frames.
+    @ObservationIgnored private var origin: AVAudioFramePosition = 0
+    @ObservationIgnored private var formFrames: AVAudioFramePosition = 1
+    /// The same tune at tempos it may go over to.
+    @ObservationIgnored private var ready: [Int: AVAudioPCMBuffer] = [:]
+    @ObservationIgnored private var getsReady: Task<Void, Never>?
+    /// What's heard until the form comes round to the new tempo.
+    @ObservationIgnored private var before: (origin: AVAudioFramePosition, frames: AVAudioFramePosition)?
+    @ObservationIgnored private var nextBPM = 0
 
     /// Time to get going before the first beat.
     private static let leadIn: Duration = .milliseconds(150)
@@ -77,11 +86,15 @@ final class Band {
 
     func stop() {
         preparation?.cancel()
+        getsReady?.cancel()
         follower?.cancel()
         player.stop()
         lead.stop()
         engine.stop()
         isRunning = false
+        ready = [:]
+        before = nil
+        bpm = 0
         tune = nil
         bar = nil
         grid = nil
@@ -92,8 +105,43 @@ final class Band {
         guard isRunning, let grid else { return false }
         let heard = grid.time(ofBeat: Double(beat)), latency = Duration.seconds(engine.outputNode.presentationLatency)
         guard ContinuousClock.now + latency + .milliseconds(40) < heard else { return false }
-        let frame = countInFrames + AVAudioFramePosition((Double(beat) * Self.format.sampleRate * 60 / grid.bpm).rounded())
+        let frame = origin + AVAudioFramePosition((Double(beat) * Self.format.sampleRate * 60 / grid.bpm).rounded())
         lead.scheduleBuffer(phrase, at: AVAudioTime(sampleTime: frame, atRate: Self.format.sampleRate), options: [], completionHandler: nil)
+        return true
+    }
+
+    /// Renders the tune at other tempos while it plays, for `goOver(to:)`.
+    func getReady(_ tempos: [Int]) {
+        guard isRunning, let tune else { return }
+        ready = ready.filter { tempos.contains($0.key) }
+        let missing = tempos.filter { ready[$0] == nil }, take = take
+        getsReady?.cancel()
+        getsReady = Task { [weak self] in
+            for bpm in missing {
+                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm), !Task.isCancelled,
+                      let self, self.take == take else { return }
+                self.ready[bpm] = form
+            }
+        }
+    }
+
+    /// Goes over to a tempo that's ready once the form has been played `rounds` times, without a gap. False if it isn't ready,
+    /// or too late for that. `grid` and `take` are the new round's at once; `bar` and `bpm` follow when it's heard.
+    func goOver(to tempo: Int, afterRounds rounds: Int) -> Bool {
+        guard isRunning, before == nil, let form = ready[tempo], let grid, let node = player.lastRenderTime, node.isSampleTimeValid,
+              let time = player.playerTime(forNodeTime: node) else { return false }
+        let position = AVAudioFramePosition(Double(time.sampleTime) / time.sampleRate * Self.format.sampleRate)
+        let next = origin + AVAudioFramePosition(rounds) * formFrames
+        // The player only takes it at the end of the round it's in.
+        guard (AVAudioFramePosition(Self.format.sampleRate * 0.06)...formFrames).contains(next - position) else { return false }
+        player.scheduleBuffer(form, at: nil, options: [.interruptsAtLoop, .loops], completionHandler: nil)
+        self.grid = BeatGrid(start: grid.start + .seconds(Double(next - origin) / Self.format.sampleRate), bpm: Double(tempo))
+        before = (origin, formFrames)
+        origin = next
+        formFrames = AVAudioFramePosition(form.frameLength)
+        ready = [:]
+        take += 1
+        nextBPM = tempo
         return true
     }
 
@@ -119,6 +167,9 @@ final class Band {
 
     private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, tune: BandTune, bpm: Int) throws {
         follower?.cancel()
+        getsReady?.cancel()
+        ready = [:]
+        before = nil
         player.stop()
         lead.stop()
         if !engine.isRunning {
@@ -132,32 +183,37 @@ final class Band {
         let start = ContinuousClock.now + Self.leadIn, time = AVAudioTime(hostTime: HostClock.hostTime(start))
         player.play(at: time)
         lead.play(at: time)
-        countInFrames = AVAudioFramePosition(countIn?.frameLength ?? 0)
+        origin = AVAudioFramePosition(countIn?.frameLength ?? 0)
+        formFrames = AVAudioFramePosition(form.frameLength)
         take += 1
-        grid = BeatGrid(start: start + .seconds(Double(countInFrames) / Self.format.sampleRate + engine.outputNode.presentationLatency),
+        grid = BeatGrid(start: start + .seconds(Double(origin) / Self.format.sampleRate + engine.outputNode.presentationLatency),
                         bpm: Double(bpm))
         self.tune = tune
         self.bpm = bpm
         bar = nil
-        let before = Double(countInFrames), formFrames = Double(form.frameLength)
         follower = Task { [weak self] in
             while !Task.isCancelled {
-                self?.follow(countIn: before, form: formFrames)
+                self?.follow()
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
     }
 
     /// Finds the bar from the player's own clock. Set only when it changes, so views aren't redrawn for nothing.
-    private func follow(countIn: Double, form: Double) {
+    private func follow() {
         guard let tune, let node = player.lastRenderTime, node.isSampleTimeValid,
               let time = player.playerTime(forNodeTime: node) else { return }
         let latency = engine.outputNode.presentationLatency
-        grid?.start = HostClock.instant(hostTime: node.hostTime) + .seconds(countIn / Self.format.sampleRate
+        grid?.start = HostClock.instant(hostTime: node.hostTime) + .seconds(Double(origin) / Self.format.sampleRate
                                                                             - Double(time.sampleTime) / time.sampleRate + latency)
         let heard = Double(time.sampleTime) / time.sampleRate - latency
-        let frame = heard * Self.format.sampleRate - countIn
-        let now = frame < 0 ? nil : tune.bar(atBeat: frame / form * Double(tune.beats))
+        let position = heard * Self.format.sampleRate
+        if before != nil, position >= Double(origin) {
+            before = nil
+            bpm = nextBPM
+        }
+        let frame = position - Double(before?.origin ?? origin)
+        let now = frame < 0 ? nil : tune.bar(atBeat: frame / Double(before?.frames ?? formFrames) * Double(tune.beats))
         if now != bar { bar = now }
     }
 
