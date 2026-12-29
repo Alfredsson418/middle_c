@@ -155,6 +155,7 @@ extension PathPractice {
             settings.firstTunes.hand = hand
             settings.firstTunes.bpm = own.bpm
             settings.firstTunes.bandVolume = own.bandVolume
+            settings.firstTunes.tempoFollows = own.tempoFollows
         }
     }
 

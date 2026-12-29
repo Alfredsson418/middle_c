@@ -319,6 +319,8 @@ public struct FirstTunesSettings: Codable, Sendable, Equatable {
     /// The band's tempo: slow, as it's for hands that are new to this.
     public var bpm = 72
     public var bandVolume = 0.6
+    /// The band gets a little faster when it goes well, and slower when it doesn't.
+    public var tempoFollows = true
 
     public static let tempoRange = 50...120
 
@@ -328,7 +330,7 @@ public struct FirstTunesSettings: Codable, Sendable, Equatable {
         Tune.all.filter { level == .all || $0.level == level }.map { TuneItem(tune: $0, hand: hand) }
     }
 
-    private enum CodingKeys: String, CodingKey { case hand, level, lightsNextKey, showsFingers, bpm, bandVolume }
+    private enum CodingKeys: String, CodingKey { case hand, level, lightsNextKey, showsFingers, bpm, bandVolume, tempoFollows }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -338,6 +340,7 @@ public struct FirstTunesSettings: Codable, Sendable, Equatable {
         lightsNextKey = (try? c.decodeIfPresent(Bool.self, forKey: .lightsNextKey)) ?? d.lightsNextKey
         showsFingers = (try? c.decodeIfPresent(Bool.self, forKey: .showsFingers)) ?? d.showsFingers
         bpm = ((try? c.decodeIfPresent(Int.self, forKey: .bpm)) ?? d.bpm).clamped(to: Self.tempoRange)
+        tempoFollows = (try? c.decodeIfPresent(Bool.self, forKey: .tempoFollows)) ?? d.tempoFollows
         bandVolume = ((try? c.decodeIfPresent(Double.self, forKey: .bandVolume)) ?? d.bandVolume).clamped(to: 0...1)
     }
 }

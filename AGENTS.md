@@ -154,6 +154,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   of copyright, or our own (`isOurs`).
   With both hands (`TuneHands.both`, `.chords`) the left holds what lies under it of the bar's chord, so nothing about it is written per tune. `TuneController` waits
   for each note by itself, and with the band judges a `KeyRun` per round on `Band.grid`; nothing is red there, as it's for beginners.
+  `FollowingTempo` (Core) decides each round's tempo from the one before; `Band.getReady` renders what it could be, and `goOver` changes
+  at the end of a round without a gap (`make sound-check` measures it).
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened. The `first-tunes` snapshot sheet shows it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
