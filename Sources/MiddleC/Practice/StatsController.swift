@@ -128,6 +128,7 @@ final class StatsController {
     func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
         let previous = book.recordSprint(result, key: key)
         save()
+        onProgress?(false)
         return previous
     }
 

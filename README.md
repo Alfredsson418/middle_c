@@ -160,7 +160,7 @@ the rows from `1`, `Q`, `A` and `Z`.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. Below it, a calendar of the past year.
 - **Progress**: your practice time and accuracy over weeks and months, for each kind of practice, with export for spreadsheets. It also
-  collects your milestones, such as your first tune with the band: kept once reached, with no points and no days in a row to keep up.
+  collects your milestones, such as your first tune with the band or mastering the bass staff: kept once reached, with no points and no days in a row to keep up.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've
   already practised are skipped.
 

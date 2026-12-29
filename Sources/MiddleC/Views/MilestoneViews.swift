@@ -58,8 +58,8 @@ struct MilestoneSection: View {
                 ForEach(showsAll ? reached : Array(reached.prefix(Self.latest)), id: \.milestone.id) { milestone, day in
                     MilestoneCell(milestone: milestone, isReached: true, detail: day.flatMap(date).map { "Reached \($0)" } ?? "Reached")
                 }
-                ForEach(showsAll ? ahead : Array(ahead.prefix(Self.next))) { milestone in
-                    MilestoneCell(milestone: milestone, isReached: false, detail: milestone.detail)
+                ForEach(showsAll ? ahead : book.nextMilestones(on: instrument, Self.next)) { milestone in
+                    MilestoneCell(milestone: milestone, isReached: false, detail: milestone.detail, count: milestone.count(in: book))
                 }
             }
             Text("They’re kept once you’ve reached them, and come in any order.").font(.caption).foregroundStyle(.secondary)
@@ -80,6 +80,7 @@ private struct MilestoneCell: View {
     let milestone: Milestone
     let isReached: Bool
     let detail: String
+    var count: Milestone.Count?
 
     var body: some View {
         GroupBox {
@@ -91,10 +92,15 @@ private struct MilestoneCell: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(milestone.title).fontWeight(.semibold).foregroundStyle(isReached ? .primary : .secondary).lineLimit(1)
                     Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+                    if let count, count.done > 0 {
+                        ProgressView(value: count.share) { EmptyView() } currentValueLabel: { Text("\(count.done.formatted()) of \(count.total.formatted())") }
+                            .controlSize(.small)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(4)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .help(milestone.detail)
         .accessibilityElement(children: .combine)

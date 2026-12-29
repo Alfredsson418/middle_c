@@ -32,11 +32,58 @@ public struct Milestone: Identifiable, Sendable {
 
         func learnt(_ keys: Set<String>) -> Bool { keys.allSatisfy { SmallSteps.isLearnt(book.entries[$0]) } }
 
+        /// "Mastered" in the statistics, and not only by a few quick answers.
+        private func isMastered(_ key: String) -> Bool {
+            guard let stats = book.entries[key], stats.correct >= 5,
+                  let score = Mastery.score(stats, measure: Mastery.Measure(mode: PracticeHistory.modeID(ofKey: key))) else { return false }
+            return Mastery.tier(for: score) == Mastery.tierCount - 1
+        }
+
+        func mastered(of keys: Set<String>) -> Count { Count(done: keys.count(where: isMastered), total: keys.count) }
+
+        /// Everything mastered, or in one mode. The parts of a scale or a groove don't count beside the whole.
+        func mastered(_ mode: String? = nil, total: Int) -> Count {
+            Count(done: book.entries.keys.count { key in
+                (mode == nil || PracticeHistory.modeID(ofKey: key) == mode) && !ModeStanding.isPart(key) && isMastered(key)
+            }, total: total)
+        }
+
+        /// Items that were right five times or more, with an average within `seconds` (or whatever the mode keeps as its time).
+        func within(_ seconds: Double, prefix: String, total: Int) -> Count {
+            Count(done: book.entries.count { key, stats in
+                key.hasPrefix(prefix) && stats.correct >= 5 && (stats.averageResponseTime ?? .infinity) <= seconds
+            }, total: total)
+        }
+
+        /// A day with at least this many answers, and this share of them right on the first try.
+        func hasDay(answers: Int, accuracy: Double) -> Bool {
+            book.history.days.values.contains { modes in
+                let day = modes.values.reduce(PracticeActivity(), +)
+                return day.judged >= answers && (day.accuracy ?? 0) >= accuracy
+            }
+        }
+
+        var answers: Int { book.history.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.answers } } }
+
         func hasFinishedStage(of learningPath: LearningPath) -> Bool {
             learningPath.stages.contains { path.reached.contains($0.id) && $0.lessons.allSatisfy(lessons.contains) }
         }
 
         var hours: Double { book.history.days.values.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.seconds } } / 3600 }
+    }
+
+    /// How far along something counted is.
+    public struct Count: Sendable, Equatable {
+        public var done: Int
+        public var total: Int
+
+        public init(done: Int, total: Int) {
+            self.done = min(done, total)
+            self.total = total
+        }
+
+        var isReached: Bool { total > 0 && done >= total }
+        public var share: Double { total == 0 ? 0 : Double(done) / Double(total) }
     }
 
     /// What isn't in the statistics, and has to be noted when it happens.
@@ -57,6 +104,8 @@ public struct Milestone: Identifiable, Sendable {
     /// Nil for practice on any.
     public let instrument: Instrument?
     let isReached: @Sendable (Facts) -> Bool
+    /// For those that are counted.
+    private let counting: (@Sendable (Facts) -> Count)?
 
     init(_ id: String, _ title: String, _ detail: String, symbol: String, on instrument: Instrument? = .piano,
          isReached: @escaping @Sendable (Facts) -> Bool) {
@@ -66,7 +115,22 @@ public struct Milestone: Identifiable, Sendable {
         self.symbol = symbol
         self.instrument = instrument
         self.isReached = isReached
+        counting = nil
     }
+
+    init(_ id: String, _ title: String, _ detail: String, symbol: String, on instrument: Instrument? = .piano,
+         counting: @escaping @Sendable (Facts) -> Count) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.symbol = symbol
+        self.instrument = instrument
+        self.counting = counting
+        isReached = { counting($0).isReached }
+    }
+
+    /// "6 of 9", from the statistics alone. Nil when it isn't counted.
+    public func count(in book: StatsBook) -> Count? { counting?(Facts(book: book)) }
 
     public static func milestone(id: String) -> Milestone? { all.first { $0.id == id } }
 
@@ -81,8 +145,59 @@ public struct Milestone: Identifiable, Sendable {
     private static let trebleNotes = LearningPath.stage(id: "trebleClef")!.practice.statsKeys
     private static let whiteKeys = LearningPath.stage(id: "keys")!.practice.statsKeys
 
+    private static func keys(_ stages: String...) -> Set<String> {
+        stages.reduce(into: []) { $0.formUnion(LearningPath.stage(id: $1)!.practice.statsKeys) }
+    }
+    private static let ledgerLines = keys("grandStaff").subtracting(bassNotes).subtracting(trebleNotes)
+    private static let allKeys = keys("accidentals")
+    private static let intervals = keys("intervalShapes", "wideIntervals")
+    private static let signatures = keys("signatures")
+    private static let triads = keys("triads")
+
+    /// What the statistics rate and measure.
+    private static let fromStatistics: [Milestone] = [
+        // How well.
+        Milestone("firstMastered", "First One Mastered", "Get a note, a chord or anything else rated Mastered", symbol: "star", on: nil) { $0.mastered(total: 1) },
+        Milestone("masteringBass", "Mastering Bass", "Have every note on the bass staff rated Mastered", symbol: "b.circle.fill") { $0.mastered(of: bassNotes) },
+        Milestone("masteringTreble", "Mastering Treble", "Have every note on the treble staff rated Mastered", symbol: "t.circle.fill") { $0.mastered(of: trebleNotes) },
+        Milestone("masteringLedgerLines", "Mastering Ledger Lines", "Master the notes just above and below both staves", symbol: "line.3.horizontal") { $0.mastered(of: ledgerLines) },
+        Milestone("masteringKeys", "Mastering the Keyboard", "Master finding every key by name, black ones too", symbol: "pianokeys.inverse") { $0.mastered(of: allKeys) },
+        Milestone("masteringIntervals", "Mastering Intervals", "Master reading every interval up to an octave", symbol: "arrow.up.and.down") { $0.mastered(of: intervals) },
+        Milestone("masteringSignatures", "Mastering Key Signatures", "Master the major keys with up to two signs", symbol: "number") { $0.mastered(of: signatures) },
+        Milestone("masteringChords", "Mastering Chords", "Master playing the major and minor chords from their symbols", symbol: "square.stack.3d.up.fill") { $0.mastered(of: triads) },
+        Milestone("masteringScales", "Mastering Scales", "Get ten scales rated Mastered", symbol: "stairs") { $0.mastered("scales", total: 10) },
+        Milestone("masteringEar", "Golden Ear", "Master ten sounds by ear", symbol: "ear.badge.waveform") { $0.mastered("playBack", total: 10) },
+        Milestone("masteringPads", "Mastering the Pads", "Master finding eight drums on your pads", symbol: "circle.grid.3x3.fill", on: .drums) { $0.mastered(DrumSettings.padsMode, total: 8) },
+        Milestone("fiftyMastered", "Fifty Mastered", "Get fifty things rated Mastered, of any kind", symbol: "star.leadinghalf.filled", on: nil) { $0.mastered(total: 50) },
+        Milestone("twoHundredMastered", "Two Hundred Mastered", "Get two hundred things rated Mastered, of any kind", symbol: "star.fill", on: nil) { $0.mastered(total: 200) },
+        // How exactly.
+        Milestone("steadyAim", "Steady Aim", "Get 90% right on the first try, in a day of 20 answers or more", symbol: "scope", on: nil) { $0.hasDay(answers: 20, accuracy: 0.9) },
+        Milestone("precisionMaster", "Precision Master", "Get 95% right on the first try, in a day of 50 answers or more", symbol: "target", on: nil) { $0.hasDay(answers: 50, accuracy: 0.95) },
+        Milestone("notASlip", "Not a Single Slip", "Get everything right on the first try, in a day of 25 answers or more", symbol: "checkmark.seal", on: nil) { $0.hasDay(answers: 25, accuracy: 1) },
+        Milestone("onTheBeat", "Right on the Beat", "Average within 30 milliseconds of the beat in five kinds of rhythm", symbol: "metronome.fill") {
+            $0.within(0.03, prefix: RhythmFigure.statsPrefix, total: 5)
+        },
+        Milestone("evenFingers", "Even Fingers", "Master three scales in Scale Practice, played evenly", symbol: "waveform.path") { $0.mastered(ScaleRunItem.mode, total: 3) },
+        Milestone("tightDrummer", "Tight Drummer", "Average within 20 milliseconds of the beat on three drums", symbol: "metronome.fill", on: .drums) {
+            $0.within(0.02, prefix: "\(DrumSettings.groovesMode):hit:", total: 3)
+        },
+        // How fast.
+        Milestone("quickEyes", "Quick Eyes", "Read ten different notes in 1.5 seconds or less on average", symbol: "eye") {
+            $0.within(Mastery.fluentTime, prefix: PracticeItem.statsPrefix, total: 10)
+        },
+        Milestone("sprinter", "Sprinter", "Get 20 notes right in one sprint", symbol: "hare") { facts in
+            Count(done: facts.book.sprintBests.values.map(\.correct).max() ?? 0, total: 20)
+        },
+        // How much.
+        Milestone("hundredAnswers", "A Hundred Answers", "Answer a hundred questions, of any kind", symbol: "checkmark.circle", on: nil) { Count(done: $0.answers, total: 100) },
+        Milestone("thousandAnswers", "A Thousand Answers", "Answer a thousand questions, of any kind", symbol: "chart.bar", on: nil) { Count(done: $0.answers, total: 1000) },
+        Milestone("tenThousandAnswers", "Ten Thousand Answers", "Answer ten thousand questions, of any kind", symbol: "chart.bar.fill", on: nil) { Count(done: $0.answers, total: 10_000) },
+    ]
+
     /// Roughly in the order they come.
-    public static let all: [Milestone] = [
+    public static let all: [Milestone] = firstTimes + fromStatistics
+
+    private static let firstTimes: [Milestone] = [
         Milestone("firstLesson", "First Lesson", "Finish a lesson", symbol: "book", on: nil) { !$0.lessons.isEmpty },
         Milestone("firstTune", "First Tune", "Play a tune through without a slip", symbol: "music.note") { !$0.found(TuneItem.mode).isEmpty },
         Milestone("tuneWithBand", "First Tune with the Band", "Find every note of a tune while the band plays", symbol: "music.quarternote.3") {
@@ -112,8 +227,8 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("positions", "At Home Anywhere", "Play a tune from each of C, G, D and A", symbol: "hand.raised.fingers.spread") { facts in
             Set(facts.tunes.compactMap { Tune.tune(id: $0)?.position }).count == HandPosition.allCases.count
         },
-        Milestone("eightTunes", "Eight Tunes", "Play eight different tunes through", symbol: "music.note.list") { $0.tunes.count >= 8 },
-        Milestone("byEar", "Good Listener", "Play back 25 sounds by ear", symbol: "ear") { $0.answers("playBack") >= 25 },
+        Milestone("eightTunes", "Eight Tunes", "Play eight different tunes through", symbol: "music.note.list") { Count(done: $0.tunes.count, total: 8) },
+        Milestone("byEar", "Good Listener", "Play back 25 sounds by ear", symbol: "ear") { Count(done: $0.answers("playBack"), total: 25) },
         Milestone("firstRhythm", "In Time", "Play a rhythm with every note on the beat", symbol: "metronome") { facts in
             facts.book.history.days.values.contains { ($0["rhythm"]?.correct ?? 0) > 0 }
         },
@@ -121,7 +236,7 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("fiveScales", "Five Scales", "Play five different scales", symbol: "stairs") {
             Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { $0.split(separator: ":").dropFirst().first }).count >= 5
         },
-        Milestone("tenChords", "Ten Chords", "Play ten different chords", symbol: "square.stack") { $0.found("chords").count >= 10 },
+        Milestone("tenChords", "Ten Chords", "Play ten different chords", symbol: "square.stack") { Count(done: $0.found("chords").count, total: 10) },
         Milestone("firstSong", "A Whole Song", "Play a song from start to end, with most of the notes right", symbol: "music.pages") {
             $0.book.songBests.values.contains { $0.share >= 0.8 }
         },
@@ -135,8 +250,8 @@ public struct Milestone: Identifiable, Sendable {
             $0.found(DrumSettings.groovesMode).filter { key in Groove.all.contains { $0.statsKey == key } }.count >= 5
         },
         Milestone("tenLessons", "Ten Lessons", "Finish ten lessons", symbol: "books.vertical", on: nil) { $0.lessons.count >= 10 },
-        Milestone("tenDays", "Ten Days of Music", "Practise on ten days, whenever they come", symbol: "10.circle", on: nil) { $0.book.history.days.count >= 10 },
-        Milestone("fiftyDays", "Fifty Days of Music", "Practise on fifty days, whenever they come", symbol: "50.circle", on: nil) { $0.book.history.days.count >= 50 },
+        Milestone("tenDays", "Ten Days of Music", "Practise on ten days, whenever they come", symbol: "10.circle", on: nil) { Count(done: $0.book.history.days.count, total: 10) },
+        Milestone("fiftyDays", "Fifty Days of Music", "Practise on fifty days, whenever they come", symbol: "50.circle", on: nil) { Count(done: $0.book.history.days.count, total: 50) },
         Milestone("oneHour", "An Hour of Playing", "Practise for an hour in all", symbol: "clock", on: nil) { $0.hours >= 1 },
         Milestone("tenHours", "Ten Hours of Playing", "Practise for ten hours in all", symbol: "hourglass", on: nil) { $0.hours >= 10 },
     ]
@@ -157,5 +272,13 @@ extension StatsBook {
             .sorted { ($0.2, $0.0) > ($1.2, $1.0) }
             .map { (milestone: $0.1, day: $0.2.isEmpty ? nil : PracticeDay(id: $0.2)) }
         return (reached, all.filter { kept[$0.id] == nil })
+    }
+
+    /// A few to look forward to: the first ones, and the counted one that's nearest.
+    public func nextMilestones(on instrument: Instrument, _ count: Int) -> [Milestone] {
+        let ahead = milestones(on: instrument).ahead
+        let nearest = ahead.map { ($0, $0.count(in: self)?.share ?? 0) }.filter { $0.1 > 0 }.max { $0.1 < $1.1 }?.0
+        guard let nearest, !ahead.prefix(count).contains(where: { $0.id == nearest.id }) else { return Array(ahead.prefix(count)) }
+        return ahead.prefix(count - 1) + [nearest]
     }
 }

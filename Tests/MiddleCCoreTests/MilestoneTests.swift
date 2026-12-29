@@ -55,14 +55,14 @@ struct MilestoneTests {
     func others() {
         let bass = LearningPath.stage(id: "bassClef")!
         let all = mastered(bass.practice.statsKeys)
-        #expect(ids(all) == ["bassNotes"])
+        #expect(ids(all) == ["bassNotes", "firstMastered", "masteringBass"])
         var most = all
         most.entries[bass.practice.statsKeys.first!] = nil
-        #expect(ids(most).isEmpty)
+        #expect(ids(most) == ["firstMastered"])
         var path = PathProgress()
         path.update([bass], book: all)
         #expect(!ids(all, path: path).contains("firstStage"))
-        #expect(ids(all, lessons: Set(bass.lessons), path: path) == ["firstLesson", "firstStage", "bassNotes"])
+        #expect(ids(all, lessons: Set(bass.lessons), path: path) == ["firstLesson", "firstStage", "bassNotes", "firstMastered", "masteringBass"])
         // Saying you know a stage isn't playing it.
         var known = PathProgress()
         for stage in LearningPath.firstSteps.stages { known.setKnown(true, stage) }
@@ -88,5 +88,78 @@ struct MilestoneTests {
         #expect(reached.map(\.milestone.id) == ["firstLesson", "firstTune"] && reached.map(\.day) == [day, nil])
         #expect(ahead.first?.id == "tuneWithBand" && !ahead.contains { $0.instrument == .drums })
         #expect(try JSONDecoder().decode(StatsBook.self, from: Data("{}".utf8)).milestones == nil)
+    }
+
+    private func entry(_ key: String, correct: Int = 6, of attempts: Int? = nil, time: Double) -> (String, NoteStats) {
+        var stats = NoteStats()
+        stats.correct = correct
+        stats.attempts = attempts ?? correct
+        stats.averageResponseTime = time
+        return (key, stats)
+    }
+
+    private func book(_ entries: [(String, NoteStats)]) -> StatsBook {
+        var book = StatsBook()
+        book.entries = Dictionary(uniqueKeysWithValues: entries)
+        return book
+    }
+
+    @Test("Mastering takes every note of the staff, each with several right answers")
+    func mastering() {
+        let treble = LearningPath.stage(id: "trebleClef")!.practice.statsKeys.sorted(), mastering = Milestone.milestone(id: "masteringTreble")!
+        #expect(ids(book(treble.map { entry($0, time: 1.4) })).contains("masteringTreble"))
+        // Solid but slow is learnt, not mastered.
+        let solid = ids(book(treble.map { entry($0, correct: 12, time: 4) }))
+        #expect(solid.contains("trebleNotes") && !solid.contains("masteringTreble"))
+        #expect(!ids(book(treble.map { entry($0, correct: 4, time: 1) })).contains("masteringTreble"))
+        let some = book(treble.prefix(6).map { entry($0, time: 1.4) })
+        #expect(mastering.count(in: some) == .init(done: 6, total: treble.count))
+        #expect(Milestone.milestone(id: "firstTune")!.count(in: some) == nil)
+        // Every one that's counted can be reached, and none is before you begin.
+        for milestone in Milestone.all {
+            guard let count = milestone.count(in: StatsBook()) else { continue }
+            #expect(count.done == 0 && count.total > 0, "\(milestone.id)")
+        }
+    }
+
+    @Test("Precision is a share of a day with enough answers")
+    func precision() {
+        func reached(_ right: Int, of all: Int) -> [String] {
+            var book = StatsBook()
+            for answer in 0..<all { book.history.record(mode: answer % 2 == 0 ? "noteID" : "chords", isCorrect: answer < right, seconds: 1, on: day) }
+            return ids(book).filter { ["steadyAim", "precisionMaster", "notASlip"].contains($0) }
+        }
+        #expect(reached(18, of: 20) == ["steadyAim"] && reached(17, of: 20).isEmpty && reached(19, of: 19).isEmpty)
+        #expect(reached(48, of: 50) == ["steadyAim", "precisionMaster"] && reached(47, of: 50) == ["steadyAim"])
+        #expect(reached(25, of: 25) == ["steadyAim", "notASlip"])
+    }
+
+    @Test("Timing, speed, sprints and how much")
+    func measured() {
+        let figures = RhythmFigure.allCases.prefix(5).map(\.statsKey)
+        #expect(ids(book(figures.map { entry($0, time: 0.03) })).contains("onTheBeat"))
+        #expect(!ids(book(figures.map { entry($0, time: 0.031) })).contains("onTheBeat"))
+        let hits = DrumPiece.allCases.prefix(3).map { entry(Groove.hitKey($0), time: 0.02) }
+        // The drums of a groove are parts of it, not things of their own.
+        #expect(ids(book(hits)) == ["tightDrummer"])
+        let notes = LearningPath.stage(id: "grandStaff")!.practice.statsKeys.sorted().prefix(10)
+        #expect(ids(book(notes.map { entry($0, correct: 5, of: 20, time: 1.5) })).contains("quickEyes"))
+        var sprint = StatsBook()
+        sprint.recordSprint(SprintResult(correct: 19, wrong: 0, date: .now), key: "a")
+        #expect(ids(sprint).isEmpty)
+        sprint.recordSprint(SprintResult(correct: 20, wrong: 3, date: .now), key: "b")
+        #expect(ids(sprint) == ["sprinter"])
+        var many = StatsBook()
+        for _ in 0..<100 { many.history.record(mode: "noteID", isCorrect: false, seconds: 1, on: day) }
+        #expect(ids(many) == ["hundredAnswers"])
+    }
+
+    @Test("What's shown as next has the counted one that's nearest")
+    func next() {
+        let treble = LearningPath.stage(id: "trebleClef")!.practice.statsKeys.sorted()
+        #expect(StatsBook().nextMilestones(on: .piano, 3).map(\.id) == ["firstLesson", "firstTune", "tuneWithBand"])
+        var some = book(treble.dropLast().map { entry($0, time: 2) })
+        some.keep([Milestone.milestone(id: "firstMastered")!], on: nil)
+        #expect(some.nextMilestones(on: .piano, 3).map(\.id) == ["firstLesson", "firstTune", "masteringTreble"])
     }
 }
