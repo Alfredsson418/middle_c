@@ -80,6 +80,8 @@ struct ScoreEngraver {
     private let sharedBars: Set<[Int]>
     let stems: [StemDirection]
     let beams: [Score.BeamGroup]
+    /// Room for notes far from the staff, beyond what every line has.
+    let extraAbove: CGFloat, extraBelow: CGFloat
     /// Columns per bar: one for every moment something starts.
     let bars: [[Column]]
 
@@ -100,6 +102,18 @@ struct ScoreEngraver {
         triplets = score.tripletGroups
         sharedBars = Set(score.events.filter { $0.voice == 1 }.map { [$0.staff, score.bar(of: $0)] })
         self.beams = beams
+
+        // Notes, with their stems, that go further out than there's room for anyway.
+        var above: CGFloat = 0, below: CGFloat = 0
+        for (index, event) in score.events.enumerated() {
+            let positions = layouts[index].heads.map(\.position)
+            guard let low = positions.min(), let high = positions.max() else { continue }
+            let stem: CGFloat = event.symbol.value == .whole ? 0.6 : beamed.contains(index) ? 4.5 : 3.6
+            if event.staff == score.clefs.count - 1 { below = max(below, (stems[index] == .down ? stem : 0.6) - CGFloat(low) / 2) }
+            if event.staff == 0 { above = max(above, CGFloat(high) / 2 - 4 + (stems[index] == .up ? stem : 0.6)) }
+        }
+        extraBelow = max(0, below - (score.clefs.count == 1 ? 4 : 1))
+        extraAbove = max(0, above - 4)
 
         var columns: [[Int: Column]] = Array(repeating: [:], count: score.barCount)
         for (index, event) in score.events.enumerated() where !event.isBarRest && score.bar(of: event) < score.barCount {
@@ -179,7 +193,7 @@ struct ScoreEngraver {
     func number(ofBar bar: Int) -> Int { bar + (score.hasPickup ? 0 : 1) }
 
     /// From the top of one line of music to the next.
-    var systemHeight: CGFloat { (score.clefs.count == 1 ? 12 : 13 + StaffGap.grand) + roomBelow }
+    var systemHeight: CGFloat { (score.clefs.count == 1 ? 12 : 13 + StaffGap.grand) + extraAbove + max(extraBelow, roomBelow) }
     var roomBelow: CGFloat = 0
 
     enum StaffGap { static let grand: CGFloat = 8 }
@@ -259,7 +273,7 @@ private struct ScoreRenderer {
         let layout = engraver.layout(bars, isShortLast: isLast && system > 0, left: outerLeft, width: width, s: s)
         let (left, right, xs, lines) = (layout.left, layout.right, layout.xs, layout.lines)
         let staves = score.clefs.indices.map { staff in
-            StaffGeometry(spacing: s, bottomLineY: top + (4 + 4 + CGFloat(staff) * (4 + ScoreEngraver.StaffGap.grand)) * s)
+            StaffGeometry(spacing: s, bottomLineY: top + (engraver.extraAbove + 4 + 4 + CGFloat(staff) * (4 + ScoreEngraver.StaffGap.grand)) * s)
         }
         let ink = GraphicsContext.Shading.color(.primary)
         let lead = engraver.leadIn(isFirst: bars.lowerBound == 0)
