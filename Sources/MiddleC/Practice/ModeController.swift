@@ -266,7 +266,7 @@ final class ModeController<Item: HintingItem> {
 
     private func startPaced() {
         // The same one again after a mistake.
-        if let attempt = lastAttempt { attempt.isCorrect ? next() : session.present(attempt.item) }
+        if let attempt = lastAttempt { goesOn(after: attempt) ? next() : session.present(attempt.item) }
         guard isActive, let tempo, let pace else { return }
         let plan = BeatPlan(beatsPerBar: pace.beatsPerBar, beatCount: pace.beatCount, onsets: pace.moments.map(\.beat))
         let tolerance = settings.value.rhythm.strictness.tolerance, calibration = settings.value.calibration
@@ -280,8 +280,11 @@ final class ModeController<Item: HintingItem> {
     private func handlePaced(_ event: NoteEvent) {
         guard let tempo, tempo.handle(event) else { return }
         // After a clean one, a look at the next before it starts.
-        if lastAttempt?.isCorrect == true { next() } else { startPaced() }
+        if let attempt = lastAttempt, goesOn(after: attempt) { next() } else { startPaced() }
     }
+
+    /// With the beat, the same one comes again until it's clean, unless it isn't asked any more.
+    private func goesOn(after attempt: Attempt) -> Bool { attempt.isCorrect || !behaviour.allows(settings.value, attempt.item) }
 
     private func finished(_ run: KeyRun) {
         // Nobody played: don't count it.
@@ -338,6 +341,7 @@ typealias ScaleRunController = ModeController<ScaleRunItem>
 typealias ChordController = ModeController<ChordItem>
 typealias KeySignatureController = ModeController<KeySignatureItem>
 typealias SightReadingController = ModeController<PhraseItem>
+typealias EndlessController = ModeController<ReadingItem>
 
 extension ModeController where Item == GeographyItem {
     static func geography(settings: SettingsStore, stats: StatsController, sound: SoundController,
@@ -541,6 +545,34 @@ extension ModeController where Item == PhraseItem {
                 return Pace(bpm: settings.sightReading.tempo.bpm, moments: item.timedMoments,
                             beatsPerBar: item.score?.beatsPerBar ?? item.pattern.beatsPerBar,
                             beatCount: item.score.map { $0.barCount * $0.beatsPerBar } ?? item.pattern.beatCount, anyOctave: false)
+            }
+        ))
+    }
+}
+
+extension ModeController where Item == ReadingItem {
+    static func endless(settings: SettingsStore, stats: StatsController, input: InputHub) -> EndlessController {
+        EndlessController(settings: settings, stats: stats, input: input, behaviour: Behaviour(
+            choose: { settings, book, previous in
+                var rng = SystemRandomNumberGenerator()
+                return settings.nextReading(stats: book, excluding: previous, using: &rng)
+            },
+            // Once the level moves, the piece belongs to a step that's behind.
+            allows: { $0.endless.track == $1.track && stats.book.readingLevel($1.track).step == $1.step },
+            acceptAnyOctave: { _ in false },
+            spokenName: { _, _ in "the piece" },
+            answered: { attempt in
+                stats.recordReading(attempt.item, share: attempt.item.share(played: attempt.playedNotes.map(Int.init), tempo: attempt.tempo))
+            },
+            // Long enough to read how it went.
+            minimumReview: { _ in .seconds(2.5) },
+            missedComeBack: false,
+            pace: { settings, item in
+                let endless = settings.endless, plan = item.passage.plan
+                guard endless.isInTime else { return nil }
+                // The click counts eighths in 6/8; the quarters keep their tempo.
+                let bpm = endless.tempo(ReadingStep(item.step, track: item.track)).bpm * item.score.beatUnit / 4
+                return Pace(bpm: bpm, moments: item.passage.keyMoments, beatsPerBar: plan.beatsPerBar, beatCount: plan.beatCount, anyOctave: false)
             }
         ))
     }

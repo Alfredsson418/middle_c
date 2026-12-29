@@ -12,7 +12,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -802,6 +802,30 @@ enum Snapshots {
             }
         }
         .frame(width: 900)
+    }
+
+    /// Endless at some of its steps: each piece with what's new there.
+    private static var endlessSheet: some View {
+        let steps: [(ReadingTrack, Int)] = [(.right, 1), (.left, 4), (.right, 11), (.left, 13), (.right, 17), (.right, 20), (.left, 23), (.right, 24),
+                                            (.both, 1), (.both, 5), (.both, 9), (.both, 11), (.both, 17), (.both, 23), (.both, 29)]
+        return VStack(spacing: 18) {
+            ForEach(steps.indices, id: \.self) { index in
+                let (track, number) = steps[index]
+                let item = piece(track, number, seed: UInt64(index))
+                Text("\(track.title), step \(number): \(ReadingStep(number, track: track).title)").font(.headline)
+                ReadingPiece(item: item, marks: index == 3 ? item.marks([.right, .right, .missed]) : [:], cursor: index == 3 ? item.tick(of: 3) : nil)
+                    .frame(height: (track == .both ? 260 : 150) * (item.score.barCount > 8 ? 4 : item.score.barCount > 4 ? 2.5 : 1))
+            }
+            ReadingNews(news: ReadingStep.news(after: 3, through: 6, track: .right))
+        }
+        .frame(width: 860)
+    }
+
+    private static func piece(_ track: ReadingTrack, _ number: Int, seed: UInt64) -> ReadingItem {
+        var book = StatsBook(), rng = SeededRandomNumberGenerator(seed: seed), settings = PracticeSettings()
+        book.moveReading(track, by: number - 1)
+        settings.endless.track = track
+        return settings.nextReading(stats: book, excluding: nil, using: &rng)
     }
 
     /// A good week with everything in it, on a path and not, and one with only a little practice.

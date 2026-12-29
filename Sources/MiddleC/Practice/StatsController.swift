@@ -77,9 +77,9 @@ final class StatsController {
     func record<Item>(_ attempt: Quiz<Item>.Attempt) {
         beginWeek()
         book.record(attempt.item, isCorrect: attempt.isCorrect, responseTime: attempt.responseTime,
-                    onsets: attempt.onsets, at: .now,
+                    onsets: attempt.onsets, played: attempt.playedNotes.map(Int.init), tempo: attempt.tempo, at: .now,
                     sinceLastAnswer: secondsSinceLastAnswer())
-        answered(mode: PracticeHistory.modeID(ofKey: attempt.item.statsKey), isCorrect: attempt.isCorrect)
+        answered(mode: attempt.item.historyMode, isCorrect: attempt.isCorrect)
         save()
     }
 
@@ -90,6 +90,18 @@ final class StatsController {
             book.entries[result.key, default: NoteStats()].record(isCorrect: result.isCorrect, responseTime: responseTime,
                                                                    at: .now)
         }
+        save()
+    }
+
+    /// After `record`: moves the level in Endless.
+    func recordReading(_ item: ReadingItem, share: Double) {
+        book.recordReading(item, share: share)
+        save()
+        onProgress?(false)
+    }
+
+    func moveReading(_ track: ReadingTrack, by steps: Int) {
+        book.moveReading(track, by: steps)
         save()
     }
 

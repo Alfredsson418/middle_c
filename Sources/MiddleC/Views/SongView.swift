@@ -222,6 +222,8 @@ struct SongScore: View {
     let cursor: Int?
     let marks: [SongPassage.NoteRef: TempoResult.Mark]
     let spacing: CGFloat
+    /// Songs mark a wrong key in red; at the player's own pace elsewhere nothing is.
+    var isGentle = false
     var onBar: (Int) -> Void = { _ in }
     @State private var width: CGFloat = 0
 
@@ -258,13 +260,25 @@ struct SongScore: View {
                 colors[index] = Array(repeating: .secondary.opacity(0.6), count: event.notes.count)
             }
         }
-        for (note, mark) in marks {
-            colors[note.event, default: Array(repeating: .primary, count: passage.score.events[note.event].notes.count)][note.note] = mark.color
-        }
-        return colors
+        return colors.merging(passage.score.colors(marks, isGentle: isGentle)) { $1 }
     }
 
     private var symbols: [Int: String] {
+        isGentle ? [:] : Score.symbols(marks)
+    }
+}
+
+/// Marks as the score views draw them.
+extension Score {
+    /// Gently, a note that took another try is orange.
+    func colors(_ marks: [SongPassage.NoteRef: TempoResult.Mark], isGentle: Bool) -> [Int: [Color]] {
+        marks.reduce(into: [:]) { colors, mark in
+            let (note, mark) = mark
+            colors[note.event, default: Array(repeating: .primary, count: events[note.event].notes.count)][note.note] = isGentle && mark != .right ? .orange : mark.color
+        }
+    }
+
+    static func symbols(_ marks: [SongPassage.NoteRef: TempoResult.Mark]) -> [Int: String] {
         Dictionary(marks.compactMap { note, mark in mark.symbol.map { (note.event, $0) } }, uniquingKeysWith: { min($0, $1) })
     }
 }

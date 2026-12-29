@@ -66,6 +66,8 @@ struct TempoStatus: View {
     /// Where the mistakes were.
     var detail: String?
     var instruction = "One note per beat."
+    /// What a key does after a result, if it isn't the same one again until it's clean.
+    var whatsNext: String?
     let startOrStop: () -> Void
 
     var body: some View {
@@ -83,7 +85,7 @@ struct TempoStatus: View {
                 Text([result.summary, detail].compactMap { $0 }.joined(separator: ", "))
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(result.isClean ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
-                Text(result.isClean ? "Play any key for the next one" : "Play any key to try again, or press Return for another")
+                Text(whatsNext ?? (result.isClean ? "Play any key for the next one" : "Play any key to try again, or press Return for another"))
                     .font(.callout)
                     .foregroundStyle(.tertiary)
             } else if let problem = session.metronome.problem {

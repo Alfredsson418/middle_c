@@ -51,6 +51,7 @@ place in the order are under [Future work](#future-work).
 | Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
 | Looking back on the week, on the Today page: practice, what was learnt, what got faster, milestones, and what to try next; nothing about a slower or shorter week | Done |
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
+| Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
 | Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
@@ -323,6 +324,9 @@ An order to learn things in, for those who don't know where to begin. A path sug
 ## Future work
 
 Ideas without a place in the order yet.
+
+- **More of Endless**, if reading turns out to be fun: the same steps without an end for rhythm, playing by ear and chords, each with a
+  level of its own, and then a library of pieces that are free of copyright, graded by the same steps.
 
 - **Chord Spelling:** play the tones of a chord symbol one at a time.
 - **Which Scale?:** a scale is shown or played; answer with its tonic.
