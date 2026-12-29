@@ -22,6 +22,7 @@ final class PathController {
     fileprivate let intervals: IntervalController
     fileprivate let scales: ScaleController
     fileprivate let scaleRuns: ScaleRunController
+    fileprivate let tunes: TuneController
     fileprivate let chords: ChordController
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
@@ -34,7 +35,7 @@ final class PathController {
     /// Debug runs answer by themselves, so they keep their own.
     private static let key = LaunchOptions.isDebug ? "pathProgress.debug" : "pathProgress"
 
-    init(settings: SettingsStore, stats: StatsController, sound: SoundController, input: InputHub) {
+    init(settings: SettingsStore, stats: StatsController, sound: SoundController, band: Band, input: InputHub) {
         self.settings = settings
         self.stats = stats
         progress = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(PathProgress.self, from: $0) } ?? PathProgress()
@@ -46,6 +47,7 @@ final class PathController {
         intervals = .intervals(settings: own, stats: stats, sound: sound, input: input)
         scales = .scales(settings: own, stats: stats, sound: sound, input: input)
         scaleRuns = .scaleRuns(settings: own, stats: stats, input: input)
+        tunes = TuneController(settings: own, stats: stats, band: band, input: input)
         chords = .chords(settings: own, stats: stats, sound: sound, input: input)
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
@@ -107,6 +109,8 @@ final class PathController {
         own.rhythm.bpm = changed.rhythm.bpm
         own.rhythm.calibrations = changed.rhythm.calibrations
         own.metronome.volume = changed.metronome.volume
+        own.firstTunes.bpm = changed.firstTunes.bpm
+        own.firstTunes.bandVolume = changed.firstTunes.bandVolume
         if own != settings.value { settings.value = own }
     }
 }
@@ -135,6 +139,7 @@ extension View {
             .environment(path.intervals)
             .environment(path.scales)
             .environment(path.scaleRuns)
+            .environment(path.tunes)
             .environment(path.chords)
             .environment(path.keySignatures)
             .environment(path.sightReading)

@@ -134,6 +134,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
   next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).
+- **First Tunes** (`Sources/MiddleCCore/FirstTunes/`): `Tune.all` is data: a line of letters with note values, a chord per bar, all on the five
+  white keys from C (`FirstTunesTests` checks that). Only melodies that are traditional or long out of copyright. `TuneController` waits
+  for each note by itself, and with the band judges a `KeyRun` per round on `Band.grid`; nothing is red there, as it's for beginners.
+  A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
+  The daily session leaves the mode out until it's been opened. The `first-tunes` snapshot sheet shows it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own

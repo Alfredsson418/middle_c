@@ -97,4 +97,24 @@ struct CallAndResponseTests {
         }
         #expect(game.phrase == phrase && game.misses == 0 && game.answered == 0)
     }
+
+    @Test("The easy one keeps to three notes on the beat, and helps from the first miss")
+    func easy() {
+        var rng = SeededRandomNumberGenerator(seed: 7)
+        var game = CallAndResponse(scale: cMajor, style: .pop, length: 6, isEasy: true, using: &rng)
+        #expect(game.length == 3 && game.easyKeys == [60, 62, 64])
+        for _ in 0..<200 {
+            for length in 2...6 {
+                let phrase = CallPhrase.make(in: cMajor, length: length, style: .blues, isEasy: true, using: &rng)
+                #expect(phrase.notes.allSatisfy(game.easyKeys.contains) && (2...3).contains(phrase.notes.count))
+                #expect(zip(phrase.notes, phrase.notes.dropFirst()).allSatisfy { $0 != $1 })
+                #expect(phrase.beats.allSatisfy { $0 == $0.rounded() })
+            }
+        }
+        for _ in 0..<10 { _ = answer(&game, rng: &rng) }
+        #expect(game.length == 3)
+        #expect(!game.showsKeys)
+        _ = answer(&game, upTo: 1, rng: &rng)
+        #expect(game.showsKeys)
+    }
 }

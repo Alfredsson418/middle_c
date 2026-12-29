@@ -12,14 +12,14 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -753,6 +753,30 @@ enum Snapshots {
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             ScaleRunHeatmap(settings: settings, book: book)
+        }
+    }
+
+    /// First Tunes: every tune, one halfway with a slip, the left hand, and the keys with their fingers.
+    private static var firstTunesSheet: some View {
+        let mary = TuneItem(tune: Tune.tune(id: "mary")!, hand: .right), left = TuneItem(tune: Tune.tune(id: "odeToJoy")!, hand: .left)
+        var rng = SeededRandomNumberGenerator(seed: 9)
+        var book = StatsBook()
+        for tune in Tune.all.prefix(5) {
+            var stats = NoteStats()
+            for _ in 0..<6 { stats.record(isCorrect: Int.random(in: 0..<4, using: &rng) > 0, responseTime: .seconds(.random(in: 0.8...3, using: &rng)), at: .now) }
+            book.entries[TuneItem(tune: tune, hand: .right).statsKey] = stats
+        }
+        return VStack(spacing: 16) {
+            TuneScore(item: mary, colors: [.green, .green, .orange, .green, .green], next: 5, showsFingers: true).frame(height: 260)
+            TuneFeedback(item: mary, next: 5, attempt: nil, hint: mary.hint(Miss(notes: [67], count: 1, position: 5)))
+            PianoKeyboardView(range: 48...83, heldNotes: [62], marks: [64: .accentColor, 62: .green], keyLabels: [60: "A", 62: "S", 64: "D", 65: "F", 67: "G"],
+                              fingers: [60: 1, 62: 2, 64: 3, 65: 4, 67: 5]).frame(height: 150)
+            PianoKeyboardView(range: 48...83, marks: [60: .accentColor], named: [60, 62, 64]).frame(height: 150)
+            TuneScore(item: left, colors: [], next: 0, showsFingers: true).frame(height: 260)
+            ForEach(Tune.all.filter { $0 != mary.tune && $0 != left.tune }) { tune in
+                TuneScore(item: TuneItem(tune: tune, hand: .right), colors: [], next: nil, showsFingers: false).frame(height: tune.barCount > 8 ? 260 : 170)
+            }
+            TuneHeatmap(book: book)
         }
     }
 

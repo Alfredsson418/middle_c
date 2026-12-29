@@ -20,6 +20,7 @@ final class CallController {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let band: Band
     @ObservationIgnored private var follower: Task<Void, Never>?
+    @ObservationIgnored private var isEasy = false
     @ObservationIgnored private var take: Int?
     /// The bar the phrase is played in; the answer is the bar after it.
     @ObservationIgnored private var callBar: Int?
@@ -38,7 +39,9 @@ final class CallController {
         input.addEventHandler { [weak self] in self?.handle($0) }
     }
 
-    func activate() {
+    /// `isEasy`: with three notes, for beginners.
+    func activate(isEasy: Bool = false) {
+        self.isEasy = isEasy
         follower?.cancel()
         follower = Task { [weak self] in
             while !Task.isCancelled {
@@ -46,6 +49,14 @@ final class CallController {
                 try? await Task.sleep(for: .milliseconds(20))
             }
         }
+    }
+
+    /// The key to light: the phrase's first one, and each as it sounds when it's been hard.
+    var markedKey: Int? {
+        guard let game, band.isRunning else { return nil }
+        if let shownKey { return shownKey }
+        guard answered == nil, game.found == 0, !game.showsKeys || phase == .answering else { return nil }
+        return game.phrase.notes[0]
     }
 
     func deactivate() {
@@ -77,7 +88,8 @@ final class CallController {
             reset()
             take = band.take
             if game?.scale != tune.scale || game?.style != tune.style {
-                game = CallAndResponse(scale: tune.scale, style: tune.style, length: game?.length ?? CallPhrase.lengths.lowerBound, using: &rng)
+                game = CallAndResponse(scale: tune.scale, style: tune.style, length: game?.length ?? CallPhrase.lengths.lowerBound, isEasy: isEasy,
+                                       using: &rng)
             }
         }
         guard let game else { return }

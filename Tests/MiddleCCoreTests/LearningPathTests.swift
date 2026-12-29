@@ -61,6 +61,8 @@ struct LearningPathTests {
             odd.chords.inversions = true
             odd.playBack.exercise = .chord
             odd.playBack.chordQualities = [.augmented]
+            odd.firstTunes.hand = .left
+            odd.firstTunes.level = .all
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")
@@ -125,11 +127,11 @@ struct LearningPathTests {
         #expect(progress.isDone(stages[0], lessons: lessons) && progress.reached == ["keys"])
         // A later slip doesn't undo it.
         progress.update(stages, book: StatsBook())
-        #expect(progress.next(in: stages, lessons: lessons) == .lesson("noteID.staff", stage: "bassClef"))
+        #expect(progress.next(in: stages, lessons: lessons) == .lesson("firstTunes.hand", stage: "firstTunes"))
         progress.setKnown(true, stages[1])
-        #expect(progress.next(in: stages, lessons: lessons)?.stage == "trebleClef")
+        #expect(progress.next(in: stages, lessons: lessons) == .lesson("noteID.staff", stage: "bassClef"))
         progress.setKnown(false, stages[1])
-        #expect(progress.next(in: stages, lessons: lessons)?.stage == "bassClef")
+        #expect(progress.next(in: stages, lessons: lessons)?.stage == "firstTunes")
         for stage in stages { progress.setKnown(true, stage) }
         #expect(progress.next(in: stages, lessons: []) == nil)
     }
@@ -137,18 +139,18 @@ struct LearningPathTests {
     @Test("The percentage counts lessons, practice on its way and known stages, and is 100 only at the end")
     func percent() {
         let path = LearningPath.firstSteps
-        // 9 lessons and 5 practices.
-        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 14)
+        // 12 lessons and 7 practices.
+        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 19)
         var progress = PathProgress()
         #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 0)
-        #expect(progress.percent(of: path, lessons: ["geography.groups"], book: StatsBook()) == 7)
+        #expect(progress.percent(of: path, lessons: ["geography.groups"], book: StatsBook()) == 5)
         // Four of the eight bass notes needed: half a practice.
-        let some = mastered(path.stages[1].practice.statsKeys.sorted().prefix(4))
-        #expect(progress.percent(of: path, lessons: [], book: some) == 3)
+        let some = mastered(LearningPath.stage(id: "bassClef")!.practice.statsKeys.sorted().prefix(4))
+        #expect(progress.percent(of: path, lessons: [], book: some) == 2)
         for stage in path.stages.dropLast() { progress.setKnown(true, stage) }
-        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 78)
+        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 84)
         let last = path.stages.last!
-        #expect(progress.percent(of: path, lessons: Set(last.lessons), book: StatsBook()) == 92)
+        #expect(progress.percent(of: path, lessons: Set(last.lessons), book: StatsBook()) == 94)
         progress.setKnown(true, last)
         #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 100)
         #expect(progress.percent(of: .producing, lessons: [], book: StatsBook()) == 0)

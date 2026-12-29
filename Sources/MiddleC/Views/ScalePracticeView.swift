@@ -417,10 +417,7 @@ private struct ScaleRunKeyboard: View {
     }
 
     private var phraseKeys: [UInt8: Color] {
-        guard let game = calls.game, band.isRunning else { return [:] }
-        if let key = calls.shownKey { return [UInt8(clamping: key): .accentColor] }
-        guard calls.answered == nil, game.found == 0, !game.showsKeys || calls.phase == .answering else { return [:] }
-        return [UInt8(clamping: game.phrase.notes[0]): .accentColor]
+        calls.markedKey.map { [UInt8(clamping: $0): .accentColor] } ?? [:]
     }
 
     private func scaleKeys(in range: ClosedRange<Int>) -> [UInt8: Bool] {

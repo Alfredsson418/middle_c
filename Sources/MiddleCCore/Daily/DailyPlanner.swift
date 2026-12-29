@@ -31,8 +31,15 @@ public struct DailyPlanner: Sendable {
     /// empty without any.
     public func plan(minutes: Int, modes: [String], book: StatsBook, today: Date, calendar: Calendar,
                      using rng: inout some RandomNumberGenerator) -> [DailyBlock] {
+        let modes = Self.leavingOutUnstarted(modes, book: book)
         let picked = pick(count(minutes: minutes), from: modes, book: book, today: today, calendar: calendar, using: &rng)
         return Self.share(minutes, among: picked.map { DailyBlock(mode: $0, minutes: 0) })
+    }
+
+    /// First Tunes is for beginners, who get to it on the learning path. It isn't suggested to anyone who hasn't opened it.
+    static func leavingOutUnstarted(_ modes: [String], book: StatsBook) -> [String] {
+        let others = modes.filter { $0 != TuneItem.mode || book.history.lastDay(ofMode: $0) != nil }
+        return others.isEmpty ? modes : others
     }
 
     /// Two to four minutes each: long enough to settle into, short enough to stay fresh.

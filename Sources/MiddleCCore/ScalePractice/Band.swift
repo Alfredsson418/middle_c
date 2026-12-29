@@ -67,6 +67,14 @@ public struct BandTune: Sendable, Equatable {
         }
     }
 
+    /// Chords of your own: for a melody that has some already.
+    public init(scale: Scale, style: BandStyle, chords: [SpelledChord]) {
+        precondition(!chords.isEmpty, "at least a bar")
+        self.scale = scale
+        self.style = style
+        self.chords = chords
+    }
+
     public var beats: Int { chords.count * Self.beatsPerBar }
 
     /// Which bar a beat is in, going round and round.

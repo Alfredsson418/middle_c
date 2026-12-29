@@ -102,6 +102,7 @@ struct CallReadout: View {
 
     private var detail: String {
         if game.showsKeys { return "Watch the keyboard: the keys light up as they’re played" }
+        if game.isEasy { return game.streak > 1 ? "\(game.streak) in a row" : "Only C, D and E" }
         if game.streak > 1 { return "\(game.streak) in a row in \(game.scale.name)" }
         return "\(game.scale.name), in any octave"
     }

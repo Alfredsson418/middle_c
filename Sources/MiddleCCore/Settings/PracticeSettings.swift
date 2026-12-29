@@ -45,6 +45,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var geography = GeographySettings()
     /// Play It Back's own settings.
     public var playBack = PlayBackSettings()
+    /// First Tunes' own settings.
+    public var firstTunes = FirstTunesSettings()
     /// Interval Reading's own settings.
     public var intervals = IntervalSettings()
     /// Scale Identification's own settings.
@@ -140,7 +142,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -162,6 +164,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         musicalTypingEnabled = try c.decodeIfPresent(Bool.self, forKey: .musicalTypingEnabled) ?? d.musicalTypingEnabled
         geography = try c.decodeIfPresent(GeographySettings.self, forKey: .geography) ?? d.geography
         playBack = try c.decodeIfPresent(PlayBackSettings.self, forKey: .playBack) ?? d.playBack
+        firstTunes = (try? c.decodeIfPresent(FirstTunesSettings.self, forKey: .firstTunes)) ?? d.firstTunes
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales
         scalePractice = (try? c.decodeIfPresent(ScalePracticeSettings.self, forKey: .scalePractice)) ?? d.scalePractice

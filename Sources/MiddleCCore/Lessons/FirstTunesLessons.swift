@@ -1,0 +1,162 @@
+/// Lessons for First Tunes.
+public enum FirstTunesLessons {
+    public static let all: [Lesson] = [hand, answering, fiveFingers]
+
+    private static let right = Hand.right.keys
+    private static let left = Hand.left.keys
+    private static func fingers(_ hand: Hand, _ keys: [Int]? = nil) -> [Int: String] {
+        Dictionary(uniqueKeysWithValues: (keys ?? hand.keys).map { ($0, "\(hand.finger(on: $0)!)") })
+    }
+
+    public static let hand = Lesson(
+        id: "firstTunes.hand",
+        title: "Your Hand on the Keys",
+        summary: "How to sit, where your fingers go, and what they’re called.",
+        steps: [
+            LessonStep(
+                "Sit facing the **middle of the keyboard**, close enough to reach the keys with your elbows a little in front of you. Forearms about level with the keys, shoulders loose."
+            ),
+            LessonStep(
+                "Let your hand hang by your side for a moment, then lift it onto the keys **without changing its shape**. The fingers stay a little curved, and the wrist level and loose."
+            ),
+            LessonStep(
+                "Fingers have **numbers**: the thumb is **1** and the little finger **5**, in both hands."
+            ),
+            LessonStep(
+                "**Right thumb on middle C**, and one finger on each white key after it: five fingers, five keys. This is called **C position**.",
+                keyboard: KeyboardIllustration(highlighted: Set(right), labels: fingers(.right)),
+                sound: right
+            ),
+            LessonStep(
+                "Play them one at a time, from the thumb to the little finger: **1 2 3 4 5**. Keep the other fingers resting on their keys.",
+                keyboard: KeyboardIllustration(labels: fingers(.right)),
+                sound: right,
+                task: .playInOrder(right)
+            ),
+            LessonStep(
+                "Now only fingers **3, 2 and 1**, going down: E D C.",
+                keyboard: KeyboardIllustration(labels: fingers(.right, Array(right.prefix(3)))),
+                sound: [64, 62, 60],
+                task: .playInOrder([64, 62, 60])
+            ),
+            LessonStep(
+                "The **left hand** is the mirror image. Its little finger, **5**, goes on the C below middle C, and its thumb on G.",
+                keyboard: KeyboardIllustration(labels: fingers(.left)),
+                sound: left,
+                task: .playInOrder(left)
+            ),
+            LessonStep(
+                "In **First Tunes** the next key lights up, with the finger to use, and the app waits for you. If something starts to ache, stop and shake out your hands: playing shouldn’t hurt."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: Set(right), labels: fingers(.right)),
+            [
+                "Sitting": "Facing the middle, forearms about level with the keys, shoulders loose.",
+                "Hand": "Fingers a little curved, wrist level and loose.",
+                "Finger numbers": "**1** is the thumb, **5** the little finger, in both hands.",
+                "C position, right hand": "Thumb (**1**) on middle C, then a finger on each white key up to G.",
+                "C position, left hand": "Little finger (**5**) on the C below middle C, thumb (**1**) on G.",
+            ]
+        )
+    )
+
+    public static let answering = Lesson(
+        id: "firstTunes.answering",
+        title: "Listen and Answer",
+        summary: "Hear a few notes, play them back, and join the band.",
+        audiences: [.improvising],
+        steps: [
+            LessonStep(
+                "You don’t need written notes to make music. **Call and response** is as old as singing together: one plays something short, and another answers."
+            ),
+            LessonStep(
+                "Here are **three notes** to listen for: C, D and E. Going to the right sounds **higher**, going to the left **lower**.",
+                keyboard: KeyboardIllustration(highlighted: [60, 62, 64], labels: [60: "C", 62: "D", 64: "E"]),
+                sound: [60, 62, 64]
+            ),
+            LessonStep(
+                "Listen, then play it back. It starts on **C** and goes **up a step**.",
+                keyboard: KeyboardIllustration(labels: [60: "C", 62: "D", 64: "E"]),
+                sound: [60, 62],
+                task: .playInOrder([60, 62])
+            ),
+            LessonStep(
+                "This one starts on **E**. Does it go up or down?",
+                keyboard: KeyboardIllustration(labels: [60: "C", 62: "D", 64: "E"]),
+                sound: [64, 62, 60],
+                task: .playInOrder([64, 62, 60])
+            ),
+            LessonStep(
+                "One more, from **C**. This time a key is **skipped**.",
+                keyboard: KeyboardIllustration(labels: [60: "C", 62: "D", 64: "E"]),
+                sound: [60, 64],
+                task: .playInOrder([60, 64])
+            ),
+            LessonStep(
+                "**Answer the Band**, at the top of First Tunes, does this with drums, bass and chords. The band plays a phrase in one bar, and the next bar is yours. If you miss it, it comes again, with the keys lit."
+            ),
+            LessonStep(
+                "The same three notes are enough to **make up your own**: play them in any order over the band, leave gaps, and repeat what you like. That’s improvising."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: [60, 62, 64], labels: [60: "C", 62: "D", 64: "E"]),
+            [
+                "Call and response": "One plays something short, another answers.",
+                "Higher and lower": "To the right is higher, to the left is lower.",
+                "Step or skip": "A step goes to the key beside it, a skip leaves one out.",
+                "Your turn": "The band’s phrase takes one bar, and the next bar is for your answer.",
+                "Your own": "Any order of C, D and E fits. Leave gaps, and repeat what you like.",
+            ]
+        )
+    )
+
+    public static let fiveFingers = Lesson(
+        id: "firstTunes.fiveFingers",
+        title: "Tunes with All Five Fingers",
+        summary: "Repeated notes, skips, and playing along without stopping.",
+        steps: [
+            LessonStep(
+                "With **five notes** under one hand there are many tunes you can play without moving it. What changes is only which finger is next.",
+                keyboard: KeyboardIllustration(highlighted: Set(right), labels: fingers(.right)),
+                sound: right
+            ),
+            LessonStep(
+                "**The 4th finger** is the least independent one, as it shares tendons with its neighbours. Give it time: play 3 4 5 4 3, slowly and evenly.",
+                keyboard: KeyboardIllustration(labels: fingers(.right)),
+                sound: [64, 65, 67, 65, 64],
+                task: .playInOrder([64, 65, 67, 65, 64])
+            ),
+            LessonStep(
+                "**Repeated notes** use the same finger here. Let the key come all the way up before playing it again.",
+                keyboard: KeyboardIllustration(labels: fingers(.right)),
+                sound: [64, 64, 65, 67],
+                task: .playInOrder([64, 64, 65, 67])
+            ),
+            LessonStep(
+                "**Skips** need no looking down: the finger is already over its key. Play **1 3 5**, C E G. Those three notes are a chord, C major.",
+                keyboard: KeyboardIllustration(labels: fingers(.right)),
+                sound: [60, 64, 67],
+                task: .playInOrder([60, 64, 67])
+            ),
+            LessonStep(
+                "**Look ahead.** While one note sounds, your eyes can already be on the next one. That’s what keeps a tune going."
+            ),
+            LessonStep(
+                "**With the band**, the beat doesn’t wait. If you miss a note, let it go and come back in where you can. Going on is a skill of its own, and the one other players notice."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: Set(right), labels: fingers(.right)),
+            [
+                "C position": "Five fingers on C D E F G. The hand stays where it is.",
+                "4th finger": "Shares tendons with its neighbours, so give it time.",
+                "Repeated notes": "Let the key come up before playing it again.",
+                "Skips": "The finger is already there: 1 3 5 is C E G.",
+                "Looking ahead": "Eyes on the next note while this one sounds.",
+                "With the band": "Missed a note? Let it go and come back in.",
+            ]
+        )
+    )
+}

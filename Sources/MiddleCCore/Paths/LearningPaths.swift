@@ -10,10 +10,14 @@ extension LearningPath {
         stages: [
             PathStage("keys", "Finding Your Way on the Keys", lessons: ["geography.groups", "geography.cAndF"],
                       practice: .geography("White keys")),
+            PathStage("firstTunes", "Your First Tunes", lessons: ["firstTunes.hand", "firstTunes.answering"],
+                      practice: .tunes("Tunes with three notes", level: .threeNotes)),
             PathStage("bassClef", "The Staff and the Bass Clef", lessons: ["noteID.staff", "noteID.bassClef"],
                       practice: .notes("Notes on the bass staff", on: .bass)),
             PathStage("trebleClef", "The Treble Clef", lessons: ["noteID.trebleClef"],
                       practice: .notes("Notes on the treble staff", on: .treble)),
+            PathStage("fiveFingers", "Tunes with Five Fingers", lessons: ["firstTunes.fiveFingers"],
+                      practice: .tunes("Tunes with four or five notes", level: .fiveNotes)),
             PathStage("beats", "Beats and Bars", lessons: ["rhythm.beats", "rhythm.bars"],
                       practice: .rhythm("Quarters and halves", level: .quarters)),
             PathStage("accidentals", "Sharps and Flats", lessons: ["geography.blackKeys", "noteID.sharpsAndFlats"],
@@ -135,6 +139,17 @@ extension PathPractice {
             settings.geography.octaveMode = .given
             settings.geography.lowestOctave = octaves.lowerBound
             settings.geography.highestOctave = octaves.upperBound
+        }
+    }
+
+    /// With the right hand, the next key lit and its finger shown.
+    static func tunes(_ title: String, level: TuneLevel) -> PathPractice {
+        PathPractice(TuneItem.mode, title) { settings in
+            let own = settings.firstTunes
+            settings.firstTunes = FirstTunesSettings()
+            settings.firstTunes.level = level
+            settings.firstTunes.bpm = own.bpm
+            settings.firstTunes.bandVolume = own.bandVolume
         }
     }
 

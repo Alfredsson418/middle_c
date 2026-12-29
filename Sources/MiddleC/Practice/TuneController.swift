@@ -1,0 +1,227 @@
+import MiddleCCore
+import Observation
+import SwiftUI
+
+/// First Tunes: a tune by yourself, where the app waits for every note, and then the same tune with the band, where the beat
+/// goes on. Only consumes input while its screen is visible.
+@MainActor
+@Observable
+final class TuneController {
+    private(set) var session = Quiz<TuneItem>()
+    /// The tune is played with the band, round after round, until it's stopped.
+    private(set) var isWithBand = false
+    /// How this round is going; nil during the count-in and by yourself.
+    private(set) var round: TempoResult?
+    /// The round before it.
+    private(set) var lastRound: TempoResult?
+
+    @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let stats: StatsController
+    @ObservationIgnored private let band: Band
+    @ObservationIgnored private var isActive = false
+    @ObservationIgnored private var follower: Task<Void, Never>?
+    @ObservationIgnored private var run: KeyRun?
+    @ObservationIgnored private var roundIndex = 0
+    @ObservationIgnored private var take: Int?
+
+    /// A new round begins this long before its first beat, for those who come in early.
+    private static let earlyBeats = 0.5
+    /// Middle C ends many tunes, so it only goes on after a moment.
+    private static let pause: Duration = .milliseconds(700)
+
+    init(settings: SettingsStore, stats: StatsController, band: Band, input: InputHub) {
+        self.settings = settings
+        self.stats = stats
+        self.band = band
+        input.addEventHandler { [weak self] in self?.handle($0) }
+    }
+
+    var item: TuneItem? { session.currentItem }
+
+    var lastAttempt: Quiz<TuneItem>.Attempt? {
+        if case .revealed(let attempt) = session.phase { attempt } else { nil }
+    }
+
+    var bandIsReady: Bool { item.map { $0.isReadyForBand(stats.book[$0]) } ?? false }
+
+    func activate() {
+        isActive = true
+        settingsChanged()
+        // The one played least, from the easiest.
+        if item == nil, let first = candidates.min(by: { correct($0) < correct($1) }) { choose(first) }
+        if lastAttempt != nil { playAgain() }
+    }
+
+    func deactivate() {
+        isActive = false
+        stopBand()
+    }
+
+    /// Another hand or level: the same tune if it's still there.
+    func settingsChanged() {
+        guard isActive, let item, !candidates.contains(item) else { return }
+        if let new = candidates.first(where: { $0.tune == item.tune }) ?? candidates.first { choose(new) }
+    }
+
+    func choose(_ item: TuneItem) {
+        stopBand()
+        session.present(item)
+    }
+
+    func playAgain() {
+        if let item { choose(item) }
+    }
+
+    /// The next one in the list, or the one before it, going round.
+    func move(by step: Int) {
+        let all = candidates
+        guard let item, let index = all.firstIndex(of: item) else { return }
+        choose(all[(index + step + all.count) % all.count])
+    }
+
+    /// The button at the end of a tune, for middle C to press.
+    func goOn(_ event: NoteEvent) -> Bool {
+        guard isActive, !isWithBand, let attempt = lastAttempt, event.timestamp > attempt.answeredAt + Self.pause else { return false }
+        if bandIsReady { startBand() } else { playAgain() }
+        return true
+    }
+
+    // MARK: By yourself
+
+    private var candidates: [TuneItem] { settings.value.firstTunes.candidates() }
+
+    private func correct(_ item: TuneItem) -> Int { stats.book[item]?.correct ?? 0 }
+
+    private func handle(_ event: NoteEvent) {
+        guard isActive else { return }
+        if isWithBand { return playAlong(event) }
+        guard let attempt = session.handle(event, acceptAnyOctave: false) else {
+            if event.isNoteOn, let hint { AccessibilityNotification.Announcement(hint).post() }
+            return
+        }
+        stats.record(attempt)
+        AccessibilityNotification.Announcement(attempt.isCorrect ? "Every note" : "You found every note, after \(attempt.slips)").post()
+    }
+
+    private var judge: AnswerJudge? { lastAttempt == nil ? session.judge : nil }
+
+    var hint: String? {
+        guard !isWithBand, let item, let judge, judge.missesInARow > 0 else { return nil }
+        return item.hint(Miss(notes: judge.played, count: judge.missesInARow, position: judge.progress))
+    }
+
+    /// The note to play next, counted among the tune's notes; nil once they've all been played.
+    var next: Int? {
+        if isWithBand { return round == nil ? 0 : round?.next }
+        return lastAttempt == nil ? judge?.progress ?? 0 : nil
+    }
+
+    /// The key to light, and whether it's wanted: without the lights only once it has been missed twice.
+    var litKey: Int? {
+        guard let item, let next, settings.value.firstTunes.lightsNextKey || (judge?.missesInARow ?? 0) > 1 else { return nil }
+        return item.pitches[next].midiNumber
+    }
+
+    /// How each note went: green, orange when it took another try or was missed by the band's beat, nothing before it's played.
+    var noteColors: [Color?] {
+        guard let item else { return [] }
+        if isWithBand { return (round?.marks ?? []).map { $0.map { $0.isRightKey ? .green : .orange } } }
+        let played = lastAttempt?.playedNotes.map(Int.init) ?? judge?.played ?? []
+        var replay = AnswerJudge(item.expectation(acceptAnyOctave: false))
+        var colors: [Color?] = Array(repeating: nil, count: item.pitches.count)
+        for key in played {
+            let at = replay.progress
+            _ = replay.handle(noteOn: key)
+            colors[at] = replay.progress > at ? colors[at] ?? .green : .orange
+        }
+        return colors
+    }
+
+    // MARK: With the band
+
+    func startBand() {
+        guard let item, !isWithBand else { return }
+        session.present(item)
+        isWithBand = true
+        lastRound = nil
+        band.volume = settings.value.firstTunes.bandVolume
+        band.start(item.bandTune, bpm: settings.value.firstTunes.bpm)
+        follower = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.follow()
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+    }
+
+    func stopBand() {
+        guard isWithBand else { return }
+        follower?.cancel()
+        follower = nil
+        isWithBand = false
+        band.stop()
+        take = nil
+        run = nil
+        round = nil
+        if let item { session.present(item) }
+    }
+
+    /// The tempo changed: it starts over at the new one.
+    func tempoChanged() {
+        if isWithBand, let item { band.change(to: item.bandTune, bpm: settings.value.firstTunes.bpm) }
+    }
+
+    private func follow() {
+        guard isWithBand, let item else { return }
+        // It couldn't start, or something else stopped it.
+        guard band.isRunning else { return stopBand() }
+        guard let grid = band.grid else { return }
+        let beats = Double(item.bandTune.beats)
+        if band.take != take {
+            take = band.take
+            roundIndex = 0
+            begin(item, on: grid)
+        } else if grid.beat(at: .now) >= Double(roundIndex + 1) * beats - Self.earlyBeats {
+            finishRound(of: item, seconds: beats * grid.beatDuration.seconds)
+            roundIndex += 1
+            begin(item, on: grid)
+        }
+        run?.advance(to: .now)
+        publish()
+    }
+
+    private func begin(_ item: TuneItem, on grid: BeatGrid) {
+        let start = BeatGrid(start: grid.time(ofBeat: Double(roundIndex * item.bandTune.beats)), bpm: grid.bpm)
+        run = KeyRun(moments: item.moments, beatCount: item.bandTune.beats, anyOctave: false, grid: start,
+                     tolerance: settings.value.rhythm.strictness.tolerance, calibration: settings.value.calibration)
+    }
+
+    private func playAlong(_ event: NoteEvent) {
+        guard event.isNoteOn else { return }
+        follow()
+        run?.handle(noteOnAt: event.timestamp, key: Int(event.midiNote))
+        publish()
+    }
+
+    /// Only when it changes, so views aren't redrawn for nothing.
+    private func publish() {
+        let now = run.map(TempoResult.init)
+        if now != round { round = now }
+    }
+
+    /// Every note found, whenever it came, counts like a clean try by yourself. Anything else is only practice time: the tune is
+    /// known already, and the beat didn't wait.
+    private func finishRound(of item: TuneItem, seconds: Double) {
+        guard let run, !run.played.isEmpty else { return lastRound = nil }
+        let result = TempoResult(run)
+        lastRound = result
+        let isComplete = result.extras == 0 && result.marks.allSatisfy { $0?.isRightKey == true }
+        if isComplete {
+            let keys = run.played.compactMap(UInt8.init(exactly:))
+            stats.record(.init(item: item, played: keys.first ?? 0, playedNotes: keys, isCorrect: true, responseTime: .seconds(seconds),
+                               answeredAt: .now, tempo: result))
+        } else {
+            stats.recordPlaying(mode: TuneItem.mode, isCorrect: false, seconds: seconds)
+        }
+    }
+}

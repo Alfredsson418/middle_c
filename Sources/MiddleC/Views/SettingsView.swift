@@ -44,6 +44,9 @@ struct SettingsView: View {
                     RhythmSettingsForm()
                 }
             }
+            Tab("Tunes", systemImage: "hand.raised.fingers.spread", value: TuneItem.mode) {
+                FirstTunesSettingsForm()
+            }
             Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                 DrumSettingsForm()
             }
