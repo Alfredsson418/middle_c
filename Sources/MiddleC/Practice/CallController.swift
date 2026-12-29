@@ -18,6 +18,7 @@ final class CallController {
     private(set) var answered: (phrase: CallPhrase, outcome: CallAndResponse.Outcome)?
 
     @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let stats: StatsController
     @ObservationIgnored private let band: Band
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var isEasy = false
@@ -35,8 +36,9 @@ final class CallController {
     /// Eager players come in a little early.
     private static let answerStart = -0.5
 
-    init(settings: SettingsStore, band: Band, input: InputHub) {
+    init(settings: SettingsStore, stats: StatsController, band: Band, input: InputHub) {
         self.settings = settings
+        self.stats = stats
         self.band = band
         input.addEventHandler { [weak self] in self?.handle($0) }
     }
@@ -121,6 +123,10 @@ final class CallController {
         let tolerance = settings.value.rhythm.strictness.tolerance / grid.beatDuration
         if let outcome = game?.finish(tolerance: tolerance, using: &rng) {
             answered = (phrase, outcome)
+            switch outcome {
+            case .clean, .found: stats.note(.answeredBand)
+            case .partly, .silent: break
+            }
             AccessibilityNotification.Announcement(outcome.text(of: phrase.notes.count)).post()
         }
         phase = .waiting

@@ -62,12 +62,16 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public var dailySession: DailySession?
     /// The same for the other instruments, by `Instrument`.
     private var otherSessions: [String: DailySession] = [:]
+    /// Milestones by id, with the day each was reached (empty when it was before that was kept). Nil until they've been looked for.
+    public internal(set) var milestones: [String: String]?
+    /// `Milestone.Event`s that have happened.
+    public var milestoneEvents: Set<String> = []
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -84,6 +88,8 @@ public struct StatsBook: Codable, Sendable, Equatable {
             ?? .recovered(from: entries, calendar: .current)
         dailySession = try? c.decodeIfPresent(DailySession.self, forKey: .dailySession)
         otherSessions = (try? c.decodeIfPresent([String: DailySession].self, forKey: .otherSessions)) ?? [:]
+        milestones = try? c.decodeIfPresent([String: String].self, forKey: .milestones)
+        milestoneEvents = (try? c.decodeIfPresent(Set<String>.self, forKey: .milestoneEvents)) ?? []
         version = Self.currentVersion
     }
 
@@ -95,6 +101,8 @@ public struct StatsBook: Codable, Sendable, Equatable {
         if !songBests.isEmpty { try c.encode(songBests, forKey: .songBests) }
         try c.encode(history, forKey: .history)
         try c.encodeIfPresent(dailySession, forKey: .dailySession)
+        try c.encodeIfPresent(milestones, forKey: .milestones)
+        if !milestoneEvents.isEmpty { try c.encode(milestoneEvents, forKey: .milestoneEvents) }
         if !otherSessions.isEmpty { try c.encode(otherSessions, forKey: .otherSessions) }
     }
 

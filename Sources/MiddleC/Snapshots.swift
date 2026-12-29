@@ -119,7 +119,11 @@ enum Snapshots {
             }
         }
         book.history = (try? JSONDecoder().decode(PracticeHistory.self, from: JSONEncoder().encode(days))) ?? PracticeHistory()
+        book.keep(Array(Milestone.all.prefix(2)), on: nil)
+        book.keep(Array(Milestone.all.prefix(5)), on: PracticeDay(today, calendar: calendar))
         return VStack(spacing: 40) {
+            MilestoneCard(milestone: Milestone.all[2])
+            MilestoneSection(book: book, instrument: .piano, showsAll: true)
             ProgressContent(book: book, instrument: .piano, period: .month, mode: .constant(""), today: today)
             ProgressContent(book: book, instrument: .piano, period: .year, mode: .constant("noteID"), today: today)
             ProgressContent(book: StatsBook(), instrument: .drums, period: .quarter, mode: .constant(""), today: today)

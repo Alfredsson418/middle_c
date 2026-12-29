@@ -106,6 +106,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   mode must record through it (or call `history.record`, as rhythm runs do). Pass whether it was right, for the
   accuracy on the Progress page. Days are local-date strings; pass the
   `Calendar` in.
+- **Milestones** (`Sources/MiddleCCore/Milestones/`): `Milestone.all` is data: words, a symbol and a rule over `Milestone.Facts` (stats, lessons, paths).
+  `StatsBook.keep` stores each once, with its day, and nothing takes it away. What the stats don't show is an `Event`, noted with
+  `StatsController.note`. `MilestoneController` shows a notice, except for what was already true at launch. No points, no days in a row,
+  nothing that can be lost: keep it that way.
 - **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
   through `StatsController.addAnswerHandler`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`. On a learning path
   (`DailyPath.swift`) the first block is the path's next step, and a block's `stage` means practice with that stage's setup.

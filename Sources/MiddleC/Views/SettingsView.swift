@@ -669,7 +669,7 @@ private struct GeneralSettingsForm: View {
         .confirmationDialog("Reset all statistics?", isPresented: $confirmingReset) {
             Button("Reset All Statistics", role: .destructive) { stats.resetAll() }
         } message: {
-            Text("Accuracy, response times and your practice calendar will be erased. This can't be undone.")
+            Text("Accuracy, response times, milestones and your practice calendar will be erased. This can't be undone.")
         }
     }
 }

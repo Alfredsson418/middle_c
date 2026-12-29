@@ -206,6 +206,7 @@ struct ContentView: View {
     @Environment(InputHub.self) private var input
     @Environment(ReminderController.self) private var reminders
     @Environment(\.openWindow) private var openWindow
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     /// A row is Today, Learning Path, Progress, Piano, Songs or a mode, whichever of its pages is showing.
     private enum Row: Hashable { case today, path, progress, piano, songs, mode(String) }
@@ -262,7 +263,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: row) {
                 Label("Today", systemImage: "calendar").tag(Row.today)
                 let instrument = settings.value.instrument, modes = PracticeMode.modes(of: instrument)
@@ -281,12 +282,15 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) { InstrumentPicker(instrument: instrument) }
+            // Here it's out of the way of what's being played.
+            .safeAreaInset(edge: .bottom, spacing: 0) { MilestoneNotice() }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             detail
                 .overlay(alignment: .top) {
                     if input.isPracticePaused, takesAnswers { PracticePausedNote() }
                 }
+                .overlay(alignment: .topTrailing) { if columns == .detailOnly { MilestoneNotice() } }
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         if sound.showsMIDIEchoHint { MIDIEchoHint() }

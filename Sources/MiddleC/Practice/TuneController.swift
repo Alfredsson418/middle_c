@@ -228,6 +228,7 @@ final class TuneController {
         lastRound = result
         let isComplete = result.extras == 0 && result.marks.allSatisfy { $0?.isRightKey == true }
         if isComplete {
+            stats.note(.tuneWithBand)
             let keys = run.played.compactMap(UInt8.init(exactly:))
             stats.record(.init(item: item, played: keys.first ?? 0, playedNotes: keys, isCorrect: true, responseTime: .seconds(seconds),
                                answeredAt: .now, tempo: result))
