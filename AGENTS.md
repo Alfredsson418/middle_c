@@ -117,6 +117,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Daily session**: `DailySession` (Core) is the state and clock, saved in the stats file; `DailyController` follows answers
   through `StatsController.addAnswerHandler`, so modes know nothing about it. A new mode takes part by being in `PracticeMode.all`. On a learning path
   (`DailyPath.swift`) the first block is the path's next step, and a block's `stage` means practice with that stage's setup.
+- **Warm-up**: `WarmUp` (Core) plans two minutes of what's learnt already. It's a `DailySession` too, but never saved, and runs on the path's
+  controllers with `PracticeSettings.onlyItems`, which `asking(_:)` narrows a mode's items to. Modes with one-key or one-chord answers only.
 - **Learning paths** (`Sources/MiddleCCore/Paths/`): `LearningPath.all` is data: stages of lesson ids and a `PathPractice`, whose
   `setUp` must set everything in its mode that decides what's asked (`LearningPathTests` checks this). `PathController` runs that
   practice on a second set of mode controllers over an unsaved `SettingsStore`, so the player's settings never change; tempo,

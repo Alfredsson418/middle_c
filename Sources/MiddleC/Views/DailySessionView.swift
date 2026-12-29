@@ -12,6 +12,8 @@ struct DailySessionView: View {
                 LessonPlayerView(lesson: lesson, onDone: daily.finishLesson)
             } else if let stage = session.current?.stage.flatMap(LearningPath.stage), session.current?.isLesson == false {
                 PathPracticeScreen(stage: stage)
+            } else if let block = session.current, let practice = WarmUp.practice(block) {
+                PathPracticeScreen(id: "warmUp:\(block.mode)", practice: practice)
             } else if let mode = session.current.flatMap({ PracticeMode.mode(id: $0.mode) }), session.current?.isLesson == false {
                 mode.practice()
             } else {
@@ -39,6 +41,8 @@ struct DailySessionBar: View {
     var onStop: () -> Void = {}
     var onNext: () -> Void = {}
 
+    private var isWarmUp: Bool { session.blocks[0].items != nil }
+
     var body: some View {
         let remaining = session.remaining(at: now)
         // Lessons take the time they take.
@@ -46,7 +50,7 @@ struct DailySessionBar: View {
         let isTimeUp = remaining <= 0 && !isLesson
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text("Part \(session.index + 1) of \(session.blocks.count)").font(.headline)
+                Text("\(isWarmUp ? "Warm-Up, " : "")\(isWarmUp ? "part" : "Part") \(session.index + 1) of \(session.blocks.count)").font(.headline)
                 if isLesson {
                     Text("A lesson, at your own pace").foregroundStyle(.secondary)
                 } else if isTimeUp {
@@ -68,7 +72,7 @@ struct DailySessionBar: View {
                     Text("Next: \(next.title)").foregroundStyle(.secondary)
                 }
                 Button("Stop", action: onStop)
-                    .help("Back to Today. You can continue this session later today.")
+                    .help(isWarmUp ? "Back to Today" : "Back to Today. You can continue this session later today.")
                 nextButton(isTimeUp: isTimeUp)
             }
             .lineLimit(1)
@@ -149,6 +153,10 @@ struct DailySessionCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
+            if !daily.warmUpPlan.isEmpty {
+                Divider().padding(.horizontal, 8)
+                WarmUpRow().padding(8)
+            }
         }
         .onAppear { daily.updatePlan() }
         .onChange(of: settings.value.daily) { daily.updatePlan() }
@@ -158,6 +166,29 @@ struct DailySessionCard: View {
     private var planNote: String {
         guard let name = daily.plannedPath?.title else { return "Picked from what needs work and what you haven’t practised lately." }
         return "Starts with the next step in \(name), then goes back to what you’ve learned."
+    }
+}
+
+/// For days when a session is too much.
+private struct WarmUpRow: View {
+    @Environment(DailyController.self) private var daily
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Only Two Minutes?").font(.headline)
+                Text(detail).font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            Button(daily.warmUp == nil ? "Warm Up" : "Once More") { daily.startWarmUp() }
+                .help("Two minutes of what you know best. Today’s session stays as it is.")
+        }
+    }
+
+    private var detail: String {
+        guard let done = daily.warmUp else { return "Warm up with a few things you know well. Nothing new, nothing hard." }
+        let answers = done.results.reduce(0) { $0 + $1.answers }
+        return answers == 0 ? "Come back any time." : "You’re warmed up: \(answers) \(answers == 1 ? "answer" : "answers"). Stop here, or go on with a session."
     }
 }
 

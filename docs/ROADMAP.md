@@ -48,6 +48,7 @@ place in the order are under [Future work](#future-work).
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
 | Milestones: 55 things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
+| Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
 | Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |

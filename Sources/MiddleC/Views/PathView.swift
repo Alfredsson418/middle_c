@@ -253,30 +253,44 @@ enum PathGoalText {
 
 /// A mode's own practice screen on a stage's setup.
 struct PathPracticeScreen: View {
-    let stage: PathStage
+    /// Tells one setup from the next.
+    let id: String
+    let practice: PathPractice
     @Environment(PathController.self) private var path
     @Environment(SettingsStore.self) private var settings
+    @Environment(StatsController.self) private var stats
     @State private var isReady = false
+
+    init(stage: PathStage) {
+        id = stage.id
+        practice = stage.practice
+    }
+
+    /// Practice that isn't a stage's: a part of a warm-up.
+    init(id: String, practice: PathPractice) {
+        self.id = id
+        self.practice = practice
+    }
 
     var body: some View {
         Group {
             // Only once the settings are in place, so the first question fits them.
-            if isReady, let mode = PracticeMode.mode(id: stage.practice.mode) {
+            if isReady, let mode = PracticeMode.mode(id: practice.mode) {
                 mode.practice().practising(on: path)
             } else {
                 Color.clear
             }
         }
         .onAppear {
-            path.setUp(stage.practice)
+            path.setUp(practice)
             isReady = true
         }
         // When one stage's practice replaces another's, nothing appears anew.
-        .onChange(of: stage.id) { path.setUp(stage.practice) }
+        .onChange(of: id) { path.setUp(practice) }
         .onDisappear { isReady = false }
-        .onChange(of: settings.value) { path.setUp(stage.practice) }
+        .onChange(of: settings.value) { path.setUp(practice) }
         .onChange(of: path.practiceSettings.value) { path.keepPersonalSettings() }
-        .onChange(of: path.goal(of: stage)) { path.update() }
+        .onChange(of: practice.progress(in: stats.book)) { path.update() }
     }
 }
 
