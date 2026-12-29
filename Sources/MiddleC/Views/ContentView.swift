@@ -339,7 +339,7 @@ struct ContentView: View {
         case .path: PathView()
         case .progress: ProgressPage()
         case .today:
-            if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView() }
+            if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView { selection = $0 } }
         }
     }
 }

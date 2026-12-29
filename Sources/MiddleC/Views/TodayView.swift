@@ -5,6 +5,9 @@ import SwiftUI
 struct TodayView: View {
     @Environment(StatsController.self) private var stats
     @Environment(DailyController.self) private var daily
+    @Environment(SettingsStore.self) private var settings
+    @Environment(\.calendar) private var calendar
+    var open: (SidebarItem) -> Void = { _ in }
 
     var body: some View {
         // Looks again every minute, so the page is right after midnight.
@@ -12,6 +15,9 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     DailySessionCard()
+                    if let lookBack = LookBack(stats.book, instrument: settings.value.instrument, modes: daily.modes, today: context.date, calendar: calendar) {
+                        LookBackCard(lookBack: lookBack, pathStep: daily.pathStep.map { DailyBlock(step: $0, minutes: 0).title }, open: open)
+                    }
                     TodayContent(history: stats.book.history, today: context.date)
                 }
                 .padding(24)

@@ -66,12 +66,14 @@ public struct StatsBook: Codable, Sendable, Equatable {
     public internal(set) var milestones: [String: String]?
     /// `Milestone.Event`s that have happened.
     public var milestoneEvents: Set<String> = []
+    /// How things were when this week and last week began, for looking back.
+    public internal(set) var weekStarts: [WeekStart] = []
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents, weekStarts }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -90,6 +92,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         otherSessions = (try? c.decodeIfPresent([String: DailySession].self, forKey: .otherSessions)) ?? [:]
         milestones = try? c.decodeIfPresent([String: String].self, forKey: .milestones)
         milestoneEvents = (try? c.decodeIfPresent(Set<String>.self, forKey: .milestoneEvents)) ?? []
+        weekStarts = (try? c.decodeIfPresent([WeekStart].self, forKey: .weekStarts)) ?? []
         version = Self.currentVersion
     }
 
@@ -103,6 +106,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         try c.encodeIfPresent(dailySession, forKey: .dailySession)
         try c.encodeIfPresent(milestones, forKey: .milestones)
         if !milestoneEvents.isEmpty { try c.encode(milestoneEvents, forKey: .milestoneEvents) }
+        if !weekStarts.isEmpty { try c.encode(weekStarts, forKey: .weekStarts) }
         if !otherSessions.isEmpty { try c.encode(otherSessions, forKey: .otherSessions) }
     }
 

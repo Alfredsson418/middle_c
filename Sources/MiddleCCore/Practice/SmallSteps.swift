@@ -10,8 +10,8 @@ public enum SmallSteps {
     static let namedAnswers = 2
 
     /// "Solid" in the statistics, and not only by a few quick answers.
-    public static func isLearnt(_ stats: NoteStats?) -> Bool {
-        guard let stats, stats.correct >= answers, stats.smoothedAccuracy >= accuracy, let score = Mastery.score(stats) else { return false }
+    public static func isLearnt(_ stats: NoteStats?, measure: Mastery.Measure = .responseTime) -> Bool {
+        guard let stats, stats.correct >= answers, stats.smoothedAccuracy >= accuracy, let score = Mastery.score(stats, measure: measure) else { return false }
         return Mastery.tier(for: score) >= PathGoal.tier
     }
 

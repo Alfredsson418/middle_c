@@ -162,7 +162,8 @@ the rows from `1`, `Q`, `A` and `Z`.
   the piano. Sheet Music goes on to melodies and chords in both clefs, Improvising to playing by ear and the notes that fit,
   and Producing to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
-  hard and what you haven't practised lately. Below it, a calendar of the past year.
+  hard and what you haven't practised lately. On days when that's too much, a two-minute warm-up with things you know well. Below it, a
+  look back on your week, with what you learnt and what got faster, and a calendar of the past year.
 - **Progress**: your practice time and accuracy over weeks and months, for each kind of practice, with export for spreadsheets. It also
   collects your milestones, such as your first tune with the band or mastering the bass staff: kept once reached, with no points and no days in a row to keep up.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've

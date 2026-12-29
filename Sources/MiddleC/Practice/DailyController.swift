@@ -60,14 +60,14 @@ final class DailyController {
     }
 
     /// The path's next step, if sessions should start with it.
-    private var pathStep: PathStep? {
+    var pathStep: PathStep? {
         // The paths are for the piano.
         guard instrument == .piano, settings.value.daily.followsPath, path.progress.isStarted else { return nil }
         return path.progress.next(in: path.chosen.stages, lessons: lessons.progress.completed)
     }
 
     /// What a session can have in it. Loud and Soft takes a keyboard that senses touch.
-    private var modes: [String] {
+    var modes: [String] {
         PracticeMode.modes(of: instrument).map(\.id).filter { settings.value.daily.includes($0) && ($0 != DynamicsItem.mode || !input.midi.devices.isEmpty) }
     }
 

@@ -12,7 +12,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -795,6 +795,29 @@ enum Snapshots {
             }
         }
         .frame(width: 900)
+    }
+
+    /// A good week with everything in it, on a path and not, and one with only a little practice.
+    private static var lookBackSheet: some View {
+        let calendar = Calendar.current, today = Date.now, weekAgo = calendar.date(byAdding: .day, value: -7, to: today)!
+        var book = StatsBook()
+        let items = PracticeSettings().candidates()
+        for item in items { for _ in 0..<4 { book.record(item, isCorrect: true, responseTime: .seconds(4), at: weekAgo) } }
+        book.beginWeek(weekAgo, calendar: calendar)
+        var quiet = book
+        for item in items { for _ in 0..<5 { book.record(item, isCorrect: true, responseTime: .seconds(1.5), at: weekAgo, sinceLastAnswer: 20) } }
+        for (item, isCorrect) in zip(items, [true, false, false, true]) { quiet.record(item, isCorrect: isCorrect, responseTime: .seconds(4), at: weekAgo) }
+        book.keep(Array(Milestone.all.prefix(4)), on: PracticeDay(weekAgo, calendar: calendar))
+        book.beginWeek(today, calendar: calendar)
+        let looks = [(book, "The Treble Clef"), (book, nil), (quiet, nil)].map { book, step in
+            (LookBack(book, instrument: .piano, modes: ["noteID"], today: today, calendar: calendar), step)
+        }
+        return VStack(spacing: 24) {
+            ForEach(looks.indices, id: \.self) { index in
+                if let look = looks[index].0 { LookBackLines(lookBack: look, pathStep: looks[index].1) { _ in }.frame(maxWidth: .infinity, alignment: .leading) }
+            }
+        }
+        .frame(width: 700)
     }
 
     private static var backingSheet: some View {
