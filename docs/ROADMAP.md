@@ -34,7 +34,7 @@ place in the order are under [Future work](#future-work).
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
-| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page; stats per scale | Done |
+| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; a free Improvise page, with a band (pop, blues, lo-fi) whose chords fit the scale; stats per scale | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
@@ -235,6 +235,7 @@ In order. All of these are done. A step is specified when it's about to be built
 | 13 | ✓ **Scale Practice**: a scale over a held tonic drone, every note checked, with evenness measured; plus a free mode to improvise in the scale | Technique, and a place to try scales out | M |
 | 14 | ✓ **Statistics overview** (below) with trends over time, and export as CSV or JSON | More useful once there's more history | M |
 | 15 | ✓ **Finger Drumming** (below) | Decided: it belongs in the app | L |
+| 16 | ✓ **A band to improvise with**: drums, bass and chords in three styles, any scale and tempo, on the Improvise page | Playing should feel like music from the first five notes | M |
 
 ### Daily Practice
 

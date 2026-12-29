@@ -41,7 +41,7 @@ final class AudioEngineSink: NoteSink {
     private var configObserver: NSObjectProtocol?
 
     /// Apple's General MIDI sound bank, present on every Mac.
-    static let generalMIDIBank = URL(fileURLWithPath:
+    nonisolated static let generalMIDIBank = URL(fileURLWithPath:
         "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls")
 
     init() {

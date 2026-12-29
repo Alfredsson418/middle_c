@@ -50,6 +50,7 @@ struct MiddleCApp: App {
     @State private var sound: SoundController
     @State private var metronome = Metronome()
     @State private var drone = Drone()
+    @State private var band = Band()
 
     init() {
         let settings = SettingsStore()
@@ -117,6 +118,7 @@ struct MiddleCApp: App {
                 .environment(stats)
                 .environment(sound)
                 .environment(drone)
+                .environment(band)
                 .environment(metronome)
                 .task { input.start() }
                 // Paused from when the monitor comes to the front until this window does, or the monitor closes.

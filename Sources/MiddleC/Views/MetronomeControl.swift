@@ -50,9 +50,9 @@ struct MetronomeOptions: View {
 /// A form row to set a tempo: a slider for big steps, a stepper for small ones.
 struct TempoRow: View {
     @Binding var bpm: Int
+    var range = MetronomeSettings.tempoRange
 
     var body: some View {
-        let range = MetronomeSettings.tempoRange
         LabeledContent("Tempo") {
             HStack {
                 Slider(value: Binding { Double(bpm) } set: { bpm = Int($0.rounded()) },
