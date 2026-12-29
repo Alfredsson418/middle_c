@@ -25,7 +25,9 @@ struct MilestoneTests {
     @Test("Each has its own id and words, and nothing is reached before you begin")
     func list() {
         #expect(Set(Milestone.all.map(\.id)).count == Milestone.all.count && Set(Milestone.all.map(\.title)).count == Milestone.all.count)
-        #expect(Milestone.all.allSatisfy { !$0.detail.isEmpty && !$0.symbol.isEmpty })
+        #expect(Milestone.all.allSatisfy { !$0.detail.isEmpty && $0.symbol.isEmpty == ($0.letters != nil) })
+        // Every level has some on each instrument.
+        for instrument in Instrument.allCases { #expect(Set(Milestone.milestones(on: instrument).map(\.level)).count == Milestone.Level.allCases.count) }
         #expect(ids(StatsBook()).isEmpty)
         #expect(!Milestone.milestones(on: .drums).contains { $0.id == "firstTune" } && Milestone.milestones(on: .drums).contains { $0.id == "tenDays" })
     }

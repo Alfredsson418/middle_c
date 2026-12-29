@@ -123,6 +123,11 @@ enum Snapshots {
         book.keep(Array(Milestone.all.prefix(5)), on: PracticeDay(today, calendar: calendar))
         return VStack(spacing: 40) {
             MilestoneCard(milestone: Milestone.all[2])
+            ForEach([true, false], id: \.self) { isReached in
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(52)), count: 14)) {
+                    ForEach(Milestone.all) { MilestoneBadge(milestone: $0, isReached: isReached) }
+                }
+            }
             MilestoneSection(book: book, instrument: .piano, showsAll: true)
             ProgressContent(book: book, instrument: .piano, period: .month, mode: .constant(""), today: today)
             ProgressContent(book: book, instrument: .piano, period: .year, mode: .constant("noteID"), today: today)
