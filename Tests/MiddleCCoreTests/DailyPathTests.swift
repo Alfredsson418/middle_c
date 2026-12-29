@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Daily session on a learning path")
 struct DailyPathTests {
-    static let modes = ["noteID", "intervals", "sightReading", "rhythm", "scales", "chords", "keySignatures", "geography", "playBack", "firstTunes", "backing"]
+    static let modes = ["noteID", "intervals", "sightReading", "rhythm", "scales", "chords", "keySignatures", "geography", "playBack", "firstTunes", "backing", "dynamics", "scalePractice"]
     static let stages = LearningPath.firstSteps.stages + LearningPath.producing.stages
 
     private func book(_ keys: some Sequence<String>) -> StatsBook {

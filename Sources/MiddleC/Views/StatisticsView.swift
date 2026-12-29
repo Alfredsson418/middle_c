@@ -330,6 +330,7 @@ struct HeatmapCell: View {
             let average = switch measure {
             case .beatDistance: "\(Int((time * 1000).rounded())) ms off the beat on average"
             case .unevenness: "notes \(time.formatted(.percent.precision(.fractionLength(0)))) off a steady pace on average"
+            case .none: "at any speed"
             case .responseTime: "average \(time.formatted(.number.precision(.fractionLength(1)))) s"
             }
             parts.append(average)

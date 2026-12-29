@@ -38,16 +38,20 @@ extension LearningPath {
             PathStage("intervalShapes", "Reading by Shape", lessons: ["intervals.counting", "intervals.small", "intervals.middle"],
                       practice: .intervals("Seconds to fifths", numbers: [2, 3, 4, 5])),
             .majorScales,
+            PathStage("evenScales", "Playing a Scale Evenly", lessons: ["scalePractice.evenly"],
+                      practice: .evenScales("C, G and F major, up and down")),
             PathStage("signatures", "Key Signatures", lessons: ["keySignatures.what", "keySignatures.naming"],
                       practice: .keySignatures("Major keys, up to two signs", qualities: [.major], tasks: [.name, .read])),
             PathStage("firstMelodies", "Your First Melodies", lessons: ["sightReading.shape", "sightReading.before"],
                       practice: .melodies("Short melodies in bass clef", clef: .bass, length: .short, maxAccidentals: 1)),
+            .loudSoft,
             PathStage("wideIntervals", "Wider Shapes", lessons: ["intervals.large"],
                       practice: .intervals("Sixths to octaves", numbers: [6, 7, 8])),
             PathStage("trebleMelodies", "How Melodies Move", lessons: ["sightReading.melodies"],
                       practice: .melodies("Melodies in treble clef", clef: .treble, length: .mixed, maxAccidentals: 1)),
             PathStage("writtenChords", "Chords on the Staff", lessons: ["chords.triads", "chords.majorMinor"],
                       practice: .writtenChords("Major and minor chords", qualities: [.major, .minor], inversions: false)),
+            .shaping,
             PathStage("minorSignatures", "Minor Keys", lessons: ["scales.minor", "keySignatures.minor"],
                       practice: .keySignatures("Major and minor keys", qualities: [.major, .minor], tasks: [.name])),
             PathStage("writtenSixteenths", "Sixteenth Notes", lessons: ["rhythm.sixteenths"],
@@ -86,11 +90,12 @@ extension LearningPath {
             .backing,
             PathStage("pentatonics", "Notes That Fit", lessons: ["scales.pentatonic"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
+            .shaping,
             .sevenths,
             .smallMoves,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
                       practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
-            PathStage("improvise", "Making It Up", lessons: ["scales.using"],
+            PathStage("improvise", "Making It Up", lessons: ["scales.using", "scalePractice.drone"],
                       practice: .ear("Longer melodies by ear") {
                           $0.exercise = .melody
                           $0.melodyLengths = [4, 5, 6]
@@ -109,6 +114,7 @@ extension LearningPath {
             .triads,
             PathStage("grid", "Rhythm on the Grid", lessons: ["rhythm.sixteenths", "rhythm.grid"],
                       practice: .rhythm("Sixteenths", level: .sixteenths)),
+            .loudSoft,
             PathStage("minorKeys", "Keys and Minor Scales", lessons: ["keySignatures.what", "scales.minor"],
                       practice: .scales("Major and minor scales", types: [.major, .naturalMinor], maxAccidentals: 1)),
             .chordsInKey,
@@ -135,6 +141,10 @@ extension PathStage {
         practice: .backing("Four chords with the band", level: .fourChords))
     static let smallMoves = PathStage("smallMoves", "Small Moves", lessons: ["backing.smallMoves"],
         practice: .backing("Seventh chords, close together", level: .sevenths, shape: .close))
+    static let loudSoft = PathStage("loudSoft", "Loud and Soft", lessons: ["dynamics.softLoud"],
+        practice: .dynamics("Soft, strong and an echo", shapings: [.soft, .loud, .echo]))
+    static let shaping = PathStage("shaping", "Shaping a Line", lessons: ["dynamics.shaping"],
+        practice: .dynamics("Louder, softer and accents", shapings: [.louder, .softer, .swell, .accents]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
         practice: .rhythm("Eighths, dots and off-beats", level: .offbeats))
     static let majorScales = PathStage("majorScales", "Major Scales", lessons: ["scales.steps", "scales.major", "scales.oneAccidental"],
@@ -177,6 +187,22 @@ extension PathPractice {
             settings.backing.bpm = own.bpm
             settings.backing.bandVolume = own.bandVolume
             settings.backing.tempoFollows = own.tempoFollows
+        }
+    }
+
+    /// On the player's own touch.
+    static func dynamics(_ title: String, shapings: Set<Shaping>) -> PathPractice {
+        PathPractice(DynamicsItem.mode, title) { settings in settings.dynamics.shapings = shapings }
+    }
+
+    /// One octave up and down, over a drone as loud as the player has it.
+    static func evenScales(_ title: String) -> PathPractice {
+        PathPractice(ScaleRunItem.mode, title) { settings in
+            let own = settings.scalePractice
+            settings.scalePractice = ScalePracticeSettings()
+            settings.scalePractice.droneIsOn = own.droneIsOn
+            settings.scalePractice.droneVolume = own.droneVolume
+            settings.scalePractice.band = own.band
         }
     }
 

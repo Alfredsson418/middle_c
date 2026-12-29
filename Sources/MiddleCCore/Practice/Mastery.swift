@@ -15,12 +15,15 @@ public enum Mastery {
         case beatDistance
         /// How far from a steady pace, as a share of the time between two notes (Scale Practice).
         case unevenness
+        /// Nothing: only how often it's right counts (Loud and Soft).
+        case none
 
         var best: Double {
             switch self {
             case .responseTime: fluentTime
             case .beatDistance: 0.02
             case .unevenness: 0.06
+            case .none: 0
             }
         }
         var worst: Double {
@@ -28,6 +31,7 @@ public enum Mastery {
             case .responseTime: slowTime
             case .beatDistance: 0.08
             case .unevenness: 0.25
+            case .none: 1
             }
         }
     }
@@ -36,6 +40,7 @@ public enum Mastery {
     /// A note answered correctly but never quickly tops out at 0.7.
     public static func score(_ stats: NoteStats?, measure: Measure = .responseTime) -> Double? {
         guard let stats, stats.attempts > 0 else { return nil }
+        if measure == .none { return stats.smoothedAccuracy }
         let speed = stats.averageResponseTime.map { time in
             min(1, max(0, (measure.worst - time) / (measure.worst - measure.best)))
         } ?? (measure == .beatDistance && stats.correct > 0 ? 1 : 0)

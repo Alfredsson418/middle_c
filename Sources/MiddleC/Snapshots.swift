@@ -12,14 +12,14 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -781,6 +781,22 @@ enum Snapshots {
     }
 
     /// First Tunes: every tune, one halfway with a slip, the left hand, and the keys with their fingers.
+    /// Every way of shaping a line with its signs, played well, played flat, and not at all.
+    private static var dynamicsSheet: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 30), count: 2), spacing: 24) {
+            ForEach(Array(Shaping.allCases.enumerated()), id: \.offset) { index, shaping in
+                let item = DynamicsItem(shaping)
+                VStack(spacing: 6) {
+                    Text(shaping.title).font(.headline)
+                    ShapeStaff(item: item, position: 2).frame(height: 100)
+                    ShapeChart(item: item, levels: index == 6 ? [] : index % 2 == 0 ? item.targets.map { min(1, $0 + 0.08) } : item.targets.map { _ in 0.5 },
+                               hasShape: index % 2 == 0).frame(height: 120)
+                }
+            }
+        }
+        .frame(width: 900)
+    }
+
     private static var backingSheet: some View {
         let item = BackingItem(Backing.backing(id: "twoFiveOne")!), blues = Backing.backing(id: "twelveBars")!
         var book = StatsBook(), stats = NoteStats()

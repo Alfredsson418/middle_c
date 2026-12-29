@@ -10,7 +10,7 @@ struct LearningPathTests {
         var book = StatsBook()
         for key in keys {
             var stats = NoteStats()
-            for _ in 0..<8 { stats.record(isCorrect: true, responseTime: key.hasPrefix("rhythm:") ? .milliseconds(10) : .seconds(1), at: .now) }
+            for _ in 0..<8 { stats.record(isCorrect: true, responseTime: key.hasPrefix("rhythm:") || key.hasPrefix("scalePractice:") ? .milliseconds(10) : .seconds(1), at: .now) }
             book.entries[key] = stats
         }
         return book
@@ -66,6 +66,9 @@ struct LearningPathTests {
             odd.firstTunes.level = .all
             odd.backing.level = .twoChords
             odd.backing.shape = .close
+            odd.dynamics.shapings = [.soft]
+            odd.scalePractice.types = [.blues]
+            odd.scalePractice.octaves = 2
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")

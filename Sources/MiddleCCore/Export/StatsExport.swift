@@ -49,6 +49,7 @@ public enum StatsExport: CaseIterable, Sendable {
         case .beatDistance: "distance_from_beat"
         // Not seconds, but a share of the time between two notes.
         case .unevenness: "unevenness_share"
+        case .none: ""
         }
     }
 

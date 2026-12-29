@@ -161,6 +161,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
   chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`). By yourself it's `ExpectedAnswer.chords`, any
   voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
+- **Loud and Soft** (`Sources/MiddleCCore/Dynamics/`): `ShapeReading` judges a line's velocities on the player's own `TouchRange` (set up on
+  the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
+  a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
+  snapshot sheet shows every shape and its signs.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
