@@ -12,9 +12,10 @@ public struct RhythmPattern: Sendable, Hashable {
     public let beatsPerBar: Int
     public let bars: [[RhythmFigure]]
     public let placed: [Placed]
+    public let feel: RhythmFeel
 
     /// Nil if a bar isn't exactly full, or a figure stands where it doesn't belong.
-    public init?(beatsPerBar: Int, bars: [[RhythmFigure]]) {
+    public init?(beatsPerBar: Int, bars: [[RhythmFigure]], feel: RhythmFeel = .straight) {
         guard !bars.isEmpty else { return nil }
         var placed: [Placed] = []
         var note = 0
@@ -32,11 +33,12 @@ public struct RhythmPattern: Sendable, Hashable {
         self.beatsPerBar = beatsPerBar
         self.bars = bars
         self.placed = placed
+        self.feel = feel
     }
 
     public var beatCount: Int { bars.count * beatsPerBar }
 
-    /// The beat each note starts on (from 0; 1.5 is the "and" of beat 2).
+    /// The beat each note is written on (from 0; 1.5 is the "and" of beat 2).
     public var onsets: [Double] {
         placed.flatMap { place in
             var sixteenth = place.startBeat * 4
@@ -46,6 +48,9 @@ public struct RhythmPattern: Sendable, Hashable {
             }
         }
     }
+
+    /// The beat each note is heard on: later off the beat, with swing.
+    public var heardOnsets: [Double] { onsets.map(feel.heard) }
 
     /// The count said on a sixteenth of the pattern: "1 e & a 2 …", starting over in each bar.
     public func count(atSixteenth sixteenth: Int) -> String {
@@ -66,11 +71,13 @@ public struct RhythmGenerator: Sendable {
     public let level: RhythmLevel
     public let beatsPerBar: Int
     public let barCount: Int
+    public let feel: RhythmFeel
 
-    public init(level: RhythmLevel, beatsPerBar: Int, barCount: Int) {
+    public init(level: RhythmLevel, beatsPerBar: Int, barCount: Int, feel: RhythmFeel = .straight) {
         self.level = level
         self.beatsPerBar = beatsPerBar
         self.barCount = barCount
+        self.feel = feel
     }
 
     /// The level's figures that have a place in this meter.
@@ -80,25 +87,25 @@ public struct RhythmGenerator: Sendable {
 
     public func pattern(stats: StatsBook, excluding previous: RhythmPattern?,
                         using rng: inout some RandomNumberGenerator) -> RhythmPattern {
-        let choices = figures.map(FigureItem.init)
+        let choices = figures.map { FigureItem(figure: $0, feel: feel) }
         let selector = WeightedSelector()
         let focus = selector.select(from: choices, stats: stats, excluding: nil, using: &rng)?.figure ?? .quarter
         let shares = shares(stats: stats)
         var fallback: RhythmPattern?
         for _ in 0..<200 {
             let bars = (0..<barCount).map { _ in bar(shares: shares, using: &rng) }
-            guard let pattern = RhythmPattern(beatsPerBar: beatsPerBar, bars: bars), isPlayable(pattern) else { continue }
+            guard let pattern = RhythmPattern(beatsPerBar: beatsPerBar, bars: bars, feel: feel), isPlayable(pattern) else { continue }
             if pattern != previous, pattern.placed.contains(where: { $0.figure == focus }) { return pattern }
             if fallback == nil || fallback == previous { fallback = pattern }
         }
         // Quarters throughout always works; in practice a pattern is found within a few tries.
         return fallback ?? RhythmPattern(beatsPerBar: beatsPerBar,
-                                         bars: Array(repeating: Array(repeating: .quarter, count: beatsPerBar), count: barCount))!
+                                         bars: Array(repeating: Array(repeating: .quarter, count: beatsPerBar), count: barCount), feel: feel)!
     }
 
     /// How often each figure comes up: weak ones more.
     private func shares(stats: StatsBook) -> [(figure: RhythmFigure, share: Double)] {
-        let choices = figures.map(FigureItem.init)
+        let choices = figures.map { FigureItem(figure: $0, feel: feel) }
         let weights = WeightedSelector().weights(for: choices, stats: stats, excluding: nil)
         return zip(choices, weights).map { ($0.figure, share(of: $0.figure) * $1) }
     }
@@ -133,6 +140,8 @@ public struct RhythmGenerator: Sendable {
         return pattern.onsets.first == 0 && pattern.onsets.count > pattern.bars.count
             && !zip(figures, figures.dropFirst()).contains { $0 == .quarterRest && $1 == .quarterRest }
             && Set(figures).count > 1
+            // With swing on there's something to swing.
+            && (!feel.isSwung || figures.contains(where: \.hasOffbeat))
     }
 }
 
@@ -165,7 +174,8 @@ extension RhythmGenerator {
 /// A figure as something to choose between.
 private struct FigureItem: QuizItem {
     let figure: RhythmFigure
+    let feel: RhythmFeel
     /// Unused: rhythm has no pitch.
     var pitch: SpelledPitch { SpelledPitch(.c, octave: 4) }
-    var statsKey: String { figure.statsKey }
+    var statsKey: String { figure.statsKey(feel) }
 }

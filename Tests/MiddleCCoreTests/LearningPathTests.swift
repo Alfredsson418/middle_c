@@ -34,6 +34,15 @@ struct LearningPathTests {
         }
     }
 
+    /// So a new lesson isn't forgotten. One that really has no place on a path goes in `leftOut`, with the reason.
+    @Test("Every piano lesson is on a path")
+    func everyLesson() {
+        let leftOut: Set<String> = []
+        let onPaths = Set(Self.stages.flatMap(\.lessons))
+        let piano = Set(LessonTests.allLessons.map(\.id)).subtracting(DrumLessons.all.map(\.id))
+        #expect(piano.subtracting(onPaths) == leftOut)
+    }
+
     @Test("Each goal is a reasonable amount, all in the practice's own mode, whatever the player's settings")
     func goals() {
         for stage in Self.stages {
@@ -52,6 +61,7 @@ struct LearningPathTests {
             odd.chords.presentations = [.staff]
             odd.playBack.includeBlackKeys = true
             odd.rhythm.level = .sixteenths
+            odd.rhythm.feel = .light
             odd.intervals.numbers = [8]
             odd.intervals.includeAccidentals = true
             odd.keySignatures.maxAccidentals = 7

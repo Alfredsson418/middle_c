@@ -15,7 +15,7 @@ struct RhythmStaffView: View {
             RhythmRenderer(pattern: pattern, results: results, labels: labels).draw(in: &context, size: size)
         }
         .accessibilityElement()
-        .accessibilityLabel("Rhythm in \(pattern.beatsPerBar) 4")
+        .accessibilityLabel("Rhythm in \(pattern.beatsPerBar) 4" + (pattern.feel.isSwung ? ", \(pattern.feel.title)" : ""))
         .accessibilityValue(pattern.bars.enumerated().map { index, figures in
             "Bar \(index + 1): " + figures.map { $0.title.lowercased() }.joined(separator: "; ")
         }.joined(separator: ". "))
@@ -52,6 +52,8 @@ private struct RhythmRenderer {
     private static let barsPerLine = 2
     /// Room for one line of music: stems above, timing marks below.
     private static let lineHeight: CGFloat = 8.5
+    /// Above the first line, for how it's swung.
+    private static let signHeight: CGFloat = 1.9
     private static let maxSpacing: CGFloat = 17
     private static let stemLength: CGFloat = 3.5
     private static let beamThickness: CGFloat = 0.5
@@ -77,9 +79,11 @@ private struct RhythmRenderer {
                 .reduce(Self.leadIn(line: line) + CGFloat(lines[line].count) * Self.barPadding + Self.trail) { $0 + Self.width(of: $1) }
         }
         let widest = lines.indices.map(needed).max() ?? 1
-        let s = max(2, min(size.height / (Self.lineHeight * CGFloat(lines.count)), size.width / (widest + 1), Self.maxSpacing))
+        let sign = pattern.feel.isSwung ? Self.signHeight : 0
+        let s = max(2, min(size.height / (Self.lineHeight * CGFloat(lines.count) + sign), size.width / (widest + 1), Self.maxSpacing))
         let left = 0.5 * s, right = size.width - 0.5 * s
-        let top = (size.height - Self.lineHeight * s * CGFloat(lines.count)) / 2
+        let top = (size.height - (Self.lineHeight * CGFloat(lines.count) + sign) * s) / 2 + sign * s
+        if pattern.feel.isSwung { drawFeel(x: left + 0.7 * s, y: top + 0.35 * s, s: s, in: &context) }
 
         for (line, bars) in lines.enumerated() {
             let y = top + (CGFloat(line) + 0.6) * Self.lineHeight * s
@@ -89,6 +93,39 @@ private struct RhythmRenderer {
             drawLine(bars: bars, isFirst: line == 0, isLast: line == lines.count - 1, left: left, right: right, y: y, s: s,
                      stretch: stretch, leadIn: Self.leadIn(line: line), in: &context)
         }
+    }
+
+    /// "Swing", and for the full amount the sign for it: two eighths are played as a triplet's long and short note.
+    /// `y` is the foot of the letters.
+    private func drawFeel(x: CGFloat, y: CGFloat, s: CGFloat, in context: inout GraphicsContext) {
+        let words = context.resolve(Text(verbatim: pattern.feel.title).font(.system(size: 1.5 * s, weight: .bold, design: .serif)).foregroundStyle(.primary))
+        let size = words.measure(in: CGSize(width: 100 * s, height: 10 * s))
+        context.draw(words, at: CGPoint(x: x, y: y - 0.55 * s), anchor: .leading)
+        guard pattern.feel == .swing else { return }
+
+        let k = 0.55 * s, ink = GraphicsContext.Shading.color(.primary), tip = y - 2.7 * k, line = max(1, 0.12 * k)
+        let start = x + size.width + 2 * k
+        func note(_ offset: CGFloat) -> CGFloat {
+            var head = context
+            head.translateBy(x: start + offset * k, y: y)
+            head.rotate(by: NotationDrawing.headTilt)
+            head.fill(Path(ellipseIn: NotationDrawing.headRect(k)), with: ink)
+            let stem = start + (offset + NotationDrawing.stemOffset) * k
+            context.stroke(Path { $0.move(to: CGPoint(x: stem, y: y - 0.15 * k)); $0.addLine(to: CGPoint(x: stem, y: tip)) }, with: ink, lineWidth: line)
+            return stem
+        }
+        let first = note(0), second = note(2.2)
+        context.fill(Path(CGRect(x: first - line / 2, y: tip, width: second - first + line, height: 0.5 * k)), with: ink)
+        context.draw(Text(verbatim: "=").font(.system(size: 2.4 * k)).foregroundStyle(.primary), at: CGPoint(x: start + 4.9 * k, y: y - 1.1 * k))
+        let long = note(7.2), short = note(9.4)
+        context.fill(RhythmGlyph.flag(s: 0.8 * k).offsetBy(dx: short - line / 2, dy: tip), with: ink)
+        // The bracket of a triplet, open where the 3 stands.
+        let bracket = tip - 0.7 * k, middle = (long + short) / 2, end = short + 0.9 * k
+        context.stroke(Path {
+            $0.move(to: CGPoint(x: long - 1.2 * k, y: bracket + 0.5 * k)); $0.addLine(to: CGPoint(x: long - 1.2 * k, y: bracket)); $0.addLine(to: CGPoint(x: middle - 0.75 * k, y: bracket))
+            $0.move(to: CGPoint(x: middle + 0.75 * k, y: bracket)); $0.addLine(to: CGPoint(x: end, y: bracket)); $0.addLine(to: CGPoint(x: end, y: bracket + 0.5 * k))
+        }, with: ink, lineWidth: line)
+        context.draw(Text(verbatim: "3").font(.system(size: 1.7 * k, weight: .semibold, design: .serif)).foregroundStyle(.primary), at: CGPoint(x: middle, y: bracket))
     }
 
     private func drawLine(bars: Range<Int>, isFirst: Bool, isLast: Bool, left: CGFloat, right: CGFloat, y: CGFloat,

@@ -50,6 +50,7 @@ place in the order are under [Future work](#future-work).
 | Milestones: 55 things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
 | Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
 | Looking back on the week, on the Today page: practice, what was learnt, what got faster, milestones, and what to try next; nothing about a slower or shorter week | Done |
+| Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
@@ -386,7 +387,7 @@ nothing is judged in time.
 3. ✓ **Grooves (M):** a beat on the step grid over the click (basic rock beat, four-on-the-floor, backbeat
    variations, simple fills), looped; every hit judged. Stats per pattern and per kit piece, including whether
    a pad tends to land early or late. Tempo goes up as accuracy holds.
-4. **Later:** velocity and dynamics (accents, ghost notes), swing, rudiments split between two hands, and
+4. **Later:** velocity and dynamics (accents, ghost notes), swung grooves, rudiments split between two hands, and
    reading drum notation. Also a stage on the Producing path, and playing a whole groove with the click inside a lesson.
 
 ## Not planned

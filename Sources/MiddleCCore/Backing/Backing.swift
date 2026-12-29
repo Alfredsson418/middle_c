@@ -65,7 +65,7 @@ public struct Backing: Identifiable, Sendable, Hashable {
 
     /// A simple melody of our own: notes of each chord, in two rhythms that take turns, ending on a long root.
     private static func line(over tune: BandTune) -> [BandNote] {
-        let half = tune.style.swing
+        let half = tune.style.offbeat
         let rhythms: [[(beat: Double, length: Double, tone: Int)]] = tune.beatsPerBar == 3
             ? [[(0, 1.9, 2), (2, 0.9, 1)], [(0, 0.9, 1), (1, 0.9, 2), (2, 0.9, 0)]]
             : [[(0, 1.4, 2), (1 + half, 0.4, 1), (2, 1.8, 0)], [(0, 0.9, 1), (1, 0.9, 2), (2, 0.9 + half, 1), (3 + half, 0.4, 0)]]
@@ -94,6 +94,7 @@ public struct Backing: Identifiable, Sendable, Hashable {
         Backing("bossaTurn", "Bossa Turnaround", .fourChords, chords: "C Am Dm G C Am G C", in: "C", style: .bossa),
         Backing("inF", "Waltz in F", .fourChords, chords: "F Dm Bb C F Bb C F", in: "F", style: .waltz),
         Backing("twoFiveOne", "Two Five One", .sevenths, chords: "Dm7 G7 Cmaj7 Cmaj7 Dm7 G7 Cmaj7 Cmaj7", in: "C", style: .bossa),
+        Backing("swingHome", "Swinging Home", .sevenths, chords: "Cmaj7 Am7 Dm7 G7 Em7 Am7 Dm7 Cmaj7", in: "C", style: .swing),
         Backing("slowCircle", "Slow Circle", .sevenths, chords: "Am7 Dm7 G7 Cmaj7 Fmaj7 Dm7 Em7 Am7", in: "Am", style: .lofi),
         Backing("twelveBars", "Twelve-Bar Blues", .sevenths, chords: "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 C7", in: "C", style: .blues),
     ] + ["mary", "lightlyRow", "odeToJoy", "auntRhody", "saints", "cuckoo", "musicBox"].map { Backing(Tune.tune(id: $0)!) }

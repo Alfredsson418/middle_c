@@ -50,7 +50,7 @@ public struct CallPhrase: Sendable, Hashable {
             if let end = near.randomElement(using: &rng) { steps[length - 1] = end }
         }
         let beats = rhythms(length).randomElement(using: &rng)!.map { beat in
-            beat.rounded(.down) == beat ? beat : beat.rounded(.down) + style.swing
+            beat.rounded(.down) == beat ? beat : beat.rounded(.down) + style.offbeat
         }
         return CallPhrase(notes: steps.map { ladder[$0] }, beats: beats)
     }

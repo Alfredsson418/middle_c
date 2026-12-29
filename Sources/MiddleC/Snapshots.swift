@@ -19,7 +19,9 @@ enum Snapshots {
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
+                                                   + RhythmLessons.all))),
+                                           ("cheatsheets-3", AnyView(cheatSheetSheet(
+                                               ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -139,13 +141,15 @@ enum Snapshots {
     private static var rhythmModeSheet: some View {
         var rng = SeededRandomNumberGenerator(seed: 21)
         var book = StatsBook()
-        for figure in RhythmLevel.offbeats.figures {
+        for key in RhythmLevel.offbeats.figures.map(\.statsKey) + RhythmFigure.swung.map({ $0.statsKey(.swing) }) {
             var stats = NoteStats()
             stats.attempts = Int.random(in: 3...20, using: &rng)
             stats.correct = Int.random(in: 0...stats.attempts, using: &rng)
             stats.averageResponseTime = Double.random(in: 0.01...0.09, using: &rng)
-            book.entries[figure.statsKey] = stats
+            book.entries[key] = stats
         }
+        var settings = RhythmSettings()
+        (settings.level, settings.feel) = (.offbeats, .swing)
         let drawings = RhythmLessons.all.flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.rhythm.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
@@ -159,7 +163,7 @@ enum Snapshots {
                     .background(.background, in: .rect(cornerRadius: 6))
                 }
             }
-            RhythmHeatmap(level: .offbeats, book: book)
+            RhythmHeatmap(settings: settings, book: book)
         }
     }
 
@@ -172,6 +176,8 @@ enum Snapshots {
                                                                          [.eighthQuarterEighth, .quarterRest, .quarter]])!),
             ("Sixteenths, 3/4", RhythmPattern(beatsPerBar: 3, bars: [[.sixteenths, .eighthTwoSixteenths, .twoSixteenthsEighth],
                                                                      [.dottedEighthSixteenth, .sixteenthEighthSixteenth, .quarter]])!),
+            ("Swing, two lines", RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .half], [.dottedQuarterEighth, .half], [.quarter, .eighths, .half], [.offbeatEighth, .eighths, .half]], feel: .swing)!),
+            ("Light swing", RhythmPattern(beatsPerBar: 4, bars: [[.eighths, .eighths, .eighths, .quarter]], feel: .light)!),
             ("2/4", RhythmPattern(beatsPerBar: 2, bars: [[.quarter, .eighths], [.half]])!),
             ("Densest: sixteenths throughout", RhythmPattern(beatsPerBar: 4, bars: Array(repeating: Array(repeating: .sixteenths, count: 4), count: 2))!),
             ("Four bars", RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .half], [.sixteenths, .quarter, .quarterRest, .quarter],
@@ -530,7 +536,8 @@ enum Snapshots {
         let steps = (KeyboardGeographyLessons.all + PlayBackLessons.all + ScaleLessons.all + ScalePracticeLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.keyboard.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
-        return VStack(spacing: 10) {
+        // Two columns: an image can't be taller than 16,384 pixels.
+        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
             ForEach(Array(steps.enumerated()), id: \.offset) { _, entry in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.0).font(.caption2).foregroundStyle(.secondary)
@@ -541,7 +548,7 @@ enum Snapshots {
                         keyLabels: Dictionary(uniqueKeysWithValues: entry.1.labels.compactMap { k, v in UInt8(exactly: k).map { ($0, v) } }),
                         noteNames: .none
                     )
-                    .frame(height: 120)
+                    .frame(height: 90)
                 }
             }
         }

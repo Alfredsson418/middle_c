@@ -66,7 +66,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 980)
+        .frame(width: 1080)
         .frame(minHeight: 420)
     }
 }

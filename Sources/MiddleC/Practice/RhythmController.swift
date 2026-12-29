@@ -78,6 +78,12 @@ final class RhythmController {
                                                 tolerance: settings.value.rhythm.strictness.tolerance))
     }
 
+    /// Plays the rhythm over the click.
+    func listen(note: @escaping @MainActor (Duration) -> Void) {
+        guard isActive, calibration == nil, !session.isRunning, let pattern else { return }
+        session.listen(settings.value.rhythmTake(pattern, bpm: settings.value.rhythm.bpm, tolerance: .zero), note: note)
+    }
+
     func startOrStop() { session.isRunning ? session.cancel() : start() }
 
     func resetSession() {

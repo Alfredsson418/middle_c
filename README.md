@@ -118,7 +118,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
 - **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. Read one
   clef, or both with your hands taking turns or together. They're made up as you go, around the notes you find hardest.
-- **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late.
+- **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late. Straight, or with swing: written the
+  same, played long-short.
 
 ### Theory
 
@@ -129,12 +130,13 @@ find it. Only the first try counts in the statistics. What you missed comes back
 ### Keyboard and ear
 
 - **First Tunes**: play your first melodies with five fingers, from C and then from other places on the keyboard. The next key lights up
-  with the finger to use, and the app waits for you. When one hand goes well, add the other: long notes first, then chords. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. Or answer the band, with only three notes to choose from.
+  with the finger to use, and the app waits for you. When one hand goes well, add the other: long notes first, then chords. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. The band gets a little faster when it goes well, and
+  slower when it doesn't. Or answer the band, with only three notes to choose from.
 - **Chord Backing**: play the chords while the band plays the melody. First at your own speed, in any octave and any way up, then with
   the band, from two chords to a twelve-bar blues, or under a tune you know. The band gets a little faster when it goes well.
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
-  hesitate. Or improvise in the scale with a band (pop, blues, lo-fi, waltz or bossa nova), whose chords follow the scale you
+  hesitate. Or improvise in the scale with a band (pop, blues, swing, lo-fi, waltz or bossa nova), whose chords follow the scale you
   choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
   back when it's your turn; it starts with two notes and grows as you go.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.

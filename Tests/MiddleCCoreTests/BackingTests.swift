@@ -131,7 +131,7 @@ struct BackingTests {
         #expect(try JSONDecoder().decode(BackingSettings.self, from: JSONEncoder().encode(settings)) == settings)
         let odd = try JSONDecoder().decode(BackingSettings.self, from: Data(#"{"bpm": 900, "level": "none", "bandVolume": 7}"#.utf8))
         #expect(odd.bpm == 140 && odd.level == .all && odd.bandVolume == 1)
-        #expect(settings.candidates().count == 3)
+        #expect(settings.candidates().count == 4)
     }
 
     @Test("A hint says what the chord is made of")
