@@ -37,7 +37,7 @@ public struct BeatPlan: Sendable, Equatable {
     }
 
     public init(_ pattern: RhythmPattern) {
-        self.init(beatsPerBar: pattern.beatsPerBar, beatCount: pattern.beatCount, onsets: pattern.onsets)
+        self.init(beatsPerBar: pattern.beatsPerBar, beatCount: pattern.beatCount, onsets: pattern.heardOnsets)
     }
 
     /// Beats counted in before it starts: a bar, or as many bars as make at least three beats. A pickup takes the place of
@@ -70,7 +70,7 @@ public struct RhythmRun: TimedRun {
                 calibration: Duration = .zero) {
         self.pattern = pattern
         self.grid = BeatGrid(start: grid.start + calibration, bpm: grid.bpm)
-        judge = RhythmJudge(beats: pattern.onsets, grid: self.grid, tolerance: tolerance)
+        judge = RhythmJudge(beats: pattern.heardOnsets, grid: self.grid, tolerance: tolerance)
     }
 
     public var end: ContinuousClock.Instant { grid.time(ofBeat: Double(pattern.beatCount)) }
@@ -155,7 +155,7 @@ extension StatsBook {
                        seconds: (run.grid.beatDuration * beats).seconds, sinceLastAnswer: sinceLastAnswer,
                        on: PracticeDay(date, calendar: calendar))
         for result in run.figureResults {
-            entries[result.figure.statsKey, default: NoteStats()]
+            entries[result.figure.statsKey(run.pattern.feel), default: NoteStats()]
                 .record(isCorrect: result.isCorrect, responseTime: result.averageDistance, at: date)
         }
     }

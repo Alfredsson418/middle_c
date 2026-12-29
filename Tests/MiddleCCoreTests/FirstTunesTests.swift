@@ -19,7 +19,7 @@ struct FirstTunesTests {
         #expect(score.events.last { $0.staff == 0 && !$0.isRest }?.notes[0].pitch.midiNumber == item.hand.hands[0].keys(in: item.tune.position)[0])
         #expect(item.moments.flatMap(\.notes) == item.pitches.map(\.midiNumber) && item.noteEvents.count == item.pitches.count)
         #expect(item.bandTune.beats == item.tune.barCount * item.tune.beatsPerBar)
-        #expect(item.score.beatsPerBar == item.tune.beatsPerBar && item.tune.style.swing == 0.5)
+        #expect(item.score.beatsPerBar == item.tune.beatsPerBar && item.tune.style.offbeat == 0.5)
     }
 
     @Test("What falls on the first beat fits the band's chord, except where it leans on it")

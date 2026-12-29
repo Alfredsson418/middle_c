@@ -381,7 +381,7 @@ struct LessonPlayerView: View {
             task?.markSolved()
             show(.right)
         } else {
-            show(.almost(RhythmFeedback.text(for: run)))
+            show(.almost(RhythmFeedback.swingHint(run) ?? RhythmFeedback.text(for: run)))
         }
     }
 

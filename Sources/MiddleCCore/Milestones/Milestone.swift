@@ -175,6 +175,7 @@ public struct Milestone: Identifiable, Sendable {
     private static let intervals = keys("intervalShapes", "wideIntervals")
     private static let signatures = keys("signatures")
     private static let triads = keys("triads")
+    private static let swungRhythms = Set(RhythmFigure.swung.map { $0.statsKey(.swing) })
 
     /// What the statistics rate and measure.
     private static let fromStatistics: [Milestone] = [
@@ -202,6 +203,7 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("onTheBeat", "Right on the Beat", "Average within 30 milliseconds of the beat in five kinds of rhythm", symbol: "metronome.fill", level: .mastery) {
             $0.within(0.03, prefix: RhythmFigure.statsPrefix, total: 5)
         },
+        Milestone("masteringSwing", "Master of Swing", "Have every kind of swung rhythm rated Mastered", symbol: "figure.dance", level: .mastery) { $0.mastered(of: swungRhythms) },
         Milestone("evenFingers", "Even Fingers", "Master three scales in Scale Practice, played evenly", symbol: "waveform.path", level: .mastery) { $0.mastered(ScaleRunItem.mode, total: 3) },
         Milestone("tightDrummer", "Tight Drummer", "Average within 20 milliseconds of the beat on three drums", symbol: "metronome.fill", level: .mastery, on: .drums) {
             $0.within(0.02, prefix: "\(DrumSettings.groovesMode):hit:", total: 3)
@@ -265,6 +267,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("byEar", "Good Listener", "Play back 25 sounds by ear", symbol: "ear", level: .starting) { Count(done: $0.answers("playBack"), total: 25) },
         Milestone("firstRhythm", "In Time", "Play a rhythm with every note on the beat", symbol: "metronome", level: .starting) { facts in
             facts.book.history.days.values.contains { ($0["rhythm"]?.correct ?? 0) > 0 }
+        },
+        Milestone("firstSwing", "It Swings", "Play swung eighths in time, long-short", symbol: "metronome", level: .starting) { facts in
+            swungRhythms.contains { facts.book.entries[$0].map { $0.correct > 0 } ?? false }
         },
         Milestone("firstPhrase", "From the Page", "Play a written melody without a slip", symbol: "doc.text", level: .starting) { !$0.found("sightReading").isEmpty },
         Milestone("fiveScales", "Five Scales", "Play five different scales", symbol: "stairs") {

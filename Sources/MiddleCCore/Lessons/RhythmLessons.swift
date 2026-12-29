@@ -1,10 +1,10 @@
 /// Lessons for Rhythm Reading, in order. Try-it steps are played with the click, on any key.
 public enum RhythmLessons {
-    public static let all: [Lesson] = [beatsAndNotes, bars, eighths, offBeats, sixteenths, grid]
+    public static let all: [Lesson] = [beatsAndNotes, bars, eighths, offBeats, swing, sixteenths, grid, swingAmount]
 
     private static func rhythm(_ bars: [RhythmFigure]..., per beatsPerBar: Int = 4,
-                               labels: RhythmIllustration.Labels = .counting, bpm: Int = 70) -> RhythmIllustration {
-        RhythmIllustration(RhythmPattern(beatsPerBar: beatsPerBar, bars: bars)!, labels: labels, bpm: bpm)
+                               labels: RhythmIllustration.Labels = .counting, bpm: Int = 70, feel: RhythmFeel = .straight) -> RhythmIllustration {
+        RhythmIllustration(RhythmPattern(beatsPerBar: beatsPerBar, bars: bars, feel: feel)!, labels: labels, bpm: bpm)
     }
 
     private static func play(_ text: String, _ rhythm: RhythmIllustration) -> LessonStep {
@@ -177,6 +177,102 @@ public enum RhythmLessons {
                 "Eighth, quarter, eighth": "Play on **1**, **&**, and the **& of 2**. Nothing on 2.",
                 "Counting": "Say every &, also where you don't play.",
                 "Improvising": "Play one note of a line an eighth **early**, then carry on in time.",
+            ]
+        )
+    )
+
+    public static let swing = Lesson(
+        id: "rhythm.swing",
+        title: "Swing",
+        summary: "Pairs of eighths that go long-short.",
+        audiences: [.sheetMusic, .improvising],
+        steps: [
+            LessonStep(
+                "Until now two eighths have shared a beat evenly. That’s called **straight**. Press Listen, and tap your foot to the click.",
+                rhythm: rhythm([.eighths, .eighths, .eighths, .quarter], bpm: 90)
+            ),
+            LessonStep(
+                "Now the same notes with **swing**. The first of each pair is held longer and the second comes late: **long-short**. The beats stay where they were. Much of jazz and blues is played like this.",
+                rhythm: rhythm([.eighths, .eighths, .eighths, .quarter], bpm: 90, feel: .swing)
+            ),
+            LessonStep(
+                "To find the place, split the beat into **three** equal parts and count **1** 2 **3**. The long note takes the first two parts, the short one the third.",
+                rhythm: rhythm([.eighths, .eighths, .eighths, .eighths], labels: .notes(["1", "3", "1", "3", "1", "3", "1", "3"]), bpm: 60, feel: .swing)
+            ),
+            play(
+                "Play it. Long notes on the click, short ones just before the next click. It helps to say “**long**-short” along with it, or to press Listen first.",
+                rhythm([.eighths, .quarter, .eighths, .quarter], labels: .notes(["long", "short", "beat", "long", "short", "beat"]), bpm: 66, feel: .swing)
+            ),
+            LessonStep(
+                "In **sheet music** it’s still written as plain eighths. The word Swing, or a small sign like the one above this staff, says to play them long-short all the way through.",
+                rhythm: rhythm([.quarter, .eighths, .eighths, .quarter], feel: .swing)
+            ),
+            play(
+                "Long, long-short, long, long-short: what a jazz drummer often plays on the ride cymbal.",
+                rhythm([.quarter, .eighths, .quarter, .eighths], [.quarter, .eighths, .half], bpm: 72, feel: .swing)
+            ),
+            play(
+                "An eighth on its own swings too. After a dotted quarter it waits for the **late** & of 2.",
+                rhythm([.dottedQuarterEighth, .half], [.dottedQuarterEighth, .half], bpm: 66, feel: .swing)
+            ),
+            LessonStep(
+                "To **improvise** with it, choose the **Swing** band in Scale Practice. Begin with one note on every beat, then slip a short one in before the next beat now and then."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            rhythm: rhythm([.quarter, .eighths, .quarter, .eighths], feel: .swing),
+            [
+                "Straight": "Two eighths share the beat **evenly**.",
+                "Swing": "**Long-short**: the & comes late, the beats don’t move.",
+                "Where the & goes": "Split the beat in three: notes on part **1** and part **3**.",
+                "On paper": "Plain eighths, with **Swing** or a sign above the first bar.",
+                "Single eighths": "After a dot or a rest they swing **too**.",
+                "Improvising": "A note on every beat first, then short ones **before** the beat.",
+            ]
+        )
+    )
+
+    public static let swingAmount = Lesson(
+        id: "rhythm.swingAmount",
+        title: "How Much Swing",
+        summary: "From a hint of it to the full long-short, by hand and in a DAW.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "Swing isn’t just on or off. With the & halfway between the clicks it’s **straight**; two thirds of the way is the full swing of a beat in three parts. Here is something in between, a **light swing**.",
+                rhythm: rhythm([.eighths, .eighths, .eighths, .quarter], bpm: 80, feel: .light)
+            ),
+            LessonStep(
+                "The full swing again. Compare them: go back and forth, and listen for how long the short note waits.",
+                rhythm: rhythm([.eighths, .eighths, .eighths, .quarter], bpm: 80, feel: .swing)
+            ),
+            LessonStep(
+                "**Tempo** matters. Slowly, the long-short is easy to hear, and easy to overdo. The faster it goes, the more even the pairs tend to get."
+            ),
+            play(
+                "A short note that’s held over the next beat is what gives a line its push. Play 1, the late &, and then nothing until the late & of 2.",
+                rhythm([.eighthQuarterEighth, .half], [.eighthQuarterEighth, .half], bpm: 66, feel: .swing)
+            ),
+            LessonStep(
+                "In a **DAW** swing usually belongs to the grid you quantise to, or to the drum machine. Some show it as a percentage where 50% is straight and about 67% the full swing; others count from 0. Your ear settles it either way."
+            ),
+            LessonStep(
+                "**1/8 swing** makes the &s late, as here. **1/16 swing** makes every other sixteenth late and leaves the &s alone, which is common in hip-hop and house."
+            ),
+            LessonStep(
+                "When you **play along**, listen to the hi-hat or the ride cymbal and put your short notes where its short ones are. Being together matters more than any exact amount."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            rhythm: rhythm([.eighths, .eighths, .eighths, .quarter], feel: .swing),
+            [
+                "Straight": "The & is **halfway** to the next beat.",
+                "Light swing": "A little **later** than halfway.",
+                "Full swing": "**Two thirds** of the way.",
+                "Tempo": "The faster, the more **even** the pairs tend to be.",
+                "In a DAW": "Often a percentage: **50%** straight, about **67%** full. Some count from 0.",
+                "1/16 swing": "Every other **sixteenth** is late; the &s stay.",
+                "Together": "Put your short notes where the **drums** have theirs.",
             ]
         )
     )

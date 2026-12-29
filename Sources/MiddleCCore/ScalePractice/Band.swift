@@ -1,11 +1,12 @@
 /// How the band plays while you improvise.
 public enum BandStyle: String, CaseIterable, Codable, Sendable {
-    case pop, blues, lofi, waltz, bossa
+    case pop, blues, swing, lofi, waltz, bossa
 
     public var title: String {
         switch self {
         case .pop: "Pop"
         case .blues: "Blues"
+        case .swing: "Swing"
         case .lofi: "Lo-Fi"
         case .waltz: "Waltz"
         case .bossa: "Bossa Nova"
@@ -17,6 +18,7 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
         switch self {
         case .pop: 96
         case .blues: 88
+        case .swing: 120
         case .lofi: 72
         case .waltz: 108
         case .bossa: 116
@@ -32,10 +34,10 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
     var usesTriads: Bool { self == .pop || self == .waltz }
 
     /// Where the "and" of a beat falls: halfway is straight, two thirds is a shuffle.
-    var swing: Double {
+    var offbeat: Double {
         switch self {
         case .pop, .waltz, .bossa: 0.5
-        case .blues: 2.0 / 3
+        case .blues, .swing: RhythmFeel.swing.offbeat
         case .lofi: 0.57
         }
     }
@@ -193,7 +195,7 @@ public struct BandTune: Sendable, Equatable {
 
     /// The beat of a sixteenth step of the bar, swung.
     private func beat(ofStep step: Int) -> Double {
-        let within = [0, style.swing / 2, style.swing, (1 + style.swing) / 2]
+        let within = [0, style.offbeat / 2, style.offbeat, (1 + style.offbeat) / 2]
         return Double(step / 4) + within[step % 4]
     }
 
@@ -248,6 +250,13 @@ public struct BandTune: Sendable, Equatable {
                 lastBarDrums = [(.ride, "x.o. x.o. x... ...."), (.snare, ".... X... ..x. X.x."), (.kick, "X... .... X... ....")]
                 bass = [(0, 0.9, .root), (4, 0.9, .third), (8, 0.9, .fifth), (12, 0.9, .octave)]
                 comping = [(0, 0.6), (6, 0.3), (8, 0.6), (14, 0.3)]
+            case .swing:
+                // Long, long-short on the ride, the foot's hi-hat on 2 and 4, and a bass that walks.
+                drums = [[(.ride, "x... X.o. x... X.o."), (.closedHat, ".... x... .... x..."), (.kick, "o... o... o... o...")]]
+                lastBarDrums = [(.ride, "x... X.o. x... X..."), (.closedHat, ".... x... .... x..."), (.snare, ".... .... ..o. ..x."),
+                                (.kick, "o... o... o... o...")]
+                bass = [(0, 0.9, .root), (4, 0.9, .third), (8, 0.9, .fifth), (12, 0.9, .third)]
+                comping = [(0, 1.2), (6, 0.4)]
             case .lofi:
                 drums = [[(.closedHat, "o.o. o.oo o.o. o.o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")]]
                 lastBarDrums = [(.closedHat, "o.o. o.oo o.o. ...."), (.openHat, ".... .... .... ..o."), (.sideStick, ".... x... .... x..."),

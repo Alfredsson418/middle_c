@@ -81,6 +81,13 @@ import Testing
         #expect(stick == [0, 1.5, 3, 5, 6.5])
     }
 
+    /// The ride's pattern: long, long-short, with the short notes two thirds into the beat.
+    @Test func swingIsLongShort() {
+        let ride = tune("C", .major, .swing).notes.filter { $0.note == DrumPiece.ride.note && $0.beat < 4 }.map(\.beat)
+        let expected: [Double] = [0, 1, 1 + 2.0 / 3, 2, 3, 3 + 2.0 / 3]
+        #expect(ride == expected)
+    }
+
     @Test func settings() throws {
         var settings = BandSettings()
         settings.choose(.lofi)

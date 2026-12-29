@@ -7,6 +7,7 @@ struct RhythmPracticeView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(RhythmController.self) private var rhythm
+    @Environment(SoundController.self) private var sound
     @State private var showsTempo = false
     @State private var showsCalibration = false
 
@@ -65,12 +66,22 @@ struct RhythmPracticeView: View {
             }
             if !hasFixedSetup {
                 ToolbarItem {
-                    Picker("Level", systemImage: "music.note.list", selection: $settings.value.rhythm.level) {
-                        ForEach(RhythmLevel.allCases, id: \.self) { Text($0.title) }
+                    Menu("Level and Feel", systemImage: "music.note.list") {
+                        Picker("Level", selection: $settings.value.rhythm.level) {
+                            ForEach(RhythmLevel.allCases, id: \.self) { Text($0.title) }
+                        }
+                        .pickerStyle(.inline)
+                        RhythmFeelPicker().pickerStyle(.inline)
                     }
-                    .pickerStyle(.menu)
-                    .help("Which note values come up. Each level includes the ones before.")
+                    .help("Which note values come up, each level including the ones before, and whether eighths swing")
                 }
+            }
+            ToolbarItem {
+                Button("Listen", systemImage: "speaker.wave.2") {
+                    rhythm.listen { [sound] in sound.play(60, length: $0) }
+                }
+                .disabled(sound.isSilent || rhythm.session.isRunning)
+                .help("Hear how the rhythm goes")
             }
             if let fake = input.fake {
                 ToolbarItem {
@@ -106,7 +117,7 @@ struct RhythmPracticeView: View {
         Task {
             while rhythm.session.phase == .countIn { try? await Task.sleep(for: .milliseconds(5)) }
             guard let grid = rhythm.session.run?.grid else { return }
-            for (index, beat) in pattern.onsets.enumerated() where clean || index < pattern.onsets.count - 1 {
+            for (index, beat) in pattern.heardOnsets.enumerated() where clean || index < pattern.onsets.count - 1 {
                 try? await Task.sleep(until: grid.time(ofBeat: beat) + .milliseconds(!clean && index == 1 ? 75 : 0),
                                       tolerance: .zero, clock: .continuous)
                 guard rhythm.session.isRunning else { return }
@@ -123,6 +134,19 @@ struct RhythmPracticeView: View {
     private var sessionSummary: String {
         guard rhythm.playedCount > 0 else { return "Play the rhythm with the click, on any key" }
         return "\(rhythm.cleanCount) of \(rhythm.playedCount) clean"
+    }
+}
+
+/// Straight or swung. Only levels with eighths and nothing shorter can swing.
+struct RhythmFeelPicker: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Picker("Feel", selection: $settings.value.rhythm.feel) {
+            ForEach(RhythmFeel.allCases, id: \.self) { Text($0.title) }
+        }
+        .disabled(!settings.value.rhythm.level.canSwing)
     }
 }
 
@@ -217,7 +241,7 @@ struct RhythmFeedback: View {
             Text(Self.text(for: run))
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(run.isClean ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
-            if let tendency = Self.tendency(run) {
+            if let tendency = Self.swingHint(run) ?? Self.tendency(run) {
                 HStack {
                     Text(tendency).foregroundStyle(.secondary)
                     if run.suggestsCalibration, let calibrate {
@@ -241,6 +265,16 @@ struct RhythmFeedback: View {
         let parts = [(summary.onTime, "on time"), (summary.early, "early"), (summary.late, "late"),
                      (summary.missed, "missed"), (summary.extra, "extra")]
         return parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
+    }
+
+    /// Where swung notes went, when it wasn't where the swing puts them.
+    static func swingHint(_ run: RhythmRun) -> String? {
+        guard !run.isClean else { return nil }
+        return switch run.swingLean {
+        case .tooEven: "The short notes came almost evenly. Let them wait a little longer"
+        case .tooLate: "The short notes came very late. Let them come a little sooner"
+        case nil: nil
+        }
     }
 
     /// Which way the playing leans, once it's more than a hair.
@@ -368,7 +402,7 @@ struct RhythmStatisticsView: View {
                                  detail: "\(lifetimeFigures.formatted()) figures all time")
                     }
                 }
-                RhythmHeatmap(level: settings.value.rhythm.level, book: stats.book)
+                RhythmHeatmap(settings: settings.value.rhythm, book: stats.book)
                 MasteryLegend(explanation: "Mastery combines accuracy (70%) and closeness to the beat (30%). A figure counts as right when every note in it is on time and nothing extra is played. Hover for details.")
             }
             .padding(24)
@@ -385,29 +419,33 @@ struct RhythmStatisticsView: View {
 
 /// Every figure, level by level: how it's written, and how well it goes.
 struct RhythmHeatmap: View {
-    let level: RhythmLevel
+    let settings: RhythmSettings
     let book: StatsBook
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Figures Played on Time").font(.headline)
             ForEach(RhythmLevel.allCases, id: \.self) { row in
-                let practised = level.figures.contains(row.newFigures[0])
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(row.title).font(.callout).foregroundStyle(practised ? .secondary : .tertiary)
-                    HStack(spacing: 8) {
-                        ForEach(row.newFigures, id: \.self) { figure in
-                            VStack(spacing: 4) {
-                                RhythmFigureView(figure: figure)
-                                    .frame(height: 52)
-                                    .opacity(practised ? 1 : 0.5)
-                                HeatmapCell(label: "", stats: book.entries[figure.statsKey], name: figure.title,
-                                            measure: .beatDistance)
-                                    .frame(height: 30)
-                            }
-                            .frame(width: 104)
-                        }
+                line(row.title, row.newFigures, feel: .straight, isPractised: settings.level.figures.contains(row.newFigures[0]))
+            }
+            line("With Swing", RhythmFigure.swung, feel: .swing, isPractised: settings.heardFeel.isSwung)
+        }
+    }
+
+    private func line(_ title: String, _ figures: [RhythmFigure], feel: RhythmFeel, isPractised: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.callout).foregroundStyle(isPractised ? .secondary : .tertiary)
+            HStack(spacing: 8) {
+                ForEach(figures, id: \.self) { figure in
+                    VStack(spacing: 4) {
+                        RhythmFigureView(figure: figure)
+                            .frame(height: 52)
+                            .opacity(isPractised ? 1 : 0.5)
+                        HeatmapCell(label: "", stats: book.entries[figure.statsKey(feel)], name: figure.title + (feel.isSwung ? ", with swing" : ""),
+                                    measure: .beatDistance)
+                            .frame(height: 30)
                     }
+                    .frame(width: 104)
                 }
             }
         }
@@ -427,12 +465,13 @@ struct RhythmSettingsForm: View {
                 Picker("Level", selection: $settings.value.rhythm.level) {
                     ForEach(RhythmLevel.allCases, id: \.self) { Text($0.title) }
                 }
+                RhythmFeelPicker()
                 RhythmTimeRows()
                 Toggle("Show the count under the notes", isOn: $settings.value.rhythm.showsCounting)
             } header: {
                 Text("Rhythms")
             } footer: {
-                Text("Each level includes the ones before. Note values you often miss come up more. The click volume is shared with the metronome in Play Freely.")
+                Text("Each level includes the ones before. Note values you often miss come up more. With swing, pairs of eighths go long-short; it’s for Eighths and Dotted and Off-Beat. The click volume is shared with the metronome in Play Freely.")
             }
 
             Section {

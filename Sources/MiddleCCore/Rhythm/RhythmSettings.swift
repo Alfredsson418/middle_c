@@ -24,6 +24,8 @@ public enum RhythmStrictness: String, CaseIterable, Codable, Sendable {
 /// Rhythm Reading's own settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct RhythmSettings: Codable, Sendable, Equatable {
     public var level: RhythmLevel = .quarters
+    /// Only for the levels that can swing: see `heardFeel`.
+    public var feel: RhythmFeel = .straight
     /// Quarter-note beats in a bar.
     public var beatsPerBar = 4
     public var bars = 2
@@ -41,12 +43,13 @@ public struct RhythmSettings: Codable, Sendable, Equatable {
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case level, beatsPerBar, bars, bpm, strictness, showsCounting, calibrations }
+    private enum CodingKeys: String, CodingKey { case level, feel, beatsPerBar, bars, bpm, strictness, showsCounting, calibrations }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = RhythmSettings()
         level = (try? c.decodeIfPresent(RhythmLevel.self, forKey: .level)) ?? d.level
+        feel = (try? c.decodeIfPresent(RhythmFeel.self, forKey: .feel)) ?? d.feel
         let beats = (try? c.decodeIfPresent(Int.self, forKey: .beatsPerBar)) ?? d.beatsPerBar
         beatsPerBar = Self.beatsPerBarChoices.contains(beats) ? beats : d.beatsPerBar
         let savedBars = (try? c.decodeIfPresent(Int.self, forKey: .bars)) ?? d.bars
@@ -63,11 +66,13 @@ public struct RhythmSettings: Codable, Sendable, Equatable {
         .milliseconds(uid.flatMap { calibrations[$0] } ?? 0)
     }
 
-    public var generator: RhythmGenerator { RhythmGenerator(level: level, beatsPerBar: beatsPerBar, barCount: bars) }
+    public var heardFeel: RhythmFeel { level.canSwing ? feel : .straight }
+
+    public var generator: RhythmGenerator { RhythmGenerator(level: level, beatsPerBar: beatsPerBar, barCount: bars, feel: heardFeel) }
 
     /// Whether a rhythm on screen still matches after a change (the tempo doesn't matter).
     public func allows(_ pattern: RhythmPattern) -> Bool {
-        pattern.beatsPerBar == beatsPerBar && pattern.bars.count == bars
+        pattern.beatsPerBar == beatsPerBar && pattern.bars.count == bars && pattern.feel == heardFeel
             && pattern.placed.allSatisfy { level.figures.contains($0.figure) }
     }
 }

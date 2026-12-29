@@ -83,7 +83,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
   `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
   draw the sidebar and toolbar materials. Use a copy with another bundle id and made-up stats, never the user's own.
-  The window is 960 × 720 points, which fits the whole sidebar; take light and dark of the same screen.
+  The window is 960 × 720 points (the sidebar scrolls a little at that height); take light and dark of the same screen.
 - **App icon**: drawn by `scripts/make-icon.swift`. After changing it, renew the README's copy, `docs/images/icon.png` (the
   256-pixel size).
 - **Check drawing changes with `make snapshot`** and look at the PNGs (`Sources/MiddleC/Snapshots.swift` defines
@@ -137,6 +137,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   judging, listening) for practice (`RhythmController`) and lessons. The time in rhythm stats is the distance from
   the beat, so show it with `Mastery.Measure.beatDistance`. Calibration is stored per sound output UID.
   It's a `BeatSession` of a `TimedRun`: `RhythmRun` judges when, `KeyRun` which key as well, for any number of notes at once.
+  **Swing** is a pattern's `feel` (`RhythmFeel`): `onsets` are where notes are written, `heardOnsets` where they're played, so use those for anything
+  in time. What swing moves has its own stats (`rhythm:swing:eighths`, `RhythmFigure.statsKey(_:)`). Only levels with eighths and nothing
+  shorter swing (`RhythmSettings.heardFeel`).
   Modes played with the beat give their `ModeController` a `pace`; it then runs a `KeySession` of its own and judges with
   `TempoResult` instead of `AnswerJudge`.
 - **Both hands**: a `PhraseItem` with `hands` has a two-staff `Score`; `HandsGenerator` makes it up. Notes that start together
@@ -198,9 +201,14 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   - Rhythm drawings are `RhythmIllustration`s; `.playRhythm` steps are played with the click and let you go on after two
     tries, so a delay in the headphones can't lock anyone out.
   - Every try-it step must be playable and match what's drawn; `LessonTests` checks lessons in `.all`.
+  - Every new lesson for the piano goes on a learning path too: into a stage it belongs to, or a stage of its own with something to practise,
+    on each path it's useful for (`LearningPaths.swift`). `LearningPathTests` fails for one that's on no path; if it has no place there,
+    list it in `leftOut` with the reason. Drum lessons have no path yet.
+  - Think about a milestone whenever there are new lessons or something new to practise: usually one for the first time (`starting`) and one for having
+    mastered it (`mastery`), decided from the stats if they show it (`Milestone.swift`).
   - Every lesson has a `cheatSheet` (3–7 term/detail rows, at most one staff, keyboard or rhythm drawing) that sums up
     only what the lesson teaches. It opens from the lesson list and the player's toolbar; `make snapshot`
-    renders them all in `cheatsheets-*.png`, and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
+    renders them all in `cheatsheets-*.png` (a sheet over 16,384 pixels tall isn't written: split it), and a printed page in `cheatsheet-print.pdf` (⌘P prints via `CheatSheetPrinter`).
 - **Instruments** (`Instrument` in Core): the menu on top of the sidebar decides which modes, daily session and Progress are shown;
   `Instrument(mode:)` says which one a mode belongs to. The history is shared, so the calendar and days in a row count everything.
   A new instrument is a case there, its modes in `PracticeMode.all` and a symbol. Opening a page brings its instrument along.

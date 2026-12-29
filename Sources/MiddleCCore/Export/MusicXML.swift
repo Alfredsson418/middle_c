@@ -8,9 +8,13 @@ public enum MusicXML {
             if bar == 0 {
                 lines += attributes(divisions: 4, beats: pattern.beatsPerBar, clef: "<sign>percussion</sign>",
                                     after: ["<staff-details>", "  <staff-lines>1</staff-lines>", "</staff-details>"])
+                if pattern.feel.isSwung {
+                    lines += ["<direction placement=\"above\">", "  <direction-type>", "    <words font-weight=\"bold\">\(pattern.feel.title)</words>",
+                              "  </direction-type>", "</direction>"]
+                }
                 lines += ["<direction placement=\"above\">", "  <direction-type>", "    <metronome>",
                           "      <beat-unit>quarter</beat-unit>", "      <per-minute>\(bpm)</per-minute>", "    </metronome>",
-                          "  </direction-type>", "  <sound tempo=\"\(bpm)\"/>", "</direction>"]
+                          "  </direction-type>"] + sound(bpm: bpm, pattern.feel) + ["</direction>"]
             }
             for figure in pattern.bars[bar] {
                 for (index, symbol) in figure.symbols.enumerated() { lines += note(symbol, at: index, in: figure) }
@@ -24,6 +28,13 @@ public enum MusicXML {
             "<midi-instrument id=\"P1-I1\">", "  <midi-channel>10</midi-channel>", "  <midi-unpitched>77</midi-unpitched>",
             "</midi-instrument>",
         ], measures: measures)
+    }
+
+    /// The tempo, and how eighths are swung when it's played back.
+    private static func sound(bpm: Int, _ feel: RhythmFeel) -> [String] {
+        guard feel.isSwung else { return ["  <sound tempo=\"\(bpm)\"/>"] }
+        return ["  <sound tempo=\"\(bpm)\">", "    <swing>", "      <first>\(feel.ratio.long)</first>", "      <second>\(feel.ratio.short)</second>",
+                "      <swing-type>eighth</swing-type>", "    </swing>", "  </sound>"]
     }
 
     /// A phrase as quarter notes in 4/4, the last bar filled up with rests.
