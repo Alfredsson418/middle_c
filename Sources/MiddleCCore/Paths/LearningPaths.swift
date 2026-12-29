@@ -298,7 +298,7 @@ extension PathPractice {
     }
 }
 
-private extension PracticeSettings {
+extension PracticeSettings {
     /// Keeps the player's custom range for when they go back to it.
     mutating func setRange(_ preset: RangePreset, for clef: Clef) {
         setRangeSetting(RangeSetting(preset: preset, custom: rangeSetting(for: clef).custom), for: clef)

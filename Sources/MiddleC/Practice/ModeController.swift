@@ -89,10 +89,10 @@ final class ModeController<Item: HintingItem> {
              pace: (@MainActor (PracticeSettings, Item) -> Pace?)? = nil) {
             self.init(choose: { settings, stats, previous in
                           var rng = SystemRandomNumberGenerator()
-                          return WeightedSelector().select(from: candidates(settings), stats: stats, excluding: previous,
+                          return WeightedSelector().select(from: settings.asking(candidates(settings)), stats: stats, excluding: previous,
                                                            using: &rng)
                       },
-                      allows: { candidates($0).contains($1) },
+                      allows: { $0.asking(candidates($0)).contains($1) },
                       acceptAnyOctave: acceptAnyOctave, spokenName: spokenName, present: present, answered: answered, pace: pace)
         }
     }

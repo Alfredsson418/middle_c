@@ -43,6 +43,9 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var delayAfterWrong: Double = 2.0
     public var musicalTypingEnabled = true
 
+    /// In a warm-up: only these can be asked, by stats key. Never saved.
+    public var onlyItems: Set<String>?
+
     /// Keyboard Geography's own settings (its own mode, so kept apart).
     public var geography = GeographySettings()
     /// Play It Back's own settings.
@@ -139,8 +142,15 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
 
     /// Every item that can be asked: the note set, or every note in range if the set is empty.
     public func candidates() -> [PracticeItem] {
-        let selected = noteSetCandidates()
+        let selected = asking(noteSetCandidates())
         return selected.isEmpty ? rangeCandidates() : selected
+    }
+
+    /// What's left of a mode's items in a warm-up; all of them otherwise, or if nothing would be.
+    public func asking<Item: QuizItem>(_ items: [Item]) -> [Item] {
+        guard let onlyItems else { return items }
+        let left = items.filter { onlyItems.contains($0.statsKey) }
+        return left.isEmpty ? items : left
     }
 
     // MARK: Codable with defaults

@@ -8,12 +8,15 @@ public struct DailyBlock: Codable, Sendable, Equatable {
     public var stage: String?
     /// Set when it's a lesson of that stage, not practice.
     public var lesson: String?
+    /// In a warm-up: the stats keys of what may come up.
+    public var items: Set<String>?
 
-    public init(mode: String, minutes: Int, stage: String? = nil, lesson: String? = nil) {
+    public init(mode: String, minutes: Int, stage: String? = nil, lesson: String? = nil, items: Set<String>? = nil) {
         self.mode = mode
         self.minutes = minutes
         self.stage = stage
         self.lesson = lesson
+        self.items = items
     }
 }
 

@@ -16,6 +16,12 @@ final class DailyController {
     /// Set to plan another session although today's is done or half done.
     private(set) var wantsNewPlan = false
 
+    /// A two-minute warm-up, running or done. Never saved: it's over in two minutes, and today's session waits beside it.
+    private(set) var warmUp: DailySession?
+    /// What a warm-up would be; empty until enough is known.
+    private(set) var warmUpPlan: [DailyBlock] = []
+    private var isWarmingUp: Bool { warmUp?.isFinished == false }
+
     /// What the plan was made for; a new one is only made when this changes, so it doesn't reshuffle by itself.
     private struct PlanKey: Equatable {
         let day: PracticeDay
@@ -48,6 +54,7 @@ final class DailyController {
 
     /// The session being run, or today's. One left over from yesterday doesn't count, unless it's still going at midnight.
     var session: DailySession? {
+        if isWarmingUp { return warmUp }
         guard let session = stats.book[sessionOn: instrument] else { return nil }
         return isRunning || session.day == PracticeDay(.now, calendar: .current).id ? session : nil
     }
@@ -67,6 +74,8 @@ final class DailyController {
     /// Makes a new plan if the day, the settings or the path's next step changed.
     func updatePlan() {
         path.update()
+        if let warmUp, warmUp.day != PracticeDay(.now, calendar: .current).id, !isRunning { self.warmUp = nil }
+        if !isRunning, warmUpPlan.isEmpty { planWarmUp() }
         let daily = settings.value.daily
         let key = PlanKey(day: PracticeDay(.now, calendar: .current), instrument: instrument, minutes: daily.minutes,
                           modes: modes, step: pathStep)
@@ -97,6 +106,18 @@ final class DailyController {
         isRunning = true
     }
 
+    private func planWarmUp() {
+        var rng = SystemRandomNumberGenerator()
+        warmUpPlan = WarmUp.plan(modes: modes, book: stats.book, using: &rng)
+    }
+
+    func startWarmUp() {
+        planWarmUp()
+        guard let session = DailySession(blocks: warmUpPlan, day: PracticeDay(.now, calendar: .current)) else { return }
+        warmUp = session
+        isRunning = true
+    }
+
     /// Goes on with a session that was stopped.
     func resume() {
         guard let session, !session.isFinished else { return }
@@ -107,6 +128,8 @@ final class DailyController {
     func stop() {
         disappeared()
         isRunning = false
+        // Two minutes aren't worth continuing.
+        if isWarmingUp { warmUp = nil }
     }
 
     /// To another instrument. A session that's running stops, and can be continued when you're back.
@@ -114,6 +137,8 @@ final class DailyController {
         guard instrument != self.instrument else { return }
         stop()
         settings.value.instrument = instrument
+        warmUp = nil
+        warmUpPlan = []
         updatePlan()
     }
 
@@ -124,6 +149,11 @@ final class DailyController {
     }
 
     func nextBlock() {
+        if isWarmingUp {
+            warmUp?.advance(at: .now)
+            if !isWarmingUp { isRunning = false }
+            return
+        }
         change { $0.advance(at: .now) }
         if session?.isFinished ?? true {
             isRunning = false
@@ -155,6 +185,7 @@ final class DailyController {
     }
 
     private func change(_ body: (inout DailySession) -> Void) {
+        if isRunning, isWarmingUp { return body(&warmUp!) }
         guard isRunning, var session = stats.book[sessionOn: instrument] else { return }
         body(&session)
         stats.setDailySession(session, on: instrument)
