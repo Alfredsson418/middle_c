@@ -185,7 +185,7 @@ private struct PlayBackPrompt: View {
                     .lineLimit(1)
                     .foregroundStyle(quiz.tint)
                     .frame(height: 144)
-                Text(quiz.hint ?? (attempt.isCorrect ? " " : quiz.search != nil ? "You found it" : "You found it, after \(attempt.slips)"))
+                Text(quiz.hint ?? (attempt.isCorrect ? quiz.praise : quiz.search != nil ? "You found it" : "You found it, after \(attempt.slips)"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .frame(height: 36)

@@ -19,7 +19,7 @@ struct GeographyPracticeView: View {
                     .foregroundStyle(quiz.tint)
                     .contentTransition(.opacity)
                     .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.prompt(naming))" } ?? "")
-                GeographyFeedbackRow(hint: quiz.hint, isAnswered: quiz.lastAttempt != nil, isFound: quiz.search != nil,
+                GeographyFeedbackRow(hint: quiz.hint, praise: quiz.praise, isAnswered: quiz.lastAttempt != nil, isFound: quiz.search != nil,
                                      anyOctave: settings.value.geography.octaveMode == .any)
                     .frame(height: 36)
             }
@@ -93,6 +93,7 @@ struct GeographyPracticeView: View {
 
 private struct GeographyFeedbackRow: View {
     let hint: String?
+    let praise: String
     let isAnswered: Bool
     /// Right, but not at the first try.
     let isFound: Bool
@@ -103,7 +104,7 @@ private struct GeographyFeedbackRow: View {
             if let hint {
                 Text(hint).foregroundStyle(.secondary)
             } else if isAnswered {
-                Text(isFound ? "You found it" : " ").foregroundStyle(.secondary)
+                Text(isFound ? "You found it" : praise).foregroundStyle(.secondary)
             } else {
                 Text(anyOctave ? "Play this note anywhere on the keyboard" : "Play this note in the octave shown")
                     .foregroundStyle(.tertiary)

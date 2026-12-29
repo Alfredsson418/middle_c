@@ -109,7 +109,7 @@ MIDI output to Logic or a digital piano.
 (The practice data in these pictures is made up.)
 
 When you play at your own pace, a missed answer isn't the end of the question: it stays, with a hint about where to look, until you
-find it. Only the first try counts in the statistics.
+find it. Only the first try counts in the statistics. What you missed comes back a few questions later, while it's still fresh.
 
 ### Reading
 

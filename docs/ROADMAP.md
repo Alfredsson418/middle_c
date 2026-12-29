@@ -30,6 +30,7 @@ place in the order are under [Future work](#future-work).
 | Instruments: Piano or Finger Drumming, chosen on top of the sidebar; each with its own modes, daily session and progress, and shared practice days | Done |
 | Play Freely (free play, note/interval/chord naming) | Done |
 | Finding a missed answer: in every mode at your own pace, what you missed stays, with hints, until you find it; only the first try counts | Done |
+| Missed answers come back after a few other questions, and once more later | Done |
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
 | First Tunes: eight short melodies in C position, either hand, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hand | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |

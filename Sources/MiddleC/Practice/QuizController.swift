@@ -12,6 +12,7 @@ final class QuizController {
     private(set) var session = QuizSession()
     /// Looking for a note that was missed; nil in a sprint, which can't wait.
     private(set) var search: NoteSearch?
+    private var comebacks = Comebacks<PracticeItem>()
     /// The running sprint, from its countdown until it ends or is stopped.
     private(set) var sprint: Sprint?
     /// A finished sprint, shown until dismissed. Input is ignored meanwhile.
@@ -61,6 +62,9 @@ final class QuizController {
         stopSprint()
     }
 
+    /// The note on screen was missed earlier.
+    var isBack: Bool { session.currentItem.map(comebacks.isBack) ?? false }
+
     func skip() { next() }
 
     /// A sprint can't wait, so it stops; otherwise the note's timer starts over when practice goes on.
@@ -75,6 +79,7 @@ final class QuizController {
 
     func resetSession() {
         session.reset()
+        comebacks = Comebacks()
         next()
     }
 
@@ -143,6 +148,7 @@ final class QuizController {
         guard isActive, sprintOutcome == nil,
               let attempt = session.handle(event, acceptAnyOctave: settings.value.acceptAnyOctave) else { return }
         stats.record(attempt)
+        if sprint == nil { comebacks.record(attempt.item, isCorrect: attempt.isCorrect) }
         sound.playTargetIfNeeded(after: attempt)
         if sprint != nil {
             sprint?.record(attempt)
@@ -179,7 +185,10 @@ final class QuizController {
         search = nil
         // During the countdown the staff stays empty.
         if let sprint, !sprint.hasStarted(at: .now) { return }
-        guard let item = selector.select(from: asked, stats: stats.book,
+        let candidates = asked
+        // Not in a sprint: a missed note would drag the score down twice.
+        let back = sprint == nil ? comebacks.next(after: session.currentItem, where: candidates.contains) : nil
+        guard let item = back ?? selector.select(from: candidates, stats: stats.book,
                                          excluding: session.currentItem, using: &rng) else { return }
         session.present(item)
     }

@@ -51,6 +51,8 @@ final class ModeController<Item: HintingItem> {
         var minimumReview: @MainActor (Attempt) -> Duration = { _ in .zero }
         /// Called after each further miss, e.g. to play the target again.
         var missedAgain: @MainActor (Item) -> Void = { _ in }
+        /// Missed items are asked again a few questions later. Not for what's only good once, like a phrase to read at sight.
+        var missedComeBack = true
 
         /// Non-nil while the mode is played with the beat instead of at the player's own pace.
         var pace: (@MainActor (PracticeSettings, Item) -> Pace?)?
@@ -64,6 +66,7 @@ final class ModeController<Item: HintingItem> {
              answered: @escaping @MainActor (Attempt) -> Void = { _ in },
              minimumReview: @escaping @MainActor (Attempt) -> Duration = { _ in .zero },
              missedAgain: @escaping @MainActor (Item) -> Void = { _ in },
+             missedComeBack: Bool = true,
              pace: (@MainActor (PracticeSettings, Item) -> Pace?)? = nil) {
             self.choose = choose
             self.allows = allows
@@ -73,6 +76,7 @@ final class ModeController<Item: HintingItem> {
             self.answered = answered
             self.minimumReview = minimumReview
             self.missedAgain = missedAgain
+            self.missedComeBack = missedComeBack
             self.pace = pace
         }
 
@@ -96,6 +100,7 @@ final class ModeController<Item: HintingItem> {
     private(set) var session = Quiz<Item>()
     /// Looking for a note or chord that was missed.
     private(set) var search: AnswerSearch<Item>?
+    private var comebacks = Comebacks<Item>()
     /// The count-in and click, in modes that can be played with the beat.
     let tempo: KeySession?
     @ObservationIgnored private var lastPace: Pace?
@@ -140,6 +145,7 @@ final class ModeController<Item: HintingItem> {
 
     func resetSession() {
         session.reset()
+        comebacks = Comebacks()
         next()
     }
 
@@ -166,6 +172,7 @@ final class ModeController<Item: HintingItem> {
             return
         }
         stats.record(attempt)
+        if behaviour.missedComeBack { comebacks.record(attempt.item, isCorrect: attempt.isCorrect) }
         behaviour.answered(attempt)
         if !attempt.isCorrect, attempt.item.isSearchable {
             advanceTask?.cancel()
@@ -216,6 +223,9 @@ final class ModeController<Item: HintingItem> {
 
     /// The answer is out: it was right, or found, or its keys are marked by now.
     var showsAnswer: Bool { lastAttempt != nil && (search.map { $0.isFound || $0.showsKey } ?? true) }
+
+    /// What to say after a right answer: something, if this one was missed before.
+    var praise: String { lastAttempt.map { comebacks.isBack($0.item) } == true ? "You missed this one earlier. Now you know it!" : " " }
 
     /// For the question and its answer. Never a verdict, except on the beat, where there's no second try.
     var tint: Color {
@@ -308,7 +318,9 @@ final class ModeController<Item: HintingItem> {
         tempo?.cancel()
         advanceTask?.cancel()
         search = nil
-        guard let item = behaviour.choose(settings.value, stats.book, session.currentItem) else { return }
+        let value = settings.value, previous = session.currentItem
+        guard let item = comebacks.next(after: previous, where: { behaviour.allows(value, $0) })
+                ?? behaviour.choose(value, stats.book, previous) else { return }
         present(item)
         lastPace = pace
     }
@@ -465,7 +477,9 @@ extension ModeController where Item == ScaleRunItem {
             spokenName: { item, _ in item.scale.name },
             answered: { again = !$0.isCorrect && settings.value.scalePractice.repeatsAfterMistakes ? $0.item : nil },
             // Time to look at how even it was.
-            minimumReview: { _ in .seconds(2.5) }
+            minimumReview: { _ in .seconds(2.5) },
+            // It has its own way, above.
+            missedComeBack: false
         ))
     }
 }
@@ -521,6 +535,7 @@ extension ModeController where Item == PhraseItem {
                 PlaybackPolicy.shouldPlayTarget(after: attempt, settings: settings.value)
                     ? .seconds(1) + playbackGap * attempt.item.pitches.count : .zero
             },
+            missedComeBack: false,
             pace: { settings, item in
                 guard settings.sightReading.tempo.isOn else { return nil }
                 return Pace(bpm: settings.sightReading.tempo.bpm, moments: item.timedMoments,
