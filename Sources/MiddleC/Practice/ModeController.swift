@@ -3,13 +3,13 @@ import Observation
 import SwiftUI
 
 /// Runs a single-key practice mode (Keyboard Geography, Play It Back): presents an item, takes the first key
-/// played as the answer, records it, and moves on after the General delay.
+/// played as the answer, records it, and moves on after the General delay. A missed note or chord stays until it's found.
 ///
 /// Each mode is a specialisation with its own session and stats keys; what differs is passed in as closures.
 /// Only consumes input while its screen is visible.
 @MainActor
 @Observable
-final class ModeController<Item: QuizItem> {
+final class ModeController<Item: HintingItem> {
     typealias Attempt = Quiz<Item>.Attempt
 
     /// How an item is played with the beat: its notes, each where the rhythm has one.
@@ -49,6 +49,8 @@ final class ModeController<Item: QuizItem> {
         var answered: @MainActor (Attempt) -> Void = { _ in }
         /// Stay on the answer at least this long, whatever the General delay (e.g. until a phrase has played).
         var minimumReview: @MainActor (Attempt) -> Duration = { _ in .zero }
+        /// Called after each further miss, e.g. to play the target again.
+        var missedAgain: @MainActor (Item) -> Void = { _ in }
 
         /// Non-nil while the mode is played with the beat instead of at the player's own pace.
         var pace: (@MainActor (PracticeSettings, Item) -> Pace?)?
@@ -61,6 +63,7 @@ final class ModeController<Item: QuizItem> {
              present: @escaping @MainActor (Item) -> Duration = { _ in .zero },
              answered: @escaping @MainActor (Attempt) -> Void = { _ in },
              minimumReview: @escaping @MainActor (Attempt) -> Duration = { _ in .zero },
+             missedAgain: @escaping @MainActor (Item) -> Void = { _ in },
              pace: (@MainActor (PracticeSettings, Item) -> Pace?)? = nil) {
             self.choose = choose
             self.allows = allows
@@ -69,6 +72,7 @@ final class ModeController<Item: QuizItem> {
             self.present = present
             self.answered = answered
             self.minimumReview = minimumReview
+            self.missedAgain = missedAgain
             self.pace = pace
         }
 
@@ -90,6 +94,8 @@ final class ModeController<Item: QuizItem> {
     }
 
     private(set) var session = Quiz<Item>()
+    /// Looking for a note or chord that was missed.
+    private(set) var search: AnswerSearch<Item>?
     /// The count-in and click, in modes that can be played with the beat.
     let tempo: KeySession?
     @ObservationIgnored private var lastPace: Pace?
@@ -139,7 +145,9 @@ final class ModeController<Item: QuizItem> {
 
     /// Presents the current item again (e.g. replays its sound), restarting its timer.
     func repeatCurrent() {
-        guard isActive, case .awaiting(let item, _) = session.phase else { return }
+        guard isActive else { return }
+        if let search, !search.isFound { return _ = behaviour.present(search.item) }
+        guard case .awaiting(let item, _) = session.phase else { return }
         present(item)
     }
 
@@ -152,21 +160,83 @@ final class ModeController<Item: QuizItem> {
     private func handle(_ event: NoteEvent) {
         guard isActive else { return }
         if pace != nil { return handlePaced(event) }
-        guard
-              let attempt = session.handle(event, acceptAnyOctave: behaviour.acceptAnyOctave(settings.value))
-        else { return }
+        if search != nil { return keepLooking(event) }
+        guard let attempt = session.handle(event, acceptAnyOctave: behaviour.acceptAnyOctave(settings.value)) else {
+            if event.isNoteOn, let hint { AccessibilityNotification.Announcement(hint).post() }
+            return
+        }
         stats.record(attempt)
         behaviour.answered(attempt)
+        if !attempt.isCorrect, attempt.item.isSearchable {
+            advanceTask?.cancel()
+            search = AnswerSearch(after: attempt)
+            return announceSearch()
+        }
         let name = behaviour.spokenName(attempt.item, settings.value.octaveNaming)
-        AccessibilityNotification.Announcement(attempt.isCorrect ? "Correct, \(name)" : "Wrong, it was \(name)").post()
-        let delay = max(.seconds(attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong),
-                        behaviour.minimumReview(attempt))
+        AccessibilityNotification.Announcement(attempt.isCorrect ? "Correct, \(name)" : "Finished, \(name)").post()
+        advance(after: max(.seconds(attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong),
+                           behaviour.minimumReview(attempt)))
+    }
+
+    private func advance(after delay: Duration) {
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.next()
         }
+    }
+
+    // MARK: After a miss
+
+    /// The miss is recorded already: from here on it's only about finding the answer.
+    private func keepLooking(_ event: NoteEvent) {
+        guard search?.handle(event, acceptAnyOctave: behaviour.acceptAnyOctave(settings.value)) == true, let search else { return }
+        announceSearch()
+        if search.isFound { advance(after: .seconds(settings.value.delayAfterCorrect)) } else { behaviour.missedAgain(search.item) }
+    }
+
+    private func announceSearch() {
+        guard let search else { return }
+        let text = hint ?? "Found it, \(behaviour.spokenName(search.item, settings.value.octaveNaming))"
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    /// Where to look after a miss; nil when there's nothing to look for.
+    var hint: String? {
+        let value = settings.value, anyOctave = behaviour.acceptAnyOctave(value)
+        if let search {
+            guard !search.isFound else { return nil }
+            return search.item.hint(Miss(notes: search.lastTry, count: search.misses, anyOctave: anyOctave, naming: value.octaveNaming))
+        }
+        guard pace == nil, case .awaiting(let item, _) = session.phase, let judge = session.judge, judge.missesInARow > 0 else { return nil }
+        return item.hint(Miss(notes: judge.played, count: judge.missesInARow, position: item.position(in: judge), anyOctave: anyOctave,
+                              naming: value.octaveNaming))
+    }
+
+    /// The answer is out: it was right, or found, or its keys are marked by now.
+    var showsAnswer: Bool { lastAttempt != nil && (search.map { $0.isFound || $0.showsKey } ?? true) }
+
+    /// For the question and its answer. Never a verdict, except on the beat, where there's no second try.
+    var tint: Color {
+        if let search { return search.isFound ? .green : .primary }
+        guard let attempt = lastAttempt else { return .primary }
+        return attempt.isCorrect ? .green : attempt.tempo == nil ? .primary : .red
+    }
+
+    /// Keys to mark green: what was right, or where the answer is after a second miss.
+    var marks: [UInt8: Color] {
+        let keys: [Int]
+        if let search {
+            keys = search.markedKeys(acceptAnyOctave: behaviour.acceptAnyOctave(settings.value))
+        } else if let attempt = lastAttempt {
+            keys = attempt.isCorrect ? attempt.playedNotes.map(Int.init) : attempt.item.answerKeys
+        } else if pace == nil, let judge = session.judge, judge.missesInARow > 1 {
+            keys = judge.nextKeys
+        } else {
+            keys = []
+        }
+        return Dictionary(keys.compactMap(UInt8.init(exactly:)).map { ($0, .green) }) { first, _ in first }
     }
 
     // MARK: With the beat
@@ -237,6 +307,7 @@ final class ModeController<Item: QuizItem> {
     private func next() {
         tempo?.cancel()
         advanceTask?.cancel()
+        search = nil
         guard let item = behaviour.choose(settings.value, stats.book, session.currentItem) else { return }
         present(item)
         lastPace = pace
@@ -304,6 +375,10 @@ extension ModeController where Item == PlayBackItem {
             minimumReview: { attempt in
                 guard !attempt.isCorrect, attempt.item.notes.count > 1 else { return .zero }
                 return .milliseconds(1250) + (attempt.item.isTogether ? .zero : noteGap * (attempt.item.notes.count - 1))
+            },
+            missedAgain: { item in
+                player.stop()
+                player.play(item.notes, gap: item.isTogether ? .zero : noteGap, after: .milliseconds(350))
             }
         ))
     }
@@ -453,18 +528,5 @@ extension ModeController where Item == PhraseItem {
                             beatCount: item.score.map { $0.barCount * $0.beatsPerBar } ?? item.pattern.beatCount, anyOctave: false)
             }
         ))
-    }
-}
-
-extension Quiz.Attempt where Item: QuizItem {
-    /// The key to mark as correct: with any octave allowed, the target's note in the octave nearest the key
-    /// played, so the green key appears next to where the hand is.
-    func targetKey(octaveMatters: Bool) -> UInt8? {
-        let target = item.pitch.midiNumber
-        guard !octaveMatters else { return item.pitch.midiNote }
-        let played = Int(self.played)
-        let offset = ((target - played) % 12 + 12) % 12
-        let nearest = offset <= 6 ? played + offset : played + offset - 12
-        return (0...127).contains(nearest) ? UInt8(nearest) : nil
     }
 }

@@ -42,6 +42,8 @@ public struct AnswerJudge: Sendable, Equatable {
     public private(set) var played: [Int] = []
     /// Wrong notes in a sequence or set.
     public private(set) var mistakes = 0
+    /// Wrong notes since the last right one, in a sequence or set.
+    public private(set) var missesInARow = 0
     /// Position in a sequence, or how many set members were found.
     public private(set) var progress = 0
     public private(set) var isFinished = false
@@ -56,6 +58,8 @@ public struct AnswerJudge: Sendable, Equatable {
 
     public mutating func handle(noteOn note: Int) -> Outcome {
         guard !isFinished else { return .pending }
+        let mistakesBefore = mistakes
+        defer { missesInARow = mistakes > mistakesBefore ? missesInARow + 1 : 0 }
         played.append(note)
         held.insert(note)
         switch expectation {
@@ -114,6 +118,19 @@ public struct AnswerJudge: Sendable, Equatable {
         }
         // Everything released: judge everything that was played.
         return finish(correct: Self.chordMatches(Set(played), target: target, matching: matching))
+    }
+
+    /// The keys that would be right now, for answers with an order. In any octave, the one nearest the last key played.
+    public var nextKeys: [Int] {
+        guard !isFinished else { return [] }
+        switch expectation {
+        case .sequence(let notes, let anyOctave):
+            return [anyOctave ? NoteHint.nearest(notes[progress], to: played.last ?? notes[progress]) : notes[progress]]
+        case .run(let notes):
+            return [progress == 0 ? NoteHint.nearest(notes[0], to: played.last ?? notes[0]) : notes[progress] + octaveOffset]
+        case .groups(let groups): return groups[progress].filter { !found.contains($0) }
+        case .note, .chord, .pitchClasses: return []
+        }
     }
 
     private mutating func finish(correct: Bool) -> Outcome {

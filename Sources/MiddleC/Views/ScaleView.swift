@@ -2,17 +2,12 @@ import MiddleCCore
 import SwiftUI
 
 /// Scale Identification: a scale is named ("E♭ major") and you play its notes. Notes appear on the staff,
-/// spelled, as you find them; a wrong note flashes red on the keyboard and you carry on.
+/// spelled, as you find them; after a miss it says where to look and you carry on.
 struct ScalePracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(ScaleController.self) private var quiz
-
-    private var promptColor: Color {
-        guard let attempt = quiz.lastAttempt else { return .primary }
-        return attempt.isCorrect ? .green : .red
-    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -22,7 +17,7 @@ struct ScalePracticeView: View {
                     .font(.system(size: 64, weight: .semibold, design: .rounded))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                    .foregroundStyle(promptColor)
+                    .foregroundStyle(quiz.tint)
                     .contentTransition(.opacity)
                     .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.scale.name)" } ?? "")
                 ScaleStaff()
@@ -95,7 +90,7 @@ struct ScalePracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Play the scale" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) without a mistake (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) without slips (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -201,7 +196,7 @@ private struct ScaleProgress {
         if let mark = tempo?.marks[index] { return mark.color }
         guard let attempt else { return .primary }
         if attempt.isCorrect { return .green }
-        return missed.contains(index) ? .red : .primary
+        return missed.contains(index) ? .orange : .primary
     }
 }
 
@@ -258,13 +253,13 @@ private struct ScaleHintRow: View {
                 TempoStatus(tempo: $store.value.scales.tempo, session: session, result: quiz.lastAttempt?.tempo,
                             startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
-                Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
+                Text(attempt.isCorrect ? " " : "You found every note, after \(attempt.slips)")
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
-                Text(item.answerMode == .ascending
-                     ? "Play from the tonic up to the tonic, in any octave"
-                     : "Play each note of the scale once, in any order")
-                    .foregroundStyle(.tertiary)
+                Text(quiz.hint ?? (item.answerMode == .ascending
+                                   ? "Play from the tonic up to the tonic, in any octave"
+                                   : "Play each note of the scale once, in any order"))
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
         }
         .font(.title3)
@@ -291,16 +286,9 @@ private struct ScaleKeyboard: View {
     }
 
     private var marks: [UInt8: Color] {
-        var marks: [UInt8: Color] = [:]
-        if quiz.pace != nil { return marks }
-        if let attempt = quiz.lastAttempt {
-            let scaleKeys = Set(attempt.item.pitches.map { (($0.midiNumber % 12) + 12) % 12 })
-            for note in attempt.playedNotes where !scaleKeys.contains(Int(note) % 12) { marks[note] = .red }
-            for pitch in attempt.item.pitches { if let key = pitch.midiNote { marks[key] = .green } }
-        } else if let step = quiz.session.lastStep, !step.correct, let key = UInt8(exactly: step.note) {
-            marks[key] = .red
-        }
-        return marks
+        if quiz.pace != nil { return [:] }
+        guard let attempt = quiz.lastAttempt else { return quiz.marks }
+        return Dictionary(attempt.item.pitches.compactMap(\.midiNote).map { ($0, .green) }) { first, _ in first }
     }
 }
 

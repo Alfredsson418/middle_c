@@ -618,13 +618,13 @@ private struct GeneralSettingsForm: View {
                 LabeledContent("After a correct answer") {
                     DelaySlider(value: $settings.value.delayAfterCorrect, range: 0.2...3)
                 }
-                LabeledContent("After a wrong answer") {
+                LabeledContent("After notes in a row with slips") {
                     DelaySlider(value: $settings.value.delayAfterWrong, range: 0.5...5)
                 }
             } header: {
                 Text("Next Note")
             } footer: {
-                Text("A longer pause after mistakes gives you time to see the correct answer. In Note Identification a missed note stays until you find it.")
+                Text("A missed note or chord stays until you find it. After a scale, melody or phrase with slips, a longer pause gives you time to look at them.")
             }
 
             Section {

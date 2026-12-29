@@ -141,6 +141,7 @@ public struct ChordItem: QuizItem {
     }
 
     public var pitch: SpelledPitch { pitches[0] }
+    public var answerKeys: [Int] { pitches.map(\.midiNumber) }
 
     public var statsKey: String { Self.statsKey(chord, presentation) }
 

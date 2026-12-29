@@ -130,7 +130,7 @@ struct ScaleRunView: View {
 
     private var sessionSummary: String {
         guard let accuracy = quiz.session.accuracy else { return "Play the scale, as evenly as you can" }
-        return "\(quiz.session.correctCount) of \(quiz.session.attempts.count) without a mistake (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
+        return "\(quiz.session.correctCount) of \(quiz.session.attempts.count) without slips (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
     }
 
     /// Four notes a second, with a wait before the fourth.
@@ -194,7 +194,7 @@ private struct ScaleRunContent: View {
                 ScaleRunStaff(item: item, played: quiz.session.judge?.played ?? [], progress: quiz.session.judge?.progress ?? 0,
                               attempt: quiz.lastAttempt)
                     .frame(maxWidth: 760, maxHeight: 200)
-                ScaleRunFeedback(item: item, attempt: quiz.lastAttempt)
+                ScaleRunFeedback(item: item, attempt: quiz.lastAttempt, hint: quiz.hint)
                     .frame(height: 130)
             }
         }
@@ -202,7 +202,7 @@ private struct ScaleRunContent: View {
     }
 }
 
-/// The way up. The cursor goes along it and back; a note with a wrong key before it is red.
+/// The way up. The cursor goes along it and back; a note that took another try is orange.
 struct ScaleRunStaff: View {
     let item: ScaleRunItem
     let played: [Int]
@@ -214,7 +214,7 @@ struct ScaleRunStaff: View {
         let indices = item.writtenIndices
         let next = attempt == nil && progress < indices.count ? indices[progress] : nil
         let events = item.written.enumerated().map { index, pitch in
-            let color: Color = missed.contains(index) ? .red : isPlayed(index) ? .green : .primary
+            let color: Color = missed.contains(index) ? .orange : isPlayed(index) ? .green : .primary
             return StaffEvent(clef: .treble, notes: [StaffNote(pitch: pitch, color: color)], color: color)
         }
         StaffView(kind: .single(.treble), events: events, cursor: next)
@@ -238,6 +238,7 @@ struct ScaleRunStaff: View {
 struct ScaleRunFeedback: View {
     let item: ScaleRunItem
     let attempt: ScaleRunController.Attempt?
+    var hint: String?
 
     var body: some View {
         VStack(spacing: 4) {
@@ -249,9 +250,11 @@ struct ScaleRunFeedback: View {
                     Text(detail(evenness)).foregroundStyle(.secondary)
                     GapChart(evenness: evenness).frame(maxWidth: 520, maxHeight: 60).padding(.top, 4)
                 } else {
-                    Text("\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way").font(.title2.weight(.semibold))
-                    Text("How even it was is measured when every note is right.").foregroundStyle(.secondary)
+                    Text("You found every note, after \(attempt.slips)").font(.title2.weight(.semibold))
+                    Text("How even it was is measured when every note is right the first time.").foregroundStyle(.secondary)
                 }
+            } else if let hint {
+                Text(hint).foregroundStyle(.secondary)
             } else {
                 Text(item.goesDown ? "Up to the top and back down, starting in any octave" : "Up to the top, starting in any octave")
                     .foregroundStyle(.tertiary)
@@ -357,7 +360,7 @@ struct ImproviseReadout: View {
     }
 }
 
-/// While playing the scale: a wrong key is red. While improvising: the scale's keys have a dot, filled for its tonic, or for
+/// While playing the scale: the next key is green after two misses. While improvising: the scale's keys have a dot, filled for its tonic, or for
 /// the notes of the chord while the band plays.
 private struct ScaleRunKeyboard: View {
     let improvises: Bool
@@ -372,15 +375,12 @@ private struct ScaleRunKeyboard: View {
         let written = quiz.session.currentItem?.written.map(\.midiNumber) ?? [60, 72]
         let range = PianoLayout.displayRange(covering: [improvises ? 48...83 : written[0]...written.last!]
                                                  + (typing.isEnabled ? [typing.keyboard.playableRange] : []), minimumOctaves: 3)
-        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: improvises ? outsideKeys : wrongKey,
+        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: improvises ? outsideKeys : nextKey,
                           keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: improvises ? scaleKeys(in: range) : [:],
                           naming: settings.value.octaveNaming, noteNames: improvises ? .none : .cOnly, input: input.onScreen)
     }
 
-    private var wrongKey: [UInt8: Color] {
-        guard quiz.lastAttempt == nil, let step = quiz.session.lastStep, !step.correct, let key = UInt8(exactly: step.note) else { return [:] }
-        return [key: .red]
-    }
+    private var nextKey: [UInt8: Color] { quiz.lastAttempt == nil ? quiz.marks : [:] }
 
     private func scaleKeys(in range: ClosedRange<Int>) -> [UInt8: Bool] {
         guard let scale = improvisation.play?.scale else { return [:] }
@@ -451,7 +451,7 @@ struct ScaleRunHeatmap: View {
                     }
                 }
             }
-            Text("The percentage is how often the scale was played without a wrong note. The colour also counts how even those runs were.")
+            Text("The percentage is how often the scale was played with every note right. The colour also counts how even those runs were.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

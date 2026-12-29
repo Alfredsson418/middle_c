@@ -91,7 +91,7 @@ struct DrumPracticeView: View {
             return drums.playedCount == 0 ? "Play the beat with the click" : "\(drums.cleanCount) of \(drums.playedCount) clean"
         }
         guard let accuracy = drums.quiz.accuracy else { return "Find the pad" }
-        return "\(drums.quiz.correctCount) of \(drums.quiz.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
+        return "\(drums.quiz.correctCount) of \(drums.quiz.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
     }
 
     /// In real time. Wrong: another pad, or in a groove the second hit late and the last one left out.
@@ -133,10 +133,8 @@ private struct PracticePads: View {
     }
 
     private var marks: [DrumPiece: Color] {
-        guard let attempt = drums.lastAttempt else { return [:] }
-        var marks: [DrumPiece: Color] = [attempt.item.piece: .green]
-        if !attempt.isCorrect, let hit = DrumPiece(generalMIDI: Int(attempt.played)) { marks[hit] = .red }
-        return marks
+        guard let attempt = drums.lastAttempt, drums.search.map({ $0.isFound || $0.showsKey }) ?? true else { return [:] }
+        return [attempt.item.piece: .green]
     }
 }
 
@@ -158,7 +156,7 @@ private struct GroovePicker: View {
     }
 }
 
-/// The piece to find, and what was hit instead.
+/// The piece to find, and after a miss where to look.
 private struct PadPrompt: View {
     @Environment(DrumController.self) private var drums
 
@@ -169,21 +167,22 @@ private struct PadPrompt: View {
                 .font(.system(size: 84, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .foregroundStyle(attempt.map { $0.isCorrect ? Color.green : .red } ?? .primary)
+                .foregroundStyle(attempt != nil && drums.hint == nil ? Color.green : .primary)
                 .accessibilityLabel(drums.quiz.currentItem.map { "Hit the \($0.piece.title)" } ?? "")
             Group {
-                if let attempt, !attempt.isCorrect, let hit = DrumPiece(generalMIDI: Int(attempt.played)) {
-                    Text("You hit the \(hit.title.lowercased())").foregroundStyle(.secondary)
+                if let hint = drums.hint {
+                    Text(hint).foregroundStyle(.secondary)
                 } else if drums.quiz.currentItem == nil {
                     Text("None of these drums has a pad. Choose others in Settings, or set up your pads.").foregroundStyle(.secondary)
                 } else {
-                    Text(attempt == nil ? "Hit its pad" : " ").foregroundStyle(.tertiary)
+                    Text(attempt == nil ? "Hit its pad" : drums.search == nil ? " " : "You found it").foregroundStyle(.tertiary)
                 }
             }
             .font(.title3)
             .frame(height: 36)
         }
         .animation(.easeOut(duration: 0.15), value: attempt)
+        .animation(.easeOut(duration: 0.15), value: drums.hint)
     }
 }
 

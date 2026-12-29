@@ -62,9 +62,12 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   enharmonics count as correct.
 - **Musical Typing** maps by physical `keyCode` (layout-independent, as in Logic), not by characters. It must
   not react while a text field has focus, and it ignores key repeats.
-- **A missed note is found, not judged.** In Note Identification (outside sprints) `NoteSearch` keeps the note, says which way to look and
-  marks the key after the second miss. The first try alone goes into the stats. Keep the wording descriptive ("That was E"), without
-  "wrong", red or a cross.
+- **A missed answer is found, not judged**, in every mode at the player's own pace. Where a miss ends the answer (one note, or notes
+  together), `AnswerSearch` keeps the question until it's found; the first try alone goes into the stats. Notes in a row wait for the
+  right one anyway (`AnswerJudge.missesInARow`, `nextKeys`). Either way a hint says what was played and where to look, and the second
+  miss marks the keys. A new mode's item is a `HintingItem`; views show `ModeController`'s `hint`, `marks`, `tint` and `showsAnswer`.
+  Keep the wording descriptive ("That was E"), without "wrong", red or a cross; notes that took another try are orange. Only sprints
+  and playing with the beat, where there's no second try, mark misses in red.
 - **Persistence**: stats are Codable JSON in `~/Library/Application Support/<bundle id>/stats.json`, written
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
