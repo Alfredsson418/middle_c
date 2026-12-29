@@ -31,6 +31,11 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
 
 public enum BandPart: CaseIterable, Sendable {
     case drums, bass, chords
+    /// Phrases to play back, in call and response.
+    case lead
+
+    /// What plays all the time.
+    public static let accompaniment: [BandPart] = [.drums, .bass, .chords]
 }
 
 /// One note of the band's, in quarter-note beats from the start of the form.

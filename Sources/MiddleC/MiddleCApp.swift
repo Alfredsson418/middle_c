@@ -50,7 +50,8 @@ struct MiddleCApp: App {
     @State private var sound: SoundController
     @State private var metronome = Metronome()
     @State private var drone = Drone()
-    @State private var band = Band()
+    @State private var band: Band
+    @State private var calls: CallController
 
     init() {
         let settings = SettingsStore()
@@ -69,6 +70,9 @@ struct MiddleCApp: App {
         _intervals = State(initialValue: .intervals(settings: settings, stats: stats, sound: sound, input: input))
         _scales = State(initialValue: .scales(settings: settings, stats: stats, sound: sound, input: input))
         _scaleRuns = State(initialValue: .scaleRuns(settings: settings, stats: stats, input: input))
+        let band = Band()
+        _band = State(initialValue: band)
+        _calls = State(initialValue: CallController(settings: settings, band: band, input: input))
         _improvisation = State(initialValue: ImprovisationController(input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
@@ -119,6 +123,7 @@ struct MiddleCApp: App {
                 .environment(sound)
                 .environment(drone)
                 .environment(band)
+                .environment(calls)
                 .environment(metronome)
                 .task { input.start() }
                 // Paused from when the monitor comes to the front until this window does, or the monitor closes.

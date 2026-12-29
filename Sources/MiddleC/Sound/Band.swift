@@ -15,16 +15,23 @@ final class Band {
     private(set) var tune: BandTune?
     /// The bar being heard; nil during the count-in and while stopped.
     private(set) var bar: Int?
+    /// When each beat is heard, from the form's first. Kept in step with the audio device, whose clock isn't quite the Mac's.
+    @ObservationIgnored private(set) var grid: BeatGrid?
+    /// Another number for every start, tune and tempo: beats then count from 0 again.
+    @ObservationIgnored private(set) var take = 0
 
     /// The chord being heard.
     var chord: SpelledChord? { bar.flatMap { bar in tune.map { $0.chords[bar] } } }
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let player = AVAudioPlayerNode()
+    /// On the same clock as the other, for phrases that are decided as it goes.
+    @ObservationIgnored private let lead = AVAudioPlayerNode()
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var configObserver: NSObjectProtocol?
     @ObservationIgnored private var bpm = 0
+    @ObservationIgnored private var countInFrames: AVAudioFramePosition = 0
 
     /// Time to get going before the first beat.
     private static let leadIn: Duration = .milliseconds(150)
@@ -32,6 +39,8 @@ final class Band {
     init() {
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: Self.format)
+        engine.attach(lead)
+        engine.connect(lead, to: engine.mainMixerNode, format: Self.format)
         // The output device changed: the engine has stopped, so start over.
         configObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
@@ -46,7 +55,10 @@ final class Band {
     }
 
     var volume = 0.6 {
-        didSet { player.volume = Float(volume) }
+        didSet {
+            player.volume = Float(volume)
+            lead.volume = Float(volume)
+        }
     }
 
     /// Counts in, then plays until stopped.
@@ -67,10 +79,23 @@ final class Band {
         preparation?.cancel()
         follower?.cancel()
         player.stop()
+        lead.stop()
         engine.stop()
         isRunning = false
         tune = nil
         bar = nil
+        grid = nil
+    }
+
+    /// Plays something on the first beat of a bar, counted from the start without going round. False if that's too soon.
+    func play(_ phrase: AVAudioPCMBuffer, atBar bar: Int) -> Bool {
+        guard isRunning, let grid else { return false }
+        let beat = bar * BandTune.beatsPerBar
+        let heard = grid.time(ofBeat: Double(beat)), latency = Duration.seconds(engine.outputNode.presentationLatency)
+        guard ContinuousClock.now + latency + .milliseconds(40) < heard else { return false }
+        let frame = countInFrames + AVAudioFramePosition((Double(beat) * Self.format.sampleRate * 60 / grid.bpm).rounded())
+        lead.scheduleBuffer(phrase, at: AVAudioTime(sampleTime: frame, atRate: Self.format.sampleRate), options: [], completionHandler: nil)
+        return true
     }
 
     // MARK: Private
@@ -96,21 +121,29 @@ final class Band {
     private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, tune: BandTune, bpm: Int) throws {
         follower?.cancel()
         player.stop()
+        lead.stop()
         if !engine.isRunning {
             engine.prepare()
             try engine.start()
         }
         player.volume = Float(volume)
+        lead.volume = Float(volume)
         if let countIn { player.scheduleBuffer(countIn, completionHandler: nil) }
         player.scheduleBuffer(form, at: nil, options: .loops, completionHandler: nil)
-        player.play(at: AVAudioTime(hostTime: HostClock.hostTime(.now + Self.leadIn)))
+        let start = ContinuousClock.now + Self.leadIn, time = AVAudioTime(hostTime: HostClock.hostTime(start))
+        player.play(at: time)
+        lead.play(at: time)
+        countInFrames = AVAudioFramePosition(countIn?.frameLength ?? 0)
+        take += 1
+        grid = BeatGrid(start: start + .seconds(Double(countInFrames) / Self.format.sampleRate + engine.outputNode.presentationLatency),
+                        bpm: Double(bpm))
         self.tune = tune
         self.bpm = bpm
         bar = nil
-        let countInFrames = Double(countIn?.frameLength ?? 0), formFrames = Double(form.frameLength)
+        let before = Double(countInFrames), formFrames = Double(form.frameLength)
         follower = Task { [weak self] in
             while !Task.isCancelled {
-                self?.follow(countIn: countInFrames, form: formFrames)
+                self?.follow(countIn: before, form: formFrames)
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
@@ -120,7 +153,10 @@ final class Band {
     private func follow(countIn: Double, form: Double) {
         guard let tune, let node = player.lastRenderTime, node.isSampleTimeValid,
               let time = player.playerTime(forNodeTime: node) else { return }
-        let heard = Double(time.sampleTime) / time.sampleRate - engine.outputNode.presentationLatency
+        let latency = engine.outputNode.presentationLatency
+        grid?.start = HostClock.instant(hostTime: node.hostTime) + .seconds(countIn / Self.format.sampleRate
+                                                                            - Double(time.sampleTime) / time.sampleRate + latency)
+        let heard = Double(time.sampleTime) / time.sampleRate - latency
         let frame = heard * Self.format.sampleRate - countIn
         let now = frame < 0 ? nil : tune.bar(atBeat: frame / form * Double(tune.beats))
         if now != bar { bar = now }
@@ -129,16 +165,22 @@ final class Band {
     private static var format: AVAudioFormat { BandRenderer.format }
 }
 
+/// One rendering at a time: CoreAudio stops the app if two samplers load a sound bank at once.
+@globalActor actor RenderQueue {
+    static let shared = RenderQueue()
+}
+
 /// Plays the band into a buffer, faster than it sounds. Nothing here touches the main actor.
 enum BandRenderer {
     static var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)! }
 
-    /// General MIDI programs, counted from 0: "Electric Bass (finger)" and "Electric Piano 1".
+    /// General MIDI programs, counted from 0: "Electric Bass (finger)", "Electric Piano 1" and "Vibraphone".
     private static func program(_ part: BandPart) -> UInt8 {
         switch part {
         case .drums: 0
         case .bass: 33
         case .chords: 4
+        case .lead: 11
         }
     }
 
@@ -147,11 +189,12 @@ enum BandRenderer {
         case .drums: 0.7
         case .bass: 0.9
         case .chords: 0.6
+        case .lead: 1
         }
     }
 
     /// A buffer of exactly `beats`, to be looped: what still rings at the end is mixed into the start.
-    static func render(_ notes: [BandNote], beats: Int, bpm: Int, parts: [BandPart] = BandPart.allCases) async throws -> sending AVAudioPCMBuffer {
+    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
         let engine = AVAudioEngine()
         let chunk: AVAudioFrameCount = 4096
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: chunk)

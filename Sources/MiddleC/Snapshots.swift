@@ -747,11 +747,24 @@ enum Snapshots {
             ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
             ScaleRunFeedback(item: one, attempt: nil, hint: "That was F. The next note is a half step higher.").frame(height: 40)
+            callReadouts
             ImproviseReadout(play: play)
             ImproviseReadout(play: outside)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             ScaleRunHeatmap(settings: settings, book: book)
+        }
+    }
+
+    /// Call and response: the player's turn, and a phrase that was played back.
+    private static var callReadouts: some View {
+        var rng = SeededRandomNumberGenerator(seed: 8)
+        var game = CallAndResponse(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .pop, length: 5, using: &rng)
+        let phrase = game.phrase
+        for index in 0..<3 { game.play(phrase.notes[index], atBeat: phrase.beats[index]) }
+        return HStack(spacing: 24) {
+            CallReadout(game: game, phase: .answering, answered: nil)
+            CallReadout(game: game, phase: .waiting, answered: (phrase, .clean(inTime: true)))
         }
     }
 

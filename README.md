@@ -130,7 +130,8 @@ find it. Only the first try counts in the statistics.
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
   hesitate. Or improvise in the scale with a band (pop, blues or lo-fi), whose chords follow the scale you
-  choose, with the notes that fit marked on the keyboard.
+  choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
+  back in the next bar; it starts with two notes and grows as you go.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming
