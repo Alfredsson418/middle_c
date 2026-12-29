@@ -32,7 +32,7 @@ public enum ChordChange: EndlessChange {
     public var title: String {
         switch self {
         case .roots: "Major chords on every white key"
-        case .chords(let qualities): qualities.map { $0.title.capitalizedFirst }.joined(separator: " and ") + " chords"
+        case .chords(let qualities): ChordQuality.title(qualities)
         case .blackKeys: "Chords from the black keys"
         case .written(let clef): "Written chords, \(clef.title.lowercased()) clef"
         case .inversion(1): "The 3rd at the bottom"
@@ -69,6 +69,11 @@ public enum ChordChange: EndlessChange {
         case .minor7: "m7 is a minor chord with the note a whole step below the octave."
         case .halfDiminished7: "m7♭5: a diminished chord with the note a whole step below the octave."
         case .diminished7: "°7: three half steps between all of its notes."
+        case .suspended4, .suspended2: "The middle note moves to a neighbour: up to the 4th for sus4, down to the 2nd for sus2. Without a 3rd it’s neither major nor minor."
+        case .added9, .major6: "A major chord with one note more. add9 has the 2nd an octave up, 6 the note a whole step above the 5th."
+        case .dominant9, .major9, .minor9: "A seventh chord with a 9th on top: the 2nd, an octave up. 9, maj9 and m9 grow out of 7, maj7 and m7."
+        case .dominant7Suspended4, .minor6: "7sus4 is a 7 chord with the 4th in place of the 3rd. m6 is a minor chord with the note a whole step above the 5th."
+        case .minorMajor7, .augmented7: "m(maj7): a minor chord with the note a half step below the octave. +7: a 7 chord with its 5th a half step higher."
         }
     }
 
@@ -76,7 +81,7 @@ public enum ChordChange: EndlessChange {
         switch self {
         case .roots: "chords.triads"
         case .chords([.minor]): "chords.majorMinor"
-        case .chords(let qualities): qualities[0].isSeventh ? "chords.sevenths" : "chords.dimAug"
+        case .chords(let qualities): qualities[0].group.lesson
         case .inversion: "chords.inversions"
         case .inARow(2): "chords.inKey"
         case .written: "chords.triads"
@@ -112,8 +117,9 @@ public struct ChordStep: Sendable, Equatable {
     static var plan: EndlessPlan<ChordChange> {
         EndlessPlan(start: ChordDemand(), new: [
             .written(.treble), .inARow(2), .roots, .chords([.minor]), .written(.bass), .inARow(3), .inversion(1), .blackKeys, .inARow(4), .chords([.dominant7]),
-            .inversion(2), .chords([.diminished]), .chords([.minor7]), .chords([.major7]), .inARow(6), .chords([.augmented]), .inversion(3), .busier,
-            .chords([.halfDiminished7]), .inARow(8), .chords([.diminished7]),
+            .inversion(2), .chords([.suspended4, .suspended2]), .chords([.diminished]), .chords([.minor7]), .chords([.major7]), .chords([.added9, .major6]), .inARow(6), .chords([.augmented]), .inversion(3), .busier,
+            .chords([.halfDiminished7]), .chords([.dominant9, .major9, .minor9]), .inARow(8), .chords([.diminished7]), .chords([.dominant7Suspended4, .minor6]),
+            .chords([.minorMajor7, .augmented7]),
         ]) { index, demand in index.isMultiple(of: 2) ? .busier : .inARow(demand.inARow + 2) }
     }
 
@@ -247,6 +253,27 @@ extension PracticeSettings {
             let isInside = index > 0 && index < count - 1
             if isInside, let seventh = key[degree].seventh, Double.random(in: 0..<1, using: &rng) < 0.4 + demand.busyness / 2 { return seventh }
             return key[degree].triad!
+        }
+    }
+}
+
+extension ChordQuality {
+    /// "Diminished and augmented chords".
+    static func title(_ qualities: [ChordQuality]) -> String {
+        qualities == Group.ninths.qualities ? "Ninth chords" : qualities.map(\.title).joined(separator: " and ").capitalizedFirst + " chords"
+    }
+}
+
+extension ChordQuality.Group {
+    /// Whose cheat sheet helps.
+    var lesson: String {
+        switch self {
+        case .triads: "chords.dimAug"
+        case .sevenths: "chords.sevenths"
+        case .suspended: "chords.suspended"
+        case .added: "chords.added"
+        case .ninths: "chords.ninths"
+        case .rareSevenths: "chords.rareSevenths"
         }
     }
 }

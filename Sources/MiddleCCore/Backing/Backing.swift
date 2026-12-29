@@ -120,7 +120,7 @@ extension SpelledChord {
     public func keys(_ shape: BackingShape) -> [Int] {
         switch shape {
         // From G3 to F♯4, which leaves the band's bass alone.
-        case .rootPosition: quality.template.tones.map { 55 + (root.pitchClass - 7 + 12) % 12 + $0.semitones }
+        case .rootPosition: quality.tones.map { 55 + (root.pitchClass - 7 + 12) % 12 + $0.semitones }
         case .close: BandTune.voicing(of: self)
         }
     }

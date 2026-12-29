@@ -97,8 +97,10 @@ extension LearningPath {
             .shaping,
             .sevenths,
             .smallMoves,
+            .colours,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
                       practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
+            .ninths,
             PathStage("improvise", "Making It Up", lessons: ["scales.using", "scalePractice.drone"],
                       practice: .ear("Longer melodies by ear") {
                           $0.exercise = .melody
@@ -126,9 +128,11 @@ extension LearningPath {
             .backing,
             .sevenths,
             .smallMoves,
+            .colours,
             PathStage("producingScales", "Scales for Producing",
                       lessons: ["scales.pentatonic", "scales.blues", "scales.modes", "scales.using"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
+            .ninths,
         ])
 }
 
@@ -142,6 +146,10 @@ extension PathStage {
         practice: .chords("Major, minor and diminished chords", qualities: [.major, .minor, .diminished]))
     static let sevenths = PathStage("sevenths", "Inversions and Seventh Chords", lessons: ["chords.inversions", "chords.sevenths"],
         practice: .chords("Seventh chords", qualities: [.dominant7, .major7, .minor7]))
+    static let colours = PathStage("colours", "Suspended and Added Notes", lessons: ["chords.suspended", "chords.added"],
+        practice: .chords("Suspended and added-ninth chords", qualities: [.suspended4, .suspended2, .added9]))
+    static let ninths = PathStage("ninths", "Ninths and Chord Symbols", lessons: ["chords.ninths", "chords.rareSevenths", "chords.symbols"],
+        practice: .chords("Ninth chords", qualities: [.dominant9, .major9, .minor9]))
     static let backing = PathStage("backing", "Chords Behind a Melody", lessons: ["backing.behind"],
         practice: .backing("Four chords with the band", level: .fourChords))
     static let smallMoves = PathStage("smallMoves", "Small Moves", lessons: ["backing.smallMoves"],

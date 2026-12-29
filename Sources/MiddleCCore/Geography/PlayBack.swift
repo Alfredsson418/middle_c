@@ -68,7 +68,7 @@ public struct PlayBackItem: QuizItem {
         switch sound {
         case .note: return [first]
         case .interval(let semitones, let direction): return [first, direction == .up ? first + semitones : first - semitones]
-        case .chord(let quality): return quality.template.tones.map { first + $0.semitones }
+        case .chord(let quality): return quality.tones.map { first + $0.semitones }
         case .melody(let notes): return notes
         }
     }

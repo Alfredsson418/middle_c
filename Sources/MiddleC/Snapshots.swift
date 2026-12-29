@@ -670,6 +670,8 @@ enum Snapshots {
             ("F♯°/A, correct", .bass, written("F#", .diminished, 1, .bass, 2, .green)),
             ("E+ (B♯), missed: stays as it is", .treble, written("E", .augmented, 0, .treble, 4, .primary)),
             ("A♭7/G♭", .treble, written("Ab", .dominant7, 3, .treble, 3, .primary)),
+            ("F9", .treble, written("F", .dominant9, 0, .treble, 4, .primary)),
+            ("Dsus4", .treble, written("D", .suspended4, 0, .treble, 4, .primary)),
             ("G♯m7♭5", .bass, written("G#", .halfDiminished7, 0, .bass, 2, .primary)),
         ]
         return VStack(alignment: .leading, spacing: 20) {
@@ -683,6 +685,7 @@ enum Snapshots {
                 }
             }
             ChordHeatmap(presentation: .symbol, settings: settings, book: book)
+            ChordHeatmap(presentation: .symbol, settings: settings, book: book, qualities: ChordQuality.colourful)
             lessonStaffs(ChordLessons.all)
         }
     }

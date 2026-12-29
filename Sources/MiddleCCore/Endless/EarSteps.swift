@@ -44,7 +44,7 @@ public enum EarChange: EndlessChange {
         case .intervals(let intervals): intervals.map { PlayBackItem.intervalName($0).capitalizedFirst }.joined(separator: " and ")
         case .downwards: "Intervals downwards"
         case .chords([.major, .minor]): "Major and minor chords"
-        case .chords(let qualities): qualities.map { $0.title.capitalizedFirst }.joined(separator: " and ") + " chords"
+        case .chords(let qualities): ChordQuality.title(qualities)
         case .melody(let length): "Melodies of \(length) notes"
         case .leap(let leap): leap == 2 ? "Melodies with small jumps" : "Melodies with bigger jumps"
         case .otherKeys: "Melodies in other keys"
@@ -93,6 +93,11 @@ public enum EarChange: EndlessChange {
         case .dominant7: "A major chord with a note on top that wants to go on somewhere."
         case .major7, .minor7: "Four notes, both of them soft. Major seventh floats, minor seventh is mellow."
         case .halfDiminished7, .diminished7: "Both are tense. In the diminished seventh every gap is the same: three half steps."
+        case .suspended4, .suspended2: "Open, neither bright nor dark. In sus4 the middle note leans down to where the 3rd would be; sus2 is calmer."
+        case .added9, .major6: "Major, with a glow. The 9th shines on top, well above the rest; the 6th sits close, right above the 5th."
+        case .dominant9, .major9, .minor9: "Five notes. Find the seventh chord first, major, minor or dominant, and then the 9th on top."
+        case .dominant7Suspended4, .minor6: "7sus4 waits without a 3rd. The minor sixth is dark, with one bright note on top."
+        case .minorMajor7, .augmented7: "Rare and restless. One is a minor chord with a sharp edge on top, the other a dominant seventh stretched in the middle."
         }
     }
 
@@ -103,8 +108,7 @@ public enum EarChange: EndlessChange {
         case .intervals([2, 7]): "playBack.intervals"
         case .intervals(let intervals): intervals[0] <= 4 ? "intervals.small" : intervals[0] <= 6 ? "intervals.middle" : "intervals.large"
         case .chords([.major, .minor]): "playBack.chords"
-        case .chords([.diminished, .augmented]): "chords.dimAug"
-        case .chords: "chords.sevenths"
+        case .chords(let qualities): qualities[0].group.lesson
         case .otherKeys: "scales.major"
         default: nil
         }
@@ -142,7 +146,8 @@ public struct EarStep: Sendable, Equatable {
             .notes([5, 7]), .melody(3), .intervals([2, 7]), .notes([9, 11, 12]), .chords([.major, .minor]), .intervals([4]), .leap(2), .melody(4), .downwards,
             .intervals([5, 12]), .notes([1, 3, 6, 8, 10]), .intervals([3]), .chords([.diminished, .augmented]), .melody(5), .leap(4), .intervals([9]),
             .otherKeys, .chords([.dominant7]), .intervals([1]), .melody(6), .outsideNotes, .intervals([6]), .chords([.major7, .minor7]), .intervals([8]),
-            .melody(7), .intervals([10, 11]), .chords([.halfDiminished7, .diminished7]),
+            .chords([.suspended4, .suspended2]), .melody(7), .intervals([10, 11]), .chords([.added9, .major6]), .chords([.halfDiminished7, .diminished7]),
+            .chords([.dominant9, .major9, .minor9]), .chords([.dominant7Suspended4, .minor6]), .chords([.minorMajor7, .augmented7]),
         ]) { index, demand in index.isMultiple(of: 2) ? .busier : .melody(demand.melody + 1) }
     }
 

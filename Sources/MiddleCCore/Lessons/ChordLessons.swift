@@ -1,6 +1,7 @@
 /// Lessons for Chord Identification, in order. Treble clef positions: -2 is C4 (middle C), 0 E4, 2 G4, 5 C5.
 public enum ChordLessons {
-    public static let all: [Lesson] = [triads, majorAndMinor, diminishedAndAugmented, chordsInAKey, inversions, sevenths]
+    public static let all: [Lesson] = [triads, majorAndMinor, diminishedAndAugmented, chordsInAKey, inversions, sevenths,
+                                       suspended, addedNotes, ninths, rarerSevenths, symbols]
 
     private typealias Note = StaffIllustration.Note
 
@@ -333,5 +334,270 @@ public enum ChordLessons {
                 "3rd and 7th": "The notes that tell the chords apart: aim for them in a solo.",
             ]
         )
+    )
+
+    public static let suspended = Lesson(
+        id: "chords.suspended",
+        title: "Suspended Chords",
+        summary: "sus4 and sus2: the 3rd steps aside.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "In a **suspended** chord another note stands in for the 3rd. With the **4th** it's **sus4**: C F G. With the **2nd** it's **sus2**: C D G. The root and 5th stay.",
+                staff: treble(triad([-2, 0, 2], "C") + triad([-2, 1, 2], "Csus4") + triad([-2, -1, 2], "Csus2")),
+                sound: [60, 64, 67, 60, 65, 67, 60, 62, 67]
+            ),
+            LessonStep(
+                "The 3rd is what makes a chord major or minor. A sus chord has none, so it's **neither**: open, and a little undecided. That's why you'll see **Csus4**, but not a major and a minor kind of it. A plain **Csus** means sus4."
+            ),
+            LessonStep(
+                "Play **Csus4**: C F G.",
+                staff: treble(triad([-2, 1, 2])),
+                sound: [60, 65, 67],
+                task: .playEach([60, 65, 67])
+            ),
+            LessonStep(
+                "The 4th leans on the 3rd below it. Let it fall, F to E, and you're home: Csus4 to **C** is one of the most used moves there is. Play the C.",
+                staff: treble(triad([-2, 0, 2])),
+                sound: [60, 65, 67, 60, 64, 67],
+                task: .playEach([60, 64, 67])
+            ),
+            LessonStep(
+                "**sus2** is calmer and doesn't need to go anywhere. Play **Dsus2**: D E A.",
+                staff: treble(triad([-1, 0, 3])),
+                sound: [62, 64, 69],
+                task: .playEach([62, 64, 69])
+            ),
+            LessonStep(
+                "**7sus4** is a dominant seventh with the 4th in place of the 3rd. **G7sus4** is G C D F. It makes the way home longer: G7sus4, G7, C. Play it.",
+                staff: treble(triad([2, 5, 6, 8])),
+                sound: [67, 72, 74, 77],
+                task: .playEach([67, 72, 74, 77])
+            ),
+            LessonStep(
+                "Jamming on one chord? Go back and forth between the sus and the plain one: D, Dsus4, D, Dsus2. In a piano roll it's one note moving: from the root, the middle note is at **5** half steps for sus4, **2** for sus2, and 4 or 3 for major and minor. Sus chords also hide whether a track is major or minor, which leaves the melody free.",
+                sound: [62, 66, 69, 62, 67, 69, 62, 66, 69, 62, 64, 69]
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 1, 2], "Csus4") + triad([-2, -1, 2], "Csus2") + triad([2, 5, 6, 8], "G7sus4")),
+            [
+                "sus4": "The **4th** in place of the 3rd: C F G. **5 + 2** half steps. Also just **sus**.",
+                "sus2": "The **2nd** in place of the 3rd: C D G. **2 + 5** half steps.",
+                "7sus4": "A 7 chord with the 4th in place of the 3rd: G C D F.",
+                "Major or minor": "**Neither**: the 3rd that decides it is missing.",
+                "Where it goes": "The 4th falls to the 3rd: Csus4 to C.",
+            ]
+        )
+    )
+
+    public static let addedNotes = Lesson(
+        id: "chords.added",
+        title: "Sixths and Added Notes",
+        summary: "6, m6 and add9: a triad with one note more.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "A triad can take in one more note without becoming a seventh chord. **C6** adds the **6th**: C E G A. **Cadd9** adds the **9th**, which is the 2nd an octave up: C E G D.",
+                staff: treble(triad([-2, 0, 2], "C") + triad([-2, 0, 2, 3], "C6") + triad([-2, 0, 2, 6], "Cadd9")),
+                sound: [60, 64, 67, 60, 64, 67, 69, 60, 64, 67, 74]
+            ),
+            LessonStep(
+                "The 6th is a whole step above the 5th. Play **C6**: C E G A. Warm and settled, a friendly place to end.",
+                staff: treble(triad([-2, 0, 2, 3])),
+                sound: [60, 64, 67, 69],
+                task: .playEach([60, 64, 67, 69])
+            ),
+            LessonStep(
+                "C E G A are also the notes of **Am7**. What you call it depends on the lowest note and on what's around it: with C at the bottom it's C6, with A it's Am7.",
+                staff: treble(triad([-2, 0, 2, 3], "C6") + triad([3, 5, 7, 9], "Am7")),
+                sound: [60, 64, 67, 69, 69, 72, 76, 79]
+            ),
+            LessonStep(
+                "**m6** is a minor triad with the same 6th, a whole step above the 5th. Play **Fm6**: F A♭ C D. Between F and C it makes a wistful way home: F, Fm6, C.",
+                staff: treble(triad([1, 3, 5, 6], accidentals: [.natural, .flat])),
+                sound: [65, 68, 72, 74],
+                task: .playEach([65, 68, 72, 74])
+            ),
+            LessonStep(
+                "Now **Cadd9**: C E G, and D on top. It's bright and wide.",
+                staff: treble(triad([-2, 0, 2, 6])),
+                sound: [60, 64, 67, 74],
+                task: .playEach([60, 64, 67, 74])
+            ),
+            LessonStep(
+                "Three that look alike: **Csus2** has the D *instead of* the E. **Cadd9** has both. **C9** has a 7th as well, B♭. The word **add** says: just this note, nothing in between.",
+                sound: [60, 62, 67, 60, 64, 67, 74, 60, 64, 67, 70, 74]
+            ),
+            LessonStep(
+                "To make plain chords bloom in a track, try add9 on the I and IV of the key: the added notes are in the scale, so nothing clashes. If it sounds crowded, keep the 9th an octave up, away from the 3rd. In a solo, the 6th and the 9th are safe, sweet notes over any major chord.",
+                keyboard: KeyboardIllustration(highlighted: [60, 64, 67, 69, 74], labels: [60: "root", 64: "3rd", 67: "5th", 69: "6th", 74: "9th"]),
+                sound: [60, 64, 67, 74, 65, 69, 72, 79]
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2, 3], "C6") + triad([1, 3, 5, 6], "Fm6", accidentals: [.natural, .flat]) + triad([-2, 0, 2, 6], "Cadd9")),
+            [
+                "6": "Major triad + the **6th**, 9 half steps up: C E G A. Same notes as Am7.",
+                "m6": "Minor triad + the same **6th**: F A♭ C D.",
+                "add9": "Major triad + the **9th**, 14 half steps up: C E G D.",
+                "sus2, add9, 9": "**sus2**: 2nd, no 3rd. **add9**: 3rd and 9th. **9**: a 7th too.",
+                "Use": "Colour for a plain I or IV; the 6th chord is a soft ending.",
+            ]
+        )
+    )
+
+    public static let ninths = Lesson(
+        id: "chords.ninths",
+        title: "Ninth Chords",
+        summary: "One more 3rd on a seventh chord: 9, maj9 and m9.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "Stack a 3rd on a triad and you get a seventh chord. Stack one more and it's a **ninth**: root, 3rd, 5th, 7th and **9th**. On the staff the snowman grows to five.",
+                staff: treble(triad([-2, 0, 2], "C") + triad([-2, 0, 2, 4], "Cmaj7") + triad([-2, 0, 2, 4, 6], "Cmaj9")),
+                sound: [60, 64, 67, 60, 64, 67, 71, 60, 64, 67, 71, 74]
+            ),
+            LessonStep(
+                "The 9th is the same note as the **2nd**, an octave up. Which ninth chord it is, the 7th underneath decides: **maj9** grows out of maj7, **m9** out of m7, and a plain **9** out of 7."
+            ),
+            LessonStep(
+                "Play **Cmaj9**: C E G B D. Lush and floating.",
+                staff: treble(triad([-2, 0, 2, 4, 6])),
+                sound: [60, 64, 67, 71, 74],
+                task: .playEach([60, 64, 67, 71, 74])
+            ),
+            LessonStep(
+                "Play **Dm9**: D F A C E. Mellow, at home in soul, jazz and slow electronic music.",
+                staff: treble(triad([-1, 1, 3, 5, 7])),
+                sound: [62, 65, 69, 72, 76],
+                task: .playEach([62, 65, 69, 72, 76])
+            ),
+            LessonStep(
+                "Play **C9**: C E G B♭ D. Like C7 it wants to go on, but it's rounder. Funk lives on it.",
+                staff: treble(triad([-2, 0, 2, 4, 6], accidentals: [.natural, .natural, .natural, .flat])),
+                sound: [60, 64, 67, 70, 74],
+                task: .playEach([60, 64, 67, 70, 74])
+            ),
+            LessonStep(
+                "Five notes are a handful. Players share them: the **root in the left hand** and the rest in the right. For Dm9 that's D low, and F A C E above it, which is an Fmaj7! The **5th** can go too, and with a bass player even the root. (In Practice all five count, in any order and with both hands.)",
+                keyboard: KeyboardIllustration(highlighted: [50, 65, 69, 72, 76], labels: [50: "D", 65: "F", 69: "A", 72: "C", 76: "E"]),
+                sound: [50, 65, 69, 72, 76]
+            ),
+            LessonStep(
+                "It goes on in the same way: an **11th** is the 4th an octave up, and a **13th** the 6th. In a piano roll, count from the root: 7th at 10 or 11, 9th at **14**, 11th at 17, 13th at 21. **ii–V–I** with ninths: Dm9, G9, Cmaj9.",
+                sound: [62, 65, 69, 72, 76, 55, 59, 62, 65, 69, 60, 64, 67, 71, 74]
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2, 4, 6], "Cmaj9") + triad([-1, 1, 3, 5, 7], "Dm9")
+                          + triad([-2, 0, 2, 4, 6], "C9", accidentals: [.natural, .natural, .natural, .flat])),
+            [
+                "9th": "The **2nd** an octave up: 14 half steps above the root.",
+                "maj9": "maj7 + 9th: C E G B D. Lush.",
+                "m9": "m7 + 9th: D F A C E. Mellow.",
+                "9": "7 + 9th: C E G B♭ D. Funky, wants to go on.",
+                "Two hands": "Root in the left, the rest in the right. The 5th can be left out.",
+                "Further up": "**11** is the 4th, **13** the 6th, an octave up.",
+            ]
+        )
+    )
+
+    public static let rarerSevenths = Lesson(
+        id: "chords.rareSevenths",
+        title: "Two Rarer Sevenths",
+        summary: "m(maj7) and +7: chords that pull.",
+        audiences: [.improvising],
+        steps: [
+            LessonStep(
+                "Mix the triads and 7ths you know in other ways, and two more useful chords turn up: a **minor** triad with a **major** 7th, and an **augmented** triad with a minor one.",
+                staff: treble(triad([3, 5, 7, 9], "Am(maj7)", accidentals: [.natural, .natural, .natural, .sharp])
+                              + triad([2, 4, 6, 8], "G+7", accidentals: [.natural, .natural, .sharp])),
+                sound: [69, 72, 76, 80, 67, 71, 75, 77]
+            ),
+            LessonStep(
+                "Play **Am(maj7)**: A C E G♯. Dark, with a sharp edge: a sound for suspense.",
+                staff: treble(triad([3, 5, 7, 9], accidentals: [.natural, .natural, .natural, .sharp])),
+                sound: [69, 72, 76, 80],
+                task: .playEach([69, 72, 76, 80])
+            ),
+            LessonStep(
+                "It's mostly met on the way somewhere. Keep an A minor chord and let one voice walk down from A: **Am, Am(maj7), Am7, Am6**. The line A G♯ G F♯ does all the work.",
+                sound: [69, 72, 76, 81, 69, 72, 76, 80, 69, 72, 76, 79, 69, 72, 76, 78]
+            ),
+            LessonStep(
+                "Play **G+7**: G B D♯ F. It's G7 with the 5th a half step higher, also written **G7♯5** or Gaug7.",
+                staff: treble(triad([2, 4, 6, 8], accidentals: [.natural, .natural, .sharp])),
+                sound: [67, 71, 75, 77],
+                task: .playEach([67, 71, 75, 77])
+            ),
+            LessonStep(
+                "G7 already pulls to C. In G+7 the D♯ pulls as well, a half step up to **E**, the 3rd of C. Use it in place of a plain 7 when you want to arrive with more of a push. Play the C it leads to.",
+                keyboard: KeyboardIllustration(labels: [72: "C", 76: "E", 79: "G"]),
+                sound: [67, 71, 75, 77, 72, 76, 79],
+                task: .playEach([72, 76, 79])
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([3, 5, 7, 9], "Am(maj7)", accidentals: [.natural, .natural, .natural, .sharp])
+                          + triad([2, 4, 6, 8], "G+7", accidentals: [.natural, .natural, .sharp])),
+            [
+                "m(maj7)": "Minor triad + **11** half steps: A C E G♯. Dark, with an edge.",
+                "Walking down": "**Am Am(maj7) Am7 Am6**: A G♯ G F♯ in one voice.",
+                "+7": "Augmented triad + **10** half steps: G B D♯ F. Also 7♯5 or aug7.",
+                "Where it goes": "Like a 7 chord, a 5th down, with a stronger pull: G+7 to C.",
+            ]
+        )
+    )
+
+    public static let symbols = Lesson(
+        id: "chords.symbols",
+        title: "Reading Any Chord Symbol",
+        summary: "Take it apart: root, kind, number, extras, bass.",
+        audiences: [.sheetMusic, .improvising, .production],
+        steps: [
+            LessonStep(
+                "However long a chord symbol is, it's read from left to right: the **root**, the **kind** of triad, a **number** for how far it's stacked, any **changes**, and after a slash the **bass**."
+            ),
+            LessonStep(
+                "**Root and kind.** A letter alone is major. **m**, **min** or **−** is minor, **°** or **dim** diminished, **+** or **aug** augmented, and **sus** has no 3rd. A **5** means there's nothing but root and 5th: a **power chord**. Play **C5**: C and G.",
+                keyboard: KeyboardIllustration(highlighted: [48, 55], labels: [48: "C", 55: "G"]),
+                sound: [48, 55],
+                task: .playEach([48, 55])
+            ),
+            LessonStep(
+                "**The number.** 7, 9, 11 and 13 stack 3rds, with a **minor** 7th unless it says **maj** (also M or Δ). So C9 has a B♭, and Cmaj9 a B. A **6**, or **add** and a number, adds just that note, without a 7th. Play **F6**: F A C D.",
+                staff: treble(triad([1, 3, 5, 6])),
+                sound: [65, 69, 72, 74],
+                task: .playEach([65, 69, 72, 74])
+            ),
+            LessonStep(
+                "The one that trips people up: **m** belongs to the triad and **maj** to the 7th. **Cm7** is a minor chord with a minor 7th, **Cmaj7** a major chord with a major 7th, and **Cm(maj7)** a minor chord with a major 7th.",
+                sound: [60, 63, 67, 70, 60, 64, 67, 71, 60, 63, 67, 71]
+            ),
+            LessonStep(
+                "**Changes** come last, often in brackets: ♭5 or ♯5 moves the 5th, ♭9 or ♯9 the 9th, each by a half step. **Bm7♭5** is Bm7 with an F in place of F♯. Play it: B D F A.",
+                staff: treble(triad([4, 6, 8, 10])),
+                sound: [71, 74, 77, 81],
+                task: .playEach([71, 74, 77, 81])
+            ),
+            LessonStep(
+                "**After the slash** is the lowest note, whether it's in the chord or not. **C/E** is C with E at the bottom, and **F/G** an F chord over a G. Play **F/G**: G low, then F A C.",
+                keyboard: KeyboardIllustration(highlighted: [55, 65, 69, 72], labels: [55: "G", 65: "F", 69: "A", 72: "C"]),
+                sound: [55, 65, 69, 72],
+                task: .playEach([55, 65, 69, 72])
+            ),
+            LessonStep(
+                "Met one you don't know? Play the root and the 3rd, or the 4th for a sus, and add what you can work out. It'll fit. **Play Freely** names the chord you hold, so you can check. More kinds of chords are in Practice's **Chords** menu, under More Chords."
+            ),
+        ],
+        cheatSheet: CheatSheet([
+            "Read it": "**Root, kind, number, changes, /bass**: C, m, 7, ♭5, /G♭.",
+            "Kind": "None: major. **m, min, −**: minor. **°, dim**. **+, aug**. **sus**: no 3rd. **5**: root and 5th only.",
+            "7 9 11 13": "Stacked 3rds with a **minor** 7th. With **maj, M, Δ**: a major one.",
+            "6 and add": "Just that note, no 7th: C6, Cadd9.",
+            "♭ and ♯": "After a number's name: that note a half step lower or higher. **ø** is m7♭5.",
+            "Slash": "The lowest note: C/E, F/G.",
+        ])
     )
 }

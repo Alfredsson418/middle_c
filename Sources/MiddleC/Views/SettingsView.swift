@@ -323,6 +323,10 @@ private struct ChordSettingsForm: View {
                 Text("Start with dominant, major and minor. All four notes count, so don’t leave out the 5th.")
             }
 
+            ForEach(ChordQuality.Group.allCases.dropFirst(2), id: \.self) { group in
+                Section(group.title) { ChordChoiceMenu.toggles(group.qualities, in: $settings.value.chords.qualities) }
+            }
+
             Section {
                 ForEach(ChordPresentation.allCases, id: \.self) { presentation in
                     Toggle(presentation.title, isOn: ChordChoiceMenu.binding(presentation, in: $settings.value.chords.presentations))
