@@ -43,7 +43,7 @@ place in the order are under [Future work](#future-work).
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
-| Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
+| Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs; twenty pieces that are free of copyright, in three levels | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
 | Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
@@ -342,8 +342,8 @@ notation and a timing engine (both in step 6).
 
 **Decided: MusicXML, not MIDI.** MusicXML carries the notation itself (spelling, rhythm, ties, which hand,
 sometimes fingering), so nothing has to be guessed. MIDI only says when keys go down and up; turning that into
-readable notation means quantising and guessing, and would come later, if at all. Songs are the user's own
-files; none are bundled. Possible steps:
+readable notation means quantising and guessing, and would come later, if at all. The songs that
+come with the app are free of copyright and written as text in Core; the user's own files never go into the repo. Possible steps:
 
 1. ✓ **Import and listen (M):** parse a MusicXML subset in Core with Foundation's `XMLParser` (one or two
    staves, notes, rests, chords, ties, key and time signatures; `.musicxml` and compressed `.mxl`). Play it
