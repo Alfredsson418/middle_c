@@ -2,7 +2,7 @@ import MiddleCCore
 import SwiftUI
 
 /// Sight-Reading Phrases: a short melody in a key, played in order at your own pace. A cursor shows the next note;
-/// a wrong key marks that note red and the cursor waits for the right one.
+/// after a miss the cursor waits, and it says where to look.
 struct SightReadingPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -96,7 +96,7 @@ struct SightReadingPracticeView: View {
         guard let accuracy = session.accuracy else {
             return settings.value.sightReading.tempo.isOn ? "Play the phrase with the beat" : "Play the phrase, at your own pace"
         }
-        return "\(session.correctCount) of \(session.attempts.count) without a mistake (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
+        return "\(session.correctCount) of \(session.attempts.count) without slips (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"
     }
 
     /// With a mistake: a half step too high before the third note.
@@ -154,7 +154,7 @@ struct PhraseHandsPicker: View {
     }
 }
 
-/// The phrase on its staff: played notes green, missed ones red, and the cursor on the next.
+/// The phrase on its staff: played notes green, those that took another try orange, and the cursor on the next.
 struct PhraseStaff: View {
     let item: PhraseItem
     private let colors: [Color]
@@ -204,13 +204,13 @@ struct PhraseStaff: View {
     static func color(_ mark: PhraseItem.Mark?) -> Color {
         switch mark {
         case .right: .green
-        case .missed: .red
+        case .missed: .orange
         case nil: .primary
         }
     }
 }
 
-/// Before the answer: the key. After: the notes' names, and how many keys were wrong.
+/// Before the answer: the key. After: the notes' names, and how it went. After a miss: where to look.
 private struct PhraseFeedbackRow: View {
     @Environment(SightReadingController.self) private var quiz
     @Environment(SettingsStore.self) private var settings
@@ -230,7 +230,7 @@ private struct PhraseFeedbackRow: View {
                 if attempt.item.hands != .one {
                     let missed = marks.indices.filter { marks[$0] == .missed }
                     Text(attempt.isCorrect ? "Every note right"
-                         : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") \(attempt.item.hand(ofNotes: missed) ?? "in both hands")")
+                         : "You found every note, after \(attempt.slips) \(attempt.item.hand(ofNotes: missed) ?? "in both hands")")
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(attempt.isCorrect ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
                 } else {
@@ -240,20 +240,20 @@ private struct PhraseFeedbackRow: View {
                         }
                     }
                     .font(.title2.weight(.semibold))
-                    Text(attempt.isCorrect ? " " : "\(attempt.mistakes) wrong \(attempt.mistakes == 1 ? "note" : "notes") along the way")
+                    Text(attempt.isCorrect ? " " : "You found every note, after \(attempt.slips)")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }
             } else if let item = quiz.session.currentItem {
-                Text("\(item.key.majorTonic.description) major")
+                Text(quiz.hint ?? "\(item.key.majorTonic.description) major")
                     .font(.title3)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
         }
     }
 }
 
-/// A wrong key is red until the right one is played. Afterwards the keys of missed notes are green.
+/// The next key is green after two misses. Afterwards the keys of missed notes are green.
 private struct PhraseKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -282,8 +282,7 @@ private struct PhraseKeyboard: View {
             let missed = zip(attempt.item.pitches, results).filter { $0.1 == .missed }.compactMap(\.0.midiNote)
             return Dictionary(missed.map { ($0, Color.green) }, uniquingKeysWith: { first, _ in first })
         }
-        if let step = quiz.session.lastStep, !step.correct, let key = UInt8(exactly: step.note) { return [key: .red] }
-        return [:]
+        return quiz.marks
     }
 }
 
@@ -321,7 +320,7 @@ struct PhraseHeatmap: View {
     var body: some View {
         let practised = Set(settings.keySignatures.signatures)
         VStack(alignment: .leading, spacing: 10) {
-            Text("Phrases Without a Mistake").font(.headline)
+            Text("Phrases with Every Note Right").font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 2, verticalSpacing: 2) {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)

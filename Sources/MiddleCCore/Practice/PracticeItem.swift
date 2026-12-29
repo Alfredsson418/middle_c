@@ -6,6 +6,8 @@ public protocol QuizItem: Hashable, Sendable {
     var statsKey: String { get }
     /// What counts as the answer. Defaults to playing `pitch`.
     func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer
+    /// The keys to show as the answer, for a single note or a chord. Defaults to `pitch`.
+    var answerKeys: [Int] { get }
     /// How many notes the response time is spread over in the stats, so a phrase's time is comparable with a
     /// single note's (and isn't always over `NoteStats.maxResponseTime`). Defaults to 1.
     var timedNoteCount: Int { get }
@@ -15,6 +17,7 @@ public protocol QuizItem: Hashable, Sendable {
 
 extension QuizItem {
     public var timedNoteCount: Int { 1 }
+    public var answerKeys: [Int] { [pitch.midiNumber] }
 
     public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? { responseTime / timedNoteCount }
 

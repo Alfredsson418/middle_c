@@ -77,7 +77,7 @@ struct IntervalPracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Play both notes" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -143,7 +143,7 @@ extension String {
 }
 
 /// The staff: one chord for a stacked interval, two notes for a melodic one with a cursor on the next note to
-/// play. Notes turn green as they're played right; after the answer the whole interval is green or red.
+/// play. Notes turn green as they're played right, and the whole interval once it's answered.
 private struct IntervalStaff: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(IntervalController.self) private var quiz
@@ -164,15 +164,15 @@ private struct IntervalStaff: View {
         let colors = noteColors(item)
         let notes = zip(item.notes, colors).map { StaffNote(pitch: $0, color: $1) }
         if item.presentation == .harmonic {
-            let stem: Color = quiz.lastAttempt.map { $0.isCorrect ? .green : .red } ?? .primary
-            return [StaffEvent(clef: item.clef, notes: notes, color: stem)]
+            return [StaffEvent(clef: item.clef, notes: notes, color: quiz.tint)]
         }
         return notes.map { StaffEvent(clef: item.clef, notes: [$0], color: $0.color) }
     }
 
     private func noteColors(_ item: IntervalItem) -> [Color] {
-        if let attempt = quiz.lastAttempt { return item.notes.map { _ in attempt.isCorrect ? .green : .red } }
-        guard item.presentation != .harmonic else { return item.notes.map { _ in .primary } }
+        if item.presentation == .harmonic { return item.notes.map { _ in quiz.tint } }
+        // One after the other, every note was found in the end.
+        if quiz.lastAttempt != nil { return item.notes.map { _ in .green } }
         let progress = quiz.session.judge?.progress ?? 0
         return item.notes.indices.map { $0 < progress ? .green : .primary }
     }
@@ -184,24 +184,24 @@ private struct IntervalStaff: View {
     }
 }
 
-/// Before the answer: how to play it. After: the interval's name, and what was played if it was wrong.
+/// Before the answer: how to play it, or where to look after a miss. After: the interval's name and notes.
 private struct IntervalFeedbackRow: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(IntervalController.self) private var quiz
 
     var body: some View {
         VStack(spacing: 4) {
-            if let attempt = quiz.lastAttempt {
+            if quiz.showsAnswer, let attempt = quiz.lastAttempt {
                 Text(attempt.item.interval.name.capitalizedFirst + direction(attempt.item))
                     .font(.title.weight(.semibold))
-                    .foregroundStyle(attempt.isCorrect ? Color.green : .red)
-                Text(detail(attempt))
+                    .foregroundStyle(quiz.tint)
+                Text(quiz.hint ?? written(attempt.item))
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
-                Text(item.presentation == .harmonic ? "Play both notes together" : "Play the notes from left to right")
+                Text(quiz.hint ?? (item.presentation == .harmonic ? "Play both notes together" : "Play the notes from left to right"))
                     .font(.title3)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
         }
     }
@@ -214,17 +214,12 @@ private struct IntervalFeedbackRow: View {
         }
     }
 
-    private func detail(_ attempt: IntervalController.Attempt) -> String {
-        let naming = settings.value.octaveNaming
-        let written = attempt.item.notes.map { $0.name(naming) }.joined(separator: " – ")
-        guard !attempt.isCorrect else { return written }
-        let played = attempt.playedNotes.map { SpelledPitch(midi: Int($0)).name(naming) }.joined(separator: ", ")
-        return "\(written) · you played \(played)"
+    private func written(_ item: IntervalItem) -> String {
+        item.notes.map { $0.name(settings.value.octaveNaming) }.joined(separator: " – ")
     }
 }
 
-/// Marks the written keys green after the answer and wrong keys red; while a melodic interval is being
-/// played, a wrong note flashes red.
+/// Marks the keys green once they're found, or after a second miss.
 private struct IntervalKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -236,7 +231,7 @@ private struct IntervalKeyboard: View {
             range: PianoLayout.displayRange(covering: [practiceRange] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 3),
             heldNotes: input.heldNotes,
-            marks: marks,
+            marks: quiz.marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
             naming: settings.value.octaveNaming,
             noteNames: .cOnly,
@@ -251,17 +246,6 @@ private struct IntervalKeyboard: View {
         let low = clefs.map { $0.pitch(atStaffPosition: positions.lowerBound).midiNumber - 1 }.min() ?? 48
         let high = clefs.map { $0.pitch(atStaffPosition: positions.upperBound).midiNumber + 1 }.max() ?? 84
         return low...high
-    }
-
-    private var marks: [UInt8: Color] {
-        var marks: [UInt8: Color] = [:]
-        if let attempt = quiz.lastAttempt {
-            for note in attempt.playedNotes { marks[note] = .red }
-            for pitch in attempt.item.notes { if let key = pitch.midiNote { marks[key] = .green } }
-        } else if let step = quiz.session.lastStep, !step.correct, let key = UInt8(exactly: step.note) {
-            marks[key] = .red
-        }
-        return marks
     }
 }
 

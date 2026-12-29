@@ -2,7 +2,7 @@ import MiddleCCore
 import SwiftUI
 
 /// Chord Identification: a chord symbol ("Am") or a chord on the staff, and you play it. Judged when every key is
-/// up, so the chord can be rolled or played in any voicing. A wrong answer names what was actually played.
+/// up, so the chord can be rolled or played in any voicing. After a miss it says what was played, and which notes fit.
 struct ChordPracticeView: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -64,7 +64,7 @@ struct ChordPracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Play the chord" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -126,14 +126,11 @@ struct ChordChoiceMenu: View {
     }
 }
 
-/// The symbol in large type, or the chord on its staff. Green or red after the answer.
+/// The symbol in large type, or the chord on its staff. Green once it's found.
 private struct ChordPrompt: View {
     @Environment(ChordController.self) private var quiz
 
-    private var color: Color {
-        guard let attempt = quiz.lastAttempt else { return .primary }
-        return attempt.isCorrect ? .green : .red
-    }
+    private var color: Color { quiz.tint }
 
     var body: some View {
         if let item = quiz.session.currentItem {
@@ -156,46 +153,38 @@ private struct ChordPrompt: View {
     }
 }
 
-/// Before the answer: how to play it. After: the chord and its notes, and what was played if it was wrong.
+/// Before the answer: how to play it, or what fits after a miss. After: the chord and its notes.
 private struct ChordFeedbackRow: View {
     @Environment(ChordController.self) private var quiz
 
     var body: some View {
         VStack(spacing: 4) {
-            if let attempt = quiz.lastAttempt {
+            if quiz.showsAnswer, let attempt = quiz.lastAttempt {
                 let item = attempt.item
                 Text("\(item.spokenName.capitalizedFirst): \(item.pitches.map(\.pitchClassName).joined(separator: " "))")
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(attempt.isCorrect ? Color.green : .red)
-                Text(attempt.isCorrect ? " " : "You played \(Self.describe(attempt.playedNotes))")
+                    .foregroundStyle(quiz.tint)
+                Text(quiz.hint ?? (attempt.isCorrect ? " " : "You found it"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
-                Text(hint(item))
+                Text(quiz.hint ?? instruction(item))
                     .font(.title3)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
         }
     }
 
-    private func hint(_ item: ChordItem) -> String {
+    private func instruction(_ item: ChordItem) -> String {
         switch (item.presentation, item.inversion) {
         case (.symbol, 0): "Play the chord in any voicing, then let go"
         case (.symbol, _): "Play the chord with \(item.bass) lowest, then let go"
         case (.staff, _): "Play the written notes, bottom note lowest, then let go"
         }
     }
-
-    /// "C E G (C major)", naming the chord when the analyser recognises one.
-    static func describe(_ notes: [UInt8]) -> String {
-        let set = Set(notes)
-        let names = set.sorted().map { SpelledPitch(midi: Int($0)).pitchClassName }.joined(separator: " ")
-        if case .chord(let chord, _) = ChordAnalyzer.analyze(set) { return "\(names) (\(chord.symbol))" }
-        return names
-    }
 }
 
-/// Played notes green when they belong to the chord, red when not; after a miss, the chord's own voicing in green.
+/// The keys played, green once they're right; after a second miss, the chord's own voicing.
 private struct ChordKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -207,23 +196,12 @@ private struct ChordKeyboard: View {
             range: PianoLayout.displayRange(covering: [48...84] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 3),
             heldNotes: input.heldNotes,
-            marks: marks,
+            marks: quiz.marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
             naming: settings.value.octaveNaming,
             noteNames: .cOnly,
             input: input.onScreen
         )
-    }
-
-    private var marks: [UInt8: Color] {
-        guard let attempt = quiz.lastAttempt else { return [:] }
-        var marks: [UInt8: Color] = [:]
-        if !attempt.isCorrect {
-            for pitch in attempt.item.pitches { if let key = pitch.midiNote { marks[key] = .green } }
-        }
-        let classes = Set(attempt.item.pitches.map { (($0.midiNumber % 12) + 12) % 12 })
-        for note in attempt.playedNotes { marks[note] = classes.contains(Int(note) % 12) ? .green : .red }
-        return marks
     }
 }
 

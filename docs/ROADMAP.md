@@ -29,7 +29,8 @@ place in the order are under [Future work](#future-work).
 |---|---|
 | Instruments: Piano or Finger Drumming, chosen on top of the sidebar; each with its own modes, daily session and progress, and shared practice days | Done |
 | Play Freely (free play, note/interval/chord naming) | Done |
-| Note Identification (quiz where a missed note stays, with hints, until it's found; adaptive selection, stats heatmap, note sets, timed sprint) | Done |
+| Finding a missed answer: in every mode at your own pace, what you missed stays, with hints, until you find it; only the first try counts | Done |
+| Note Identification (quiz with adaptive selection, stats heatmap, note sets, timed sprint) | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
@@ -89,7 +90,7 @@ would be a different shape; matching note names alone would accept an inversion)
 tritone are asked: other augmented and diminished intervals are spellings, not new shapes.
 
 **Scale Identification.** Answer one octave up from the tonic (default) or every tone in any order. Right notes
-show their *spelled* name (E♭ F G A♭ B♭ C D); a wrong note flashes red and you carry on. Start with major
+show their *spelled* name (E♭ F G A♭ B♭ C D); after a miss a hint says which way to look, and you carry on. Start with major
 scales around the circle of fifths, then natural minor. Stats are keyed `scales:Eb-major`, and per degree
 (`scales:Eb-major:4`) from in-order answers (a wrong note before a degree counts against it). `ScaleType` in
 Core gives semitones and letter steps per degree, so spelling follows (pentatonic scales skip letters; the blues
@@ -122,8 +123,8 @@ weak notes from Note Identification's stats.
    ones come up more. The rest is mostly steps, some 3rds, a few 4ths; it starts on a note of the key's triad and
    ends on the tonic. Major keys only. Needs a range of at least five notes. `PhraseItem` is judged as a sequence at
    the written pitch, with stats keyed per clef and signature (`sightReading:bass-G`).
-2. ✓ **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played (a missed note stays
-   red, and the cursor waits for the right key). Uses Note Identification's range for the clef. Stats keep the time
+2. ✓ **Practice screen**: the phrase on the staff with a cursor, each note marked as it's played (after a miss
+   the cursor waits, with a hint, and the note ends up orange). Uses Note Identification's range for the clef. Stats keep the time
    per note (`QuizItem.timedNoteCount`), so phrases of different lengths compare.
 3. ✓ **Statistics** (keys × clefs), **settings** (clef, phrase length) and three **lessons**, with a new task type for
    playing a melody in order (`LessonTask.playInOrder`).

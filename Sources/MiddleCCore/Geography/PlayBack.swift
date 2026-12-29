@@ -85,6 +85,8 @@ public struct PlayBackItem: QuizItem {
         }
     }
 
+    public var answerKeys: [Int] { notes }
+
     public var timedNoteCount: Int { isTogether ? 1 : notes.count }
 
     public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {

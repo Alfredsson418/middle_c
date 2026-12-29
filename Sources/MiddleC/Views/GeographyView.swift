@@ -9,11 +9,6 @@ struct GeographyPracticeView: View {
     @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(GeographyController.self) private var quiz
 
-    private var promptColor: Color {
-        guard let attempt = quiz.lastAttempt else { return .primary }
-        return attempt.isCorrect ? .green : .red
-    }
-
     var body: some View {
         @Bindable var settings = settings
         let naming = settings.value.octaveNaming
@@ -21,10 +16,10 @@ struct GeographyPracticeView: View {
             VStack(spacing: 8) {
                 Text(quiz.session.currentItem?.prompt(naming) ?? " ")
                     .font(.system(size: 120, weight: .semibold, design: .rounded))
-                    .foregroundStyle(promptColor)
+                    .foregroundStyle(quiz.tint)
                     .contentTransition(.opacity)
                     .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.prompt(naming))" } ?? "")
-                GeographyFeedbackRow(attempt: quiz.lastAttempt, naming: naming,
+                GeographyFeedbackRow(hint: quiz.hint, isAnswered: quiz.lastAttempt != nil, isFound: quiz.search != nil,
                                      anyOctave: settings.value.geography.octaveMode == .any)
                     .frame(height: 36)
             }
@@ -83,7 +78,7 @@ struct GeographyPracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Find the key" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -97,29 +92,24 @@ struct GeographyPracticeView: View {
 }
 
 private struct GeographyFeedbackRow: View {
-    let attempt: Quiz<GeographyItem>.Attempt?
-    let naming: OctaveNaming
+    let hint: String?
+    let isAnswered: Bool
+    /// Right, but not at the first try.
+    let isFound: Bool
     let anyOctave: Bool
 
     var body: some View {
         Group {
-            if let attempt, !attempt.isCorrect {
-                Text("You played \(playedName(attempt))")
-                    .foregroundStyle(.secondary)
-            } else if attempt == nil {
+            if let hint {
+                Text(hint).foregroundStyle(.secondary)
+            } else if isAnswered {
+                Text(isFound ? "You found it" : " ").foregroundStyle(.secondary)
+            } else {
                 Text(anyOctave ? "Play this note anywhere on the keyboard" : "Play this note in the octave shown")
                     .foregroundStyle(.tertiary)
-            } else {
-                Text(" ")
             }
         }
         .font(.title3)
-    }
-
-    private func playedName(_ attempt: Quiz<GeographyItem>.Attempt) -> String {
-        let preference: SpelledPitch.SpellingPreference = attempt.item.pitch.accidental == .flat ? .flat : .sharp
-        let played = SpelledPitch(midi: Int(attempt.played), preferring: preference)
-        return anyOctave ? played.pitchClassName : played.name(naming)
     }
 }
 
@@ -136,7 +126,7 @@ private struct GeographyKeyboard: View {
             range: PianoLayout.displayRange(covering: [practiceRange] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 4),
             heldNotes: input.heldNotes,
-            marks: marks,
+            marks: quiz.marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
             naming: settings.value.octaveNaming,
             noteNames: .none,
@@ -149,13 +139,6 @@ private struct GeographyKeyboard: View {
         guard geography.octaveMode == .given else { return 48...83 }
         let octaves = geography.octaves
         return SpelledPitch(.c, octave: octaves.lowerBound).midiNumber...SpelledPitch(.b, octave: octaves.upperBound).midiNumber
-    }
-
-    private var marks: [UInt8: Color] {
-        guard let attempt = quiz.lastAttempt, let target = attempt.targetKey(octaveMatters: attempt.item.octaveMatters) else { return [:] }
-        var marks: [UInt8: Color] = [target: .green]
-        marks[attempt.played] = attempt.isCorrect ? .green : .red
-        return marks
     }
 }
 

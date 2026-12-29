@@ -108,10 +108,12 @@ MIDI output to Logic or a digital piano.
 
 (The practice data in these pictures is made up.)
 
+When you play at your own pace, a missed answer isn't the end of the question: it stays, with a hint about where to look, until you
+find it. Only the first try counts in the statistics.
+
 ### Reading
 
-- **Note Identification**: play the note on the staff. If you miss, it stays, with a hint, until you find it. Practise
-  all notes, lines, spaces or landmarks, or race the clock for 60 seconds.
+- **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for 60 seconds.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
 - **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. Read one
   clef, or both with your hands taking turns or together. They're made up as you go, around the notes you find hardest.

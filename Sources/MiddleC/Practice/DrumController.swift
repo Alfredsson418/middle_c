@@ -20,6 +20,8 @@ final class DrumController {
     enum Exercise { case pads, grooves }
     private(set) var exercise = Exercise.pads
     private(set) var quiz = Quiz<DrumPieceItem>()
+    /// Looking for a pad that was missed.
+    private(set) var search: AnswerSearch<DrumPieceItem>?
     let session = KeySession()
     private(set) var take: GrooveTake?
     private(set) var result: GrooveResult?
@@ -114,6 +116,7 @@ final class DrumController {
 
     private func nextPiece() {
         advanceTask?.cancel()
+        search = nil
         var rng = SystemRandomNumberGenerator()
         guard let item = WeightedSelector().select(from: own.candidates(), stats: stats.book, excluding: quiz.currentItem, using: &rng)
         else { return quiz.clear() }
@@ -122,16 +125,33 @@ final class DrumController {
 
     /// The time away doesn't count as thinking time.
     private func presentAgain() {
-        guard isActive, exercise == .pads else { return }
+        guard isActive, exercise == .pads, search?.isFound != false else { return }
         if case .awaiting(let item, _) = quiz.phase { quiz.present(item) } else if lastAttempt != nil { nextPiece() }
     }
 
     private func answer(_ event: NoteEvent) {
+        if search != nil {
+            // The miss is recorded already: from here on it's only about finding the pad.
+            guard search?.handle(event, acceptAnyOctave: false) == true, let search else { return }
+            AccessibilityNotification.Announcement(hint ?? "Found it, \(search.item.piece.title)").post()
+            if search.isFound { advance() }
+            return
+        }
         guard let attempt = quiz.handle(event, acceptAnyOctave: false) else { return }
         stats.record(attempt)
-        let name = attempt.item.piece.title
-        AccessibilityNotification.Announcement(attempt.isCorrect ? "Correct, \(name)" : "Wrong, it was \(name)").post()
-        let delay = attempt.isCorrect ? settings.value.delayAfterCorrect : settings.value.delayAfterWrong
+        if !attempt.isCorrect { search = AnswerSearch(after: attempt) }
+        AccessibilityNotification.Announcement(hint ?? "Correct, \(attempt.item.piece.title)").post()
+        if attempt.isCorrect { advance() }
+    }
+
+    /// Where to look after a miss, from the pad that was hit.
+    var hint: String? {
+        guard exercise == .pads, let search, !search.isFound, let hit = search.lastTry.last.flatMap({ DrumPiece(generalMIDI: $0) }) else { return nil }
+        return own.layout.hint(for: search.item.piece, hit: hit, isShown: search.showsKey)
+    }
+
+    private func advance() {
+        let delay = settings.value.delayAfterCorrect
         advanceTask?.cancel()
         advanceTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))

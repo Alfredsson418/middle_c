@@ -130,6 +130,8 @@ public struct IntervalItem: QuizItem {
         presentation == .descending ? [upper, lower] : [lower, upper]
     }
 
+    public var answerKeys: [Int] { notes.map(\.midiNumber) }
+
     /// The first note to play (the lower, for stacked).
     public var pitch: SpelledPitch { notes[0] }
 

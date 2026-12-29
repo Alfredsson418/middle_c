@@ -64,7 +64,7 @@ struct KeySignaturePracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Name the key, or read the note" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -108,22 +108,19 @@ struct KeySignatureChoiceMenu: View {
     }
 }
 
-/// The question, and the signature on its staff (with the note to read). Green or red after the answer.
+/// The question, and the signature on its staff (with the note to read). Green once it's found.
 private struct KeySignaturePrompt: View {
     @Environment(KeySignatureController.self) private var quiz
     @Environment(SettingsStore.self) private var settings
 
-    private var color: Color {
-        guard let attempt = quiz.lastAttempt else { return .primary }
-        return attempt.isCorrect ? .green : .red
-    }
+    private var color: Color { quiz.tint }
 
     var body: some View {
         if let item = quiz.session.currentItem {
             VStack(spacing: 4) {
                 Text(item.question)
                     .font(.title.weight(.semibold))
-                    .foregroundStyle(quiz.lastAttempt == nil ? Color.primary : color)
+                    .foregroundStyle(color)
                 StaffView(kind: kind(for: item), events: events(for: item), key: item.key)
                     .frame(maxWidth: 560, maxHeight: settings.value.keySignatures.clef == .grand ? 300 : 220)
             }
@@ -143,8 +140,7 @@ private struct KeySignaturePrompt: View {
     }
 }
 
-/// Before the answer: how to play it. After: the key and its sharps or flats, or the note; what was played if
-/// it was wrong.
+/// Before the answer: how to play it, or the rule to go by after a miss. After: the key and its sharps or flats, or the note.
 private struct KeySignatureFeedbackRow: View {
     @Environment(KeySignatureController.self) private var quiz
     @Environment(SettingsStore.self) private var settings
@@ -152,18 +148,18 @@ private struct KeySignatureFeedbackRow: View {
     var body: some View {
         let naming = settings.value.octaveNaming
         VStack(spacing: 4) {
-            if let attempt = quiz.lastAttempt {
+            if quiz.showsAnswer, let attempt = quiz.lastAttempt {
                 let item = attempt.item
                 Text(answer(item, naming))
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(attempt.isCorrect ? Color.green : .red)
-                Text(attempt.isCorrect ? " " : "You played \(played(attempt, naming))")
+                    .foregroundStyle(quiz.tint)
+                Text(quiz.hint ?? (attempt.isCorrect ? " " : "You found it"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
-                Text(item.octaveMatters ? "Play the note as the key makes it" : "Play the key note, in any octave")
+                Text(quiz.hint ?? (item.octaveMatters ? "Play the note as the key makes it" : "Play the key note, in any octave"))
                     .font(.title3)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
             }
         }
     }
@@ -182,16 +178,9 @@ private struct KeySignatureFeedbackRow: View {
             return "\(pitch.name(naming)) (\(rule))"
         }
     }
-
-    /// The key played, spelled the way the key spells its black keys; with octave only when reading.
-    private func played(_ attempt: Quiz<KeySignatureItem>.Attempt, _ naming: OctaveNaming) -> String {
-        let preference: SpelledPitch.SpellingPreference = attempt.item.key.fifths < 0 ? .flat : .sharp
-        let pitch = SpelledPitch(midi: Int(attempt.played), preferring: preference)
-        return attempt.item.octaveMatters ? pitch.name(naming) : pitch.pitchClassName
-    }
 }
 
-/// The played key red when wrong; the answer green (for naming, the key note nearest the hand).
+/// The answer green once it's found, or after a second miss (for naming, the key note nearest the hand).
 private struct KeySignatureKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -203,20 +192,12 @@ private struct KeySignatureKeyboard: View {
             range: PianoLayout.displayRange(covering: [48...84] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                             minimumOctaves: 3),
             heldNotes: input.heldNotes,
-            marks: marks,
+            marks: quiz.marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
             naming: settings.value.octaveNaming,
             noteNames: .cOnly,
             input: input.onScreen
         )
-    }
-
-    private var marks: [UInt8: Color] {
-        guard let attempt = quiz.lastAttempt, let target = attempt.targetKey(octaveMatters: attempt.item.octaveMatters)
-        else { return [:] }
-        var marks: [UInt8: Color] = [target: .green]
-        marks[attempt.played] = attempt.isCorrect ? .green : .red
-        return marks
     }
 }
 

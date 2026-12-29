@@ -69,7 +69,7 @@ struct PlayBackPracticeView: View {
             ToolbarItem {
                 Button("Replay", systemImage: "speaker.wave.2") { quiz.repeatCurrent() }
                     .keyboardShortcut(.space, modifiers: [])
-                    .disabled(quiz.lastAttempt != nil || sound.isSilent)
+                    .disabled((quiz.lastAttempt != nil && quiz.hint == nil) || sound.isSilent)
                     .help("Hear it again (Space)")
             }
             ToolbarItem {
@@ -90,7 +90,7 @@ struct PlayBackPracticeView: View {
     private var sessionSummary: String {
         let session = quiz.session
         guard let accuracy = session.accuracy else { return "Listen, then play it back" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) correct (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -170,7 +170,7 @@ extension Binding {
     }
 }
 
-/// Before an answer: an ear and what to do. After: the name of what was heard, green or red.
+/// Before an answer: an ear and what to do. After: the name of what was heard.
 private struct PlayBackPrompt: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(PlayBackController.self) private var quiz
@@ -178,14 +178,14 @@ private struct PlayBackPrompt: View {
     var body: some View {
         let naming = settings.value.octaveNaming
         VStack(spacing: 8) {
-            if let attempt = quiz.lastAttempt {
+            if quiz.showsAnswer, let attempt = quiz.lastAttempt {
                 Text(attempt.item.name(naming).capitalizedFirst)
                     .font(.system(size: attempt.item.sound == .note ? 120 : 64, weight: .semibold, design: .rounded))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                    .foregroundStyle(attempt.isCorrect ? Color.green : .red)
+                    .foregroundStyle(quiz.tint)
                     .frame(height: 144)
-                Text(attempt.isCorrect ? " " : "You played \(playedName(attempt, naming))")
+                Text(quiz.hint ?? (attempt.isCorrect ? " " : quiz.search != nil ? "You found it" : "You found it, after \(attempt.slips)"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .frame(height: 36)
@@ -195,9 +195,9 @@ private struct PlayBackPrompt: View {
                     .foregroundStyle(.secondary)
                     .frame(height: 144)
                     .accessibilityHidden(true)
-                Text(instruction)
+                Text(quiz.hint ?? instruction)
                     .font(.title3)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(quiz.hint == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
                     .frame(height: 36)
             }
         }
@@ -208,7 +208,7 @@ private struct PlayBackPrompt: View {
     private var instruction: String {
         let playBack = settings.value.playBack
         if let judge = quiz.session.judge, let item = quiz.session.currentItem, !item.isTogether, item.notes.count > 1 {
-            return judge.mistakes > 0 ? "Not that one. \(judge.progress) of \(item.notes.count) found." : "\(judge.progress) of \(item.notes.count) found"
+            return "\(judge.progress) of \(item.notes.count) found"
         }
         return switch playBack.exercise {
         case .note: playBack.playReference ? "C, then the note. Play the note. Space to hear it again." : "Play the note you hear. Space to hear it again."
@@ -216,13 +216,6 @@ private struct PlayBackPrompt: View {
         case .chord: "Play the whole chord, then let go. Its root is marked. Space to hear it again."
         case .melody: playBack.playReference ? "C, then the melody. Play the melody. Space to hear it again." : "Play the melody you hear. Space to hear it again."
         }
-    }
-
-    private func playedName(_ attempt: PlayBackController.Attempt, _ naming: OctaveNaming) -> String {
-        attempt.playedNotes.map { note in
-            let played = SpelledPitch(midi: Int(note))
-            return attempt.item.octaveMatters ? played.name(naming) : played.pitchClassName
-        }.joined(separator: " ")
     }
 }
 
@@ -250,20 +243,8 @@ private struct PlayBackKeyboard: View {
     }
 
     private var marks: [UInt8: Color] {
-        guard let attempt = quiz.lastAttempt else {
-            guard let given = quiz.session.currentItem?.givenNote.flatMap(UInt8.init(exactly:)) else { return [:] }
-            return [given: .accentColor]
-        }
-        if attempt.item.sound != .note {
-            // A right answer may be in another octave or voicing: show the keys that were played.
-            if attempt.isCorrect { return Dictionary(attempt.playedNotes.map { ($0, .green) }) { first, _ in first } }
-            let target = attempt.item.notes.compactMap(UInt8.init(exactly:))
-            return Dictionary(attempt.playedNotes.map { ($0, Color.red) } + target.map { ($0, .green) }) { _, last in last }
-        }
-        guard let target = attempt.targetKey(octaveMatters: attempt.item.octaveMatters) else { return [:] }
-        var marks: [UInt8: Color] = [target: .green]
-        marks[attempt.played] = attempt.isCorrect ? .green : .red
-        return marks
+        guard !quiz.showsAnswer, let given = quiz.session.currentItem?.givenNote.flatMap(UInt8.init(exactly:)) else { return quiz.marks }
+        return [given: .accentColor].merging(quiz.marks) { _, answer in answer }
     }
 }
 

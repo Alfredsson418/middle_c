@@ -272,10 +272,10 @@ enum Snapshots {
         })
         return VStack(spacing: 24) {
             VStack(spacing: 18) {
-                Text("Open Hi-Hat").font(.system(size: 72, weight: .semibold, design: .rounded)).foregroundStyle(.red)
-                Text("You hit the clap").font(.title3).foregroundStyle(.secondary)
+                Text("Open Hi-Hat").font(.system(size: 72, weight: .semibold, design: .rounded))
+                Text(layout.hint(for: .openHat, hit: .clap, isShown: true)).font(.title3).foregroundStyle(.secondary)
                 Divider()
-                PadGridView(layout: layout, marks: [.openHat: .green, .clap: .red], showsNames: false).frame(width: 460, height: 230)
+                PadGridView(layout: layout, marks: [.openHat: .green], showsNames: false).frame(width: 460, height: 230)
             }
             Divider().padding(.vertical, 12)
             VStack(spacing: 18) {
@@ -344,7 +344,7 @@ enum Snapshots {
         wrong.insert(wrong[1] + 2, at: 1)
         let states: [(String, PhraseItem, [Int], Bool)] = [
             ("Taking turns", turns, turns.pitches.prefix(3).map(\.midiNumber), false),
-            ("Together, finished with a wrong key", together, wrong, true),
+            ("Together, finished after a slip", together, wrong, true),
             ("Together, half of the first notes played", handsPhrase(.together, seed: 5, signs: 4),
              [handsPhrase(.together, seed: 5, signs: 4).pitches[0].midiNumber], false),
             ("Taking turns, off the beat", handsPhrase(.turns, seed: 8, rhythm: .offbeats), [], false),
@@ -374,8 +374,8 @@ enum Snapshots {
         let states: [(String, PhraseItem, [Int], Bool)] = [
             ("Waiting", g, [], false),
             ("Two right, third missed, still waiting for it", g, [50, 52, 53], false),
-            ("Moved on: the missed note stays red", g, [50, 52, 53, 54, 55], false),
-            ("Finished without a mistake", g, g.pitches.map(\.midiNumber), true),
+            ("Moved on: the missed note is orange", g, [50, 52, 53, 54, 55], false),
+            ("Finished with every note right", g, g.pitches.map(\.midiNumber), true),
             ("Four notes, C major, treble", phrase(.treble, 0, "E4 D4 E4 C4"), [], false),
             ("Eight notes, 7 flats, ledger lines", phrase(.bass, -7, "Eb2 Fb2 Gb2 Bb2 Cb3 Ab3 Bb3 Cb4"), [39], false),
         ]
@@ -652,7 +652,7 @@ enum Snapshots {
         let states: [(String, Clef, [StaffEvent])] = [
             ("A♭m, waiting", .treble, written("Ab", .minor, 0, .treble, 4, .primary)),
             ("F♯°/A, correct", .bass, written("F#", .diminished, 1, .bass, 2, .green)),
-            ("E+ (B♯), wrong", .treble, written("E", .augmented, 0, .treble, 4, .red)),
+            ("E+ (B♯), missed: stays as it is", .treble, written("E", .augmented, 0, .treble, 4, .primary)),
             ("A♭7/G♭", .treble, written("Ab", .dominant7, 3, .treble, 3, .primary)),
             ("G♯m7♭5", .bass, written("G#", .halfDiminished7, 0, .bass, 2, .primary)),
         ]
@@ -699,7 +699,7 @@ enum Snapshots {
         }
         let states: [(String, [StaffEvent], Int?)] = [
             ("E♭ major, four notes found", events(eFlat) { $0 < 4 ? .primary : .clear }, 4),
-            ("E♭ major, done with a missed 4th", events(eFlat) { $0 == 3 ? .red : .primary }, nil),
+            ("E♭ major, done with a missed 4th", events(eFlat) { $0 == 3 ? .orange : .primary }, nil),
             ("B major (highest written), correct", events(b) { _ in .green }, nil),
         ]
         return VStack(alignment: .leading, spacing: 20) {
@@ -746,6 +746,7 @@ enum Snapshots {
             ScaleRunFeedback(item: one, attempt: waited).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
+            ScaleRunFeedback(item: one, attempt: nil, hint: "That was F. The next note is a half step higher.").frame(height: 40)
             ImproviseReadout(play: play)
             ImproviseReadout(play: outside)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
@@ -773,7 +774,7 @@ enum Snapshots {
         let states: [(String, [StaffEvent], Int?)] = [
             ("Stacked 3rd, waiting", [chord(.treble, "E4", "G4")], nil),
             ("Downward 5th, first note played", [chord(.treble, "D5", colors: [.green]), chord(.treble, "G4")], 1),
-            ("Stacked 2nd, wrong", [chord(.treble, "F4", "G4", colors: [.red, .red])], nil),
+            ("Stacked 2nd, found", [chord(.treble, "F4", "G4", colors: [.green, .green])], nil),
         ]
         return VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {
