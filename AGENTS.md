@@ -76,6 +76,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   controllers consult it before `WeightedSelector`. Off (`missedComeBack: false`) where items are only good once, as phrases are.
 - **Persistence**: stats are Codable JSON in `~/Library/Application Support/<bundle id>/stats.json`, written
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
+  Settings aren't kept apart: a debug run changes the player's own, so to try settings out, use a copy with another bundle id.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
 - **README screenshots** (`docs/images/*-{light,dark}.png`; all but `screenshot-*` scaled to 1280 pixels wide) are real window captures, not snapshots:
@@ -194,7 +195,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   46 come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`), in a file per level and kind. Only tunes that are
   traditional or whose composers died long enough ago, with left hands of our own or the notes as the composer wrote them, never another
   arranger's. Check notes against a public edition (Mutopia, for one). `IncludedSongTests` checks bars and reach; the `songs-easy-1`, `-medium-1`, `-hard-1` … sheets draw them.
-  Notes stay between C2 and C7, for keyboards with 61 keys, and what's left out goes in `omissions`. An id names its best runs: a song that gets longer gets a new one
+  Write the notes where the composer did, over all 88 keys: `Score.fitted(to:)` (`KeyboardSize.swift`) makes a song fit the player's keyboard
+  (`SongSettings.keyboard`), whole bars by octaves first, then single notes. It works on imported songs too, and never changes what's stored:
+  `SongController` fits on opening. The `songs-fitted` sheet shows a piece before and after. What's left out goes in `omissions`. An id names its best runs: a song that gets longer gets a new one
   (`twinkle-2`), as a best run of the short one says nothing about it. Take sources only from public-domain editions, not Creative Commons ones that ask for more.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
 - **Finger Drumming** (`Sources/MiddleCCore/Drums/`): everything is judged as a `DrumPiece`, never as the note that came in: `PadLayout`

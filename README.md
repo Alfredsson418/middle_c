@@ -163,7 +163,8 @@ the rows from `1`, `Q`, `A` and `Z`.
 
 - **Songs**: 46 come with the app, from Twinkle, Twinkle to The Entertainer, all free of copyright. Or import a piece as MusicXML, which
   MuseScore and other notation programs export, and see it on the grand staff. Listen to it, then play it at your own pace, with the app waiting for every note, or in time with a click. Practise one hand
-  or both, a few bars at a time or all of it, and beat your best run.
+  or both, a few bars at a time or all of it, and beat your best run. Say how many keys your keyboard has (88, 76, 61, 49 or 37), and
+  songs that need more are fitted to it, moved by octaves where they'd run off the end.
 
 ### Every day
 

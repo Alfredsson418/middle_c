@@ -59,10 +59,19 @@ final class SongController {
     func open(_ item: SongLibrary.Item) {
         close()
         self.item = item
-        engraver = ScoreEngraver(score: item.song.score)
+        fit()
         tempo.bpm = item.song.bpm ?? 80
         setPassage(nil)
     }
+
+    /// Fits the music to the player's keyboard.
+    private func fit() {
+        guard let score = item?.song.score.fitted(to: own.keyboard.range), score != engraver?.score else { return }
+        engraver = ScoreEngraver(score: score)
+    }
+
+    /// Some notes aren't where they were written.
+    var isFitted: Bool { item.map { $0.song.score != engraver?.score } ?? false }
 
     func close() {
         stop()
@@ -74,7 +83,8 @@ final class SongController {
 
     func activate() {
         isActive = true
-        // The hands may have been changed meanwhile.
+        // The hands or the keyboard may have been changed meanwhile.
+        fit()
         setPassage(passage?.bars)
     }
 
@@ -85,7 +95,7 @@ final class SongController {
 
     /// Nil for the whole song.
     func setPassage(_ bars: Range<Int>?) {
-        guard let score = item?.song.score else { return }
+        guard let score = engraver?.score else { return }
         stop()
         passage = SongPassage(score, hands: own.hands, bars: bars)
         restart()
@@ -103,7 +113,8 @@ final class SongController {
 
     func settingsChanged() {
         guard let passage else { return }
-        if SongPassage(passage.score, hands: own.hands, bars: passage.bars) != passage { setPassage(passage.bars) } else { stop(); restart() }
+        fit()
+        if let score = engraver?.score, SongPassage(score, hands: own.hands, bars: passage.bars) != passage { setPassage(passage.bars) } else { stop(); restart() }
     }
 
     // MARK: Playing

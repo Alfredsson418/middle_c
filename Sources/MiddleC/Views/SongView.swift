@@ -19,6 +19,22 @@ struct SongsView: View {
     }
 }
 
+/// How many keys the player has, for the toolbar.
+private struct KeyboardSizeMenu: View {
+    @Environment(SettingsStore.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Menu("Keyboard: \(settings.value.songs.keyboard.title)", systemImage: "pianokeys") {
+            Picker("Your Keyboard", selection: $settings.value.songs.keyboard) {
+                ForEach(KeyboardSize.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+        }
+        .help("How many keys your keyboard has. Songs that need more are fitted to it.")
+    }
+}
+
 // MARK: The list
 
 private struct SongList: View {
@@ -67,6 +83,7 @@ private struct SongList: View {
         .navigationTitle("Songs")
         .navigationSubtitle("\(library.items.count + IncludedSong.all.count) songs")
         .toolbar {
+            ToolbarItem { KeyboardSizeMenu() }
             ToolbarItem {
                 Button("Import", systemImage: "plus") { imports = true }
                     .keyboardShortcut("o", modifiers: .command)
@@ -174,17 +191,18 @@ private struct SongPracticeView: View {
                     .help("Which hand to practise")
                 }
             }
-            if !item.song.omissions.isEmpty {
+            if !notes.isEmpty {
                 ToolbarItem {
-                    Button("What’s Left Out", systemImage: "info.circle") { showsOmissions = true }
-                        .help("What the music has that isn’t shown here")
+                    Button("About These Notes", systemImage: "info.circle") { showsOmissions = true }
+                        .help("What differs from the original")
                         .popover(isPresented: $showsOmissions, arrowEdge: .bottom) {
-                            VStack(alignment: .leading, spacing: 8) { ForEach(item.song.omissions, id: \.self) { Text($0) } }
+                            VStack(alignment: .leading, spacing: 8) { ForEach(notes, id: \.self) { Text($0) } }
                                 .frame(width: 300, alignment: .leading)
                                 .padding()
                         }
                 }
             }
+            ToolbarItem { KeyboardSizeMenu() }
             ToolbarItem {
                 ControlGroup {
                     Button("Smaller", systemImage: "minus.magnifyingglass") { spacing = max(Self.sizes.lowerBound, spacing - 1) }
@@ -205,9 +223,16 @@ private struct SongPracticeView: View {
         .onAppear { songs.activate() }
         .onDisappear { songs.deactivate() }
         .onChange(of: settings.value.songs.hands) { songs.settingsChanged() }
+        .onChange(of: settings.value.songs.keyboard) { songs.settingsChanged() }
         .onChange(of: settings.value.songs.inTime) { songs.settingsChanged() }
         .onChange(of: songs.tempo.bpm) { songs.stop() }
         .onChange(of: settings.value.metronome.volume) { songs.session.setClickVolume(settings.value.metronome.volume) }
+    }
+
+    /// What differs from the original.
+    private var notes: [String] {
+        let size = settings.value.songs.keyboard
+        return item.song.omissions + (songs.isFitted ? ["Some notes are in another octave, or left out where they’re doubled, to fit a keyboard with \(size.rawValue) keys."] : [])
     }
 
     private var subtitle: String {

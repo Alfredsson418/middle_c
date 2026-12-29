@@ -1,6 +1,6 @@
-/// Pieces with the notes as their composers wrote them, checked against a second edition where there was one. Changes are few: octaves
-/// that a keyboard with 61 keys doesn’t have, the left hand’s chords in Gymnopédie on its own staff, a few of the left hand’s notes
-/// in Für Elise’s right hand, and what’s in `omissions`.
+/// Pieces with the notes as their composers wrote them, checked against a second edition where there was one. Changes are few: the
+/// left hand’s chords in Gymnopédie are on its own staff, a few of its notes in Für Elise in the right hand, and there’s what’s in
+/// `omissions`. They need 88 keys as written; `Score.fitted` makes them fit fewer.
 extension IncludedSong {
     static let hardPieces: [IncludedSong] = [
         IncludedSong("minuet", "Minuet in G", "Christian Petzold", .hard, fifths: 1, 3, 4, bpm: 112,
@@ -100,12 +100,11 @@ extension IncludedSong {
                 """,
             leftLower: """
                 G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. |
-                F#2-. | B2-. | E2-. | E2-. | D2-. | A2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | E2-. |
-                F#2-. | B2-. | E2-. | E2-. | E2-. | s | s | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. |
-                G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | F#2-. | B2-. | E2-. | E2-. | D2-. | A2-. | D2-. | D2-. | D2-. | D2-. |
+                F#2-. | B1-. | E2-. | E2-. | D2-. | A1-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | D2-. | E2-. |
+                F#2-. | B1-. | E2-. | E2-. | E2-. | s | s | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. |
+                G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | F#2-. | B1-. | E2-. | E2-. | D2-. | A1-. | D2-. | D2-. | D2-. | D2-. |
                 D2-. | D2-. | D2-. | D2-. | D2-. | E2-. | E2-. | E2-. | E2-. | E2-. | E2-. | s | s
-                """,
-            omissions: ["Three bass notes too low for a small keyboard are an octave higher."]),
+                """),
         IncludedSong("prelude-e-minor", "Prelude in E Minor, Op. 28 No. 4", "Frédéric Chopin", .hard, fifths: 1, bpm: 66,
             right: """
                 B3'. B4'' | B4-. C5 | B4-. C5 | B4-. C5 | B4-. Bb | A4-. B | A4-. B | A4-. B'. A'' | A4-. G#~ |
@@ -129,7 +128,7 @@ extension IncludedSong {
                 F#3+A+E4' F#3+A+E4' F#3+A+E4' F#3+A+E4' F3+A+D#4' F3+A+D#4' F3+A+D#4' F3+A+D#4' |
                 F3+G#+D#4' F3+G#+D#4' F3+G#+D4' F3+G#+D4' E3+G#+D4' E3+G#+D4' E3+G#+D4' E3+G#+D4' |
                 E3+G+D4' E3+G+D4' E3+G+C#4' E3+G+C#4' C#3+E+A#' C#+E+A#' C+E+A' C+E+A' |
-                B2' A3+C4+F#+A' A3+C4+F#+A' A3+C4+F#+A' G3+B+D#4+F#' G3+B+E4' G3+B+E4' G3+B+E4' |
+                B1+B2' A3+C4+F#+A' A3+C4+F#+A' A3+C4+F#+A' G3+B+D#4+F#' G3+B+E4' G3+B+E4' G3+B+E4' |
                 A3+C4+E' A3+C4+E' A2' E3+F#+C4' B2+E3+B' B2+E3+B' C+E+A' C+E+A' |
                 B2+E3+B' B2+E3+B' B2+E3+B' B2+E3+B' C+E+A' C+E+A' C+E+A' C+E+A' |
                 B2+E3+B' B2+E3+B' B2+E3+B' B2+E3+B' B2+D#3+B' B2+D#3+B' B2+D#3+A' B2+D#3+A' |
@@ -138,9 +137,10 @@ extension IncludedSong {
                 E3+G+B-.
                 """,
             leftLower: """
-                s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | B2- F#+B- | E2-.
+                s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | B1+B2- B1+F#2+B- |
+                E1+E2-.
                 """,
-            omissions: ["A turn and the grace notes are left out.", "Bass notes too low for a small keyboard are an octave higher, or left out where they’re doubled."]),
+            omissions: ["A turn and the grace notes are left out."]),
         IncludedSong("prelude", "Prelude in C", "Johann Sebastian Bach", .hard, bpm: 66,
             right: """
                 r' G4'' C5'' E5'' G4'' C5'' E5'' r' G4'' C5'' E5'' G4'' C5'' E5'' | r' A4'' D5'' F5'' A4'' D5'' F5'' r' A4'' D5'' F5'' A4'' D5'' F5'' |
@@ -214,7 +214,8 @@ extension IncludedSong {
                 E4+G+Bb+C#5. | F4+A+D5 C#+E'' D+F'' | G#4+D5+F G#4+D5+F' | A4+C5+E. | F4+D5 E4+C5'' D4+B'' | C4+F#+A C+A' |
                 C4+A' E+C5' D4+B' | C4+A. | E4+G+Bb+C#5. | F4+A+D5 C#+E'' D+F'' | D5+F D+F' | D5+F. | G4+Eb5 F4+D5'' Eb4+C5'' |
                 D4+F+Bb D+F+A' | D4+F+G# D+F+G#' | C4+E+A r' | E4+B' r' r' | A3''t C4''t E''t A''t C5''t E''t D''t C''t B4''t |
-                A4''t C5''t E''t A''t C6''t E''t D''t C''t B5''t | Bb5''t A''t G#''t G''t F#''t F''t E''t D#''t D''t |
+                A4''t C5''t E''t A''t C6''t E''t D''t C''t B5''t | A5''t C6''t E''t A''t C7''t E''t D''t C''t B6''t |
+                Bb6''t A''t G#''t G''t F#''t F''t E''t D#''t D''t | C#6''t C''t B5''t Bb''t A''t G#''t G''t F#''t F''t |
                 E5'' D#'' E'' B4'' D5'' C'' | A4' r'' C'' E'' A'' | B4' r'' E'' G#'' B'' | C5' r'' E4'' E5'' D#'' |
                 E5'' D#'' E'' B4'' D5'' C'' | A4' r'' C'' E'' A'' | B4' r'' E'' C5'' B4'' | A4' r'' B'' C5'' D'' |
                 E5'. G4'' F5'' E'' | D5'. F4'' E5'' D'' | C5'. E4'' D5'' C'' | B4' E'' E'' E5'' E4'' | E5'' E'' E6'' D#5'' E'' D#'' |
@@ -229,16 +230,16 @@ extension IncludedSong {
                 A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' | A2'' E3'' A'' r'' r' | r | A2'' E3'' A'' r'' r' |
                 E2'' E3'' G#'' r'' r' | A2'' A'' A'' A'' A'' A'' | A2'' A'' A'' A'' A'' A'' | A2'' A'' A'' A'' A'' A'' |
                 A2'' A'' A'' A'' A'' A'' | A2'' A'' A'' A'' A'' A'' | D2+A'' D+A'' D+A'' D+A'' D+A'' D+A'' |
-                D#2+A'' D#+A'' D#+A'' D#+A'' D#+A'' D#+A'' | E2+A'' E+A'' E+A'' E+A'' E+G#'' E+G#'' | A2'' A'' A'' A'' A'' A'' |
+                D#2+A'' D#+A'' D#+A'' D#+A'' D#+A'' D#+A'' | E2+A'' E+A'' E+A'' E+A'' E+G#'' E+G#'' | A1+A2'' A'' A'' A'' A'' A'' |
                 A2'' A'' A'' A'' A'' A'' | A2'' A'' A'' A'' A'' A'' | A2'' A'' A'' A'' A'' A'' | Bb2'' Bb'' Bb'' Bb'' Bb'' Bb'' |
                 Bb2'' Bb'' Bb'' Bb'' Bb'' Bb'' | Bb2'' Bb'' Bb'' Bb'' Bb'' Bb'' | B2'' B'' B'' B'' B'' B'' | C3 r' | E3+G#' r' r' |
-                A2' r' A3+C4+E' | A3+C4+E' r' A3+C4+E' | A3+C4+E' r' r' | r | A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' |
-                A2'' E3'' A'' r'' r' | r | A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' | A2'' E3'' A'' r'' r' |
-                C3'' G'' C4'' r'' r' | G2'' G3'' B'' r'' r' | A2'' E3'' A'' r'' r' | E2'' E3'' r' r' | r | r | r |
-                A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' | A2'' E3'' A'' r'' r' | r | A2'' E3'' A'' r'' r' |
-                E2'' E3'' G#'' r'' r' | A2' r'
+                A1' r' A3+C4+E' | A3+C4+E' r' A3+C4+E' | A3+C4+E' r' A3+C4+E' | A3+C4+E' r' r' | r | r | A2'' E3'' A'' r'' r' |
+                E2'' E3'' G#'' r'' r' | A2'' E3'' A'' r'' r' | r | A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' |
+                A2'' E3'' A'' r'' r' | C3'' G'' C4'' r'' r' | G2'' G3'' B'' r'' r' | A2'' E3'' A'' r'' r' | E2'' E3'' r' r' | r | r |
+                r | A2'' E3'' A'' r'' r' | E2'' E3'' G#'' r'' r' | A2'' E3'' A'' r'' r' | r | A2'' E3'' A'' r'' r' |
+                E2'' E3'' G#'' r'' r' | A1+A2' r'
                 """,
-            omissions: ["The episode in F major is left out, as it has notes shorter than sixteenths. The run up to its end goes one octave less, to fit a small keyboard."]),
+            omissions: ["The episode in F major is left out, as it has notes shorter than sixteenths."]),
         IncludedSong("invention-13", "Invention No. 13 in A Minor", "Johann Sebastian Bach", .hard, bpm: 76,
             right: """
                 r'' E4'' A'' C5'' B4'' E'' B'' D5'' C' E' G#4' E5' | A4'' E'' A'' C5'' B4'' E'' B'' D5'' C' A4' r |
@@ -495,7 +496,7 @@ extension IncludedSong {
                 s | s | s | s | s | s | s
                 """,
             left: """
-                r | D4'' E'' C'' A3''~ A'' B'' G' | D3'' E'' C'' A2''~ A'' B'' A'' Ab'' | G2' r' G' G3+B' |
+                r | D4'' E'' C'' A3''~ A'' B'' G' | D3'' E'' C'' A2''~ A'' B'' A'' Ab'' | G2' r' G1+G2' G3+B' |
                 C3' E+G+C4' G2+G3' G+Bb+C4' | F2+F3' A+C4' E2+E3' G+C4' | G2' E3+G+C4' G2' F3+G+B' | C3' E+G+C4' E3+G+C4' G3+B' |
                 C3' E+G+C4' G2+G3' G+Bb+C4' | F2+F3' A+C4' E2+E3' Eb2+Eb3' | D2+D3' D+F#+A+C4' D3' F#+A+C4' |
                 G3+B' G2+G3' A2+A3' B2+B3' | C3' E+G+C4' G2+G3' G+Bb+C4' | F2+F3' A+C4' E2+E3' G+C4' | G2' E3+G+C4' G2' F3+G+B' |
@@ -513,7 +514,7 @@ extension IncludedSong {
                 G2' Bb3+D4' D3' Bb+D4' | Bb2+Bb3' Bb+D4' G2+G3' G#2+G#3' | A2+A3' A+C4+F' D3' A+D4+F' | E3' B+D4+E' G#3' B+D4+E' |
                 A3+C4+E G3+C4+E | F2' A3+C4+F' C3' A+C4+F' | Bb2' Bb3+D4+F' F3' Bb+D4+F' | D2' A3+D4+F' A2' A3+D4+F' |
                 G2' Bb3+D4' D3' Bb+D4' | Bb2+Bb3' Bb+D4' G2+G3' G#2+G#3' | A2+A3'' F2+F3'' E2+E3'' D2+D3'' Db2+Db3 |
-                C2+C3' A+C4+F' C3+C4' C2+C3' | F2+F3' r' F2' r' | F3+A+C4+F' F3+A+C4+F' F#3+A+C4+D#' F#3+A+C4+D#' |
+                C2+C3' A+C4+F' C3+C4' C2+C3' | F2+F3' r' F1+F2' r' | F3+A+C4+F' F3+A+C4+F' F#3+A+C4+D#' F#3+A+C4+D#' |
                 G3+C4+E' G3+C4+E' G3+C4+E' G3+C4+E' | D3+C4' D3+A' G+B' G+B' | C3+C4 C2+C3' r' | F2' F3+A' A2' F3+A' |
                 F2' F3+A' A2' F3+A' | C3' E+G+C4' G2' E3+G+C4' | C3' E+G+C4' G2' E3+G+C4' | G2' F3+G+B' B2' F3+G+B' |
                 G2' F3+G+B' D' F+G+B' | D#3+F#+C4' D#3+F#+C4 D#3+F#+C4' | E3+G+C4' r' r | F2' F3+A' A2' F3+A' | F2' F3+A' A2' F3+A' |
@@ -525,8 +526,7 @@ extension IncludedSong {
                 s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s |
                 s | s G3' C' | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s |
                 s | s | s
-                """,
-            omissions: ["Bass notes too low for a small keyboard are an octave higher, or left out where they’re doubled."]),
+                """),
         IncludedSong("maple-leaf", "Maple Leaf Rag", "Scott Joplin", .hard, fifths: -4, 2, 4, bpm: 80,
             right: """
                 r' | r'' Ab4'' Eb+Eb5'' Ab4'' C5'' Eb4+Eb5' G4'' | Eb4+Eb5'' G4'' Bb'' Eb+Eb5''~ Eb4+Eb5 |
@@ -571,7 +571,7 @@ extension IncludedSong {
             left: """
                 Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb3+Ab+C4' A2+A3' | Bb2+Bb3' Eb+G+Db4' Eb3+G+Db4' Eb2+Eb3' |
                 Ab2+Ab3' Eb+Ab+C4' Eb3+Ab+C4' A2+A3' | Bb2+Bb3' Eb+G+Db4' Eb3+G+Db4' Eb2+Eb3' | Fb2+Fb3 Eb2+Eb3' Eb2+Eb3' |
-                Fb2+Fb3 Eb2+Eb3' r' | Ab2'' Ab'' Cb3'' Ab'' Ab2'' Ab3'' Cb4'' Ab'' | Ab3' r' Ab4' r' |
+                Fb2+Fb3 Eb2+Eb3' r' | r'' Ab2'' Cb3'' Ab'' r'' Ab'' Cb4'' Ab'' | Ab3' r' Ab4' r' |
                 D4+F+Ab+B' D+F+Ab+B' D+F+Ab+B' D+F+Ab+B' | Eb4+Ab+C5' Eb4+Ab+C5' Eb4+Ab+C5' Eb4+Ab+C5' |
                 Fb4+Ab+Cb5' Fb4+Ab+Cb5' Eb4+Ab+C5' Eb4+Ab+C5' | Eb4+Ab+C5' Eb4+G+Db5' Ab4+C5' r' |
                 D3+F+Ab+B' D+F+Ab+B' D+F+Ab+B' D+F+Ab+B' | Eb3+Ab+C4' Eb3+Ab+C4' Eb3+Ab+C4' Eb3+Ab+C4' |
@@ -584,22 +584,26 @@ extension IncludedSong {
                 Ab2+Ab3' Ab+C4+Eb' Ab3+C4+Eb' Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb3+Ab+C4' A2+A3' |
                 Bb2+Bb3' Eb+G+Db4' Eb3+G+Db4' Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb3+Ab+C4' A2+A3' |
                 Bb2+Bb3' Eb+G+Db4' Eb3+G+Db4' Eb2+Eb3' | Fb2+Fb3 Eb2+Eb3' Eb2+Eb3' | Fb2+Fb3 Eb2+Eb3' r' |
-                Ab2'' Ab'' Cb3'' Ab'' Ab2'' Ab3'' Cb4'' Ab'' | Ab3' r' Ab4' r' | D4+F+Ab+B' D+F+Ab+B' D+F+Ab+B' D+F+Ab+B' |
+                r'' Ab2'' Cb3'' Ab'' r'' Ab'' Cb4'' Ab'' | Ab3' r' Ab4' r' | D4+F+Ab+B' D+F+Ab+B' D+F+Ab+B' D+F+Ab+B' |
                 Eb4+Ab+C5' Eb4+Ab+C5' Eb4+Ab+C5' Eb4+Ab+C5' | Fb4+Ab+Cb5' Fb4+Ab+Cb5' Eb4+Ab+C5' Eb4+Ab+C5' |
                 Eb4+Ab+C5' Eb4+G+Db5' Ab4+C5' r' | D3+F+Ab+B' D+F+Ab+B' D+F+Ab+B' D+F+Ab+B' |
                 Eb3+Ab+C4' Eb3+Ab+C4' Eb3+Ab+C4' Eb3+Ab+C4' | Fb3+Ab+Cb4' Fb3+Ab+Cb4' Eb3+Ab+C4' Eb3+Ab+C4' |
                 Eb3+Ab+C4' Eb3+G+Db4' Ab3+C4' r' | Eb2+Eb3' Ab+C4+Gb' Gb2+Gb3' Ab+C4+Gb' | F2+F3' Ab+C4+Gb' Eb2+Eb3' C2+C3' |
                 Db2+Db3' Ab+Db4+F' Ab2+Ab3' Ab+Db4+F' | F2+F3' Ab+Db4+F' Db2+Db3' D2+D3' | Eb2+Eb3' Ab+C4+Gb' Gb2+Gb3' Ab+C4+Gb' |
                 F2+F3' Ab+C4+Gb' Eb2+Eb3' C2+C3' | Db2+Db3' Ab+Db4+F' Ab2+Ab3' Ab+Db4+F' | F2+F3' Ab+Db4+F' Db2+Db3' C2+C3' |
-                Bb2' Bb3+D4+Ab' D2+D3' Bb+D4+Ab' | F2+F3' Bb+D4+Ab' Bb2+Bb3' Bb+D4+Ab' | Eb2+Eb3' Bb+Eb4+Gb' Gb2+Gb3' Bb+Eb4+Gb' |
+                Bb1+Bb2' Bb3+D4+Ab' D2+D3' Bb+D4+Ab' | F2+F3' Bb+D4+Ab' Bb2+Bb3' Bb+D4+Ab' | Eb2+Eb3' Bb+Eb4+Gb' Gb2+Gb3' Bb+Eb4+Gb' |
                 Eb2+Eb3' Bb+Eb4+Gb' Gb2+Gb3' Bb+Eb4+Gb' | G3'' Bb' Db4'' Fb'' Db'' Bb3'' G'' | Ab2+Ab3' Ab+Db4+F' Bb2' Ab3+Bb+D4' |
                 Eb3+Bb+Db4' Eb3+Bb+Db4' Ab3+C4' Ab3+C4' | Db3+Db4' Ab2+Ab3' Db2+Db3' C+C4' | Db3+Db4' Ab3+Db4+F' Ab3+Db4+F' C3+C4' |
                 Db3+Db4' Ab3+Db4+F' Bb2+Bb3' B2+B3' | C3+C4' Ab3+C4+Eb' Ab3+C4+Eb' Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb2+Eb3' A2+A3' |
                 Bb2+Bb3' Eb+G+Db4' Eb2+Eb3' A2+A3' | Bb2+Bb3' Eb+G+Db4' Eb2+Eb3' G2+G3' | Ab2+Ab3' Eb+Ab+C4' Eb2+Eb3' Eb+Ab+C4' |
                 Ab2+Ab3' Eb+Ab+C4' Bb2+Bb3' C+C4' | Db3+Db4' Ab3+Db4+F' Ab3+Db4+F' C3+C4' | Db3+Db4' Ab3+Db4+F' Bb2+Bb3' B2+B3' |
-                C3+C4' Ab3+C4+Eb' Ab3+C4+Eb' Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb2+Eb3' Eb+Ab+C4' | Db2+Db3' Db2+Db3' Bb2' D+D3' |
-                Eb2+Eb3' Eb+Ab+C4' Eb2+Eb3' E2+E3' | F2+F3' F2+F3' G2+G3' G2+G3' | Ab2+Ab3' Eb2+Eb3' Ab2'
+                C3+C4' Ab3+C4+Eb' Ab3+C4+Eb' Eb2+Eb3' | Ab2+Ab3' Eb+Ab+C4' Eb2+Eb3' Eb+Ab+C4' | Db2+Db3' Db2+Db3' Bb1+Bb2' D+D3' |
+                Eb2+Eb3' Eb+Ab+C4' Eb2+Eb3' E2+E3' | F2+F3' F2+F3' G2+G3' G2+G3' | Ab2+Ab3' Eb2+Eb3' Ab1+Ab2'
                 """,
-            omissions: ["Bass notes too low for a small keyboard are an octave higher, or left out where they’re doubled."]),
+            leftLower: """
+                s | s | s | s | s | s | s | Ab1' r' Ab2' r' | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s |
+                s | s | s | s | s | s | s | s | s | s | s | s | s | Ab1' r' Ab2' r' | s | s | s | s | s | s | s | s | s | s | s | s |
+                s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s
+                """),
     ]
 }
