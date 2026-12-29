@@ -1,6 +1,6 @@
 /// Lessons for First Tunes.
 public enum FirstTunesLessons {
-    public static let all: [Lesson] = [hand, answering, fiveFingers, positions]
+    public static let all: [Lesson] = [hand, answering, fiveFingers, positions, bothHands]
 
     private static let right = Hand.right.keys()
     private static let left = Hand.left.keys()
@@ -210,6 +210,67 @@ public enum FirstTunesLessons {
                 "D and A": "D E F G A and A B C D E. The third note is a half step nearer: minor.",
                 "Before you begin": "Find the first key, then leave the hand where it is.",
                 "Waltz": "Three beats in a bar: **one** two three.",
+            ]
+        )
+    )
+
+    private static let both = fingers(.left).merging(fingers(.right)) { a, _ in a }
+
+    public static let bothHands = Lesson(
+        id: "firstTunes.bothHands",
+        title: "Both Hands Together",
+        summary: "A long note under the tune, and then a chord.",
+        audiences: [.improvising],
+        steps: [
+            LessonStep(
+                "Both hands at once sounds like twice the work, but the left hand can start with very little: **one long note in every bar**, held while the right hand plays."
+            ),
+            LessonStep(
+                "Put both hands in **C position**: the left little finger on the C below middle C, the right thumb on middle C.",
+                keyboard: KeyboardIllustration(highlighted: Set(left + right), labels: both)
+            ),
+            LessonStep(
+                "Play **both Cs together**: finger 5 on the left and 1 on the right. Let them land at the same moment, like clapping.",
+                keyboard: KeyboardIllustration(highlighted: [48, 60], labels: both),
+                sound: [48, 60],
+                task: .playEach([48, 60])
+            ),
+            LessonStep(
+                "Now **hold the left C** and play C D E with the right hand over it. Only one hand moves at a time.",
+                keyboard: KeyboardIllustration(highlighted: [48], labels: both),
+                sound: [48, 60, 62, 64],
+                task: .playInOrder([48, 60, 62, 64])
+            ),
+            LessonStep(
+                "On paper there are **two staves** joined by a brace: the right hand on the upper one, the left on the lower. Notes **right above each other** are played together. Read from the bottom up: first the left hand’s note, then the right’s."
+            ),
+            LessonStep(
+                "The long note is usually the **root**, the note the bar’s chord is named after. When it isn’t under your hand, another note of the chord does as well. Here is G, under the thumb.",
+                keyboard: KeyboardIllustration(highlighted: [55], labels: both),
+                sound: [55],
+                task: .play([55])
+            ),
+            LessonStep(
+                "Next come **chords**: two or three notes held together. Play **C, E and G** with fingers 5, 3 and 1. In the tunes the left hand never moves, so some chords are only two notes: the ones that lie under it.",
+                keyboard: KeyboardIllustration(highlighted: [48, 52, 55], labels: fingers(.left)),
+                sound: [48, 52, 55],
+                task: .playEach([48, 52, 55])
+            ),
+            LessonStep(
+                "**If it falls apart**, play each hand by itself again, and then both, much slower. Your hands aren’t failing: they’re learning to do two things as one."
+            ),
+            LessonStep(
+                "It’s also a way to **make things up**: hold C with the left hand, wander over the white keys with the right, then change the left hand to G and hear the same notes turn into something else."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: KeyboardIllustration(highlighted: Set(left + right), labels: both),
+            [
+                "Long notes": "The left hand holds one note through the bar while the right hand plays.",
+                "Two staves": "Right hand above, left hand below. What’s right above each other is played together.",
+                "Root": "The note a chord is named after. It’s the first choice for the left hand.",
+                "Chords": "C E G is 5 3 1 in the left hand. Others can be just two notes.",
+                "If it falls apart": "One hand, the other hand, then both, slower.",
             ]
         )
     )

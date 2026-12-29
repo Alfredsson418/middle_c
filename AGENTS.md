@@ -143,7 +143,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   First Steps sets both.
 - **First Tunes** (`Sources/MiddleCCore/FirstTunes/`): `Tune.all` is data: a line of letters with note values, a chord per bar, all on five
   white keys from its `HandPosition` (`FirstTunesTests` checks that), and the band's style. Only melodies that are traditional or long out
-  of copyright, or our own (`isOurs`). `TuneController` waits
+  of copyright, or our own (`isOurs`).
+  With both hands (`TuneHands.both`, `.chords`) the left holds what lies under it of the bar's chord, so nothing about it is written per tune. `TuneController` waits
   for each note by itself, and with the band judges a `KeyRun` per round on `Band.grid`; nothing is red there, as it's for beginners.
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened. The `first-tunes` snapshot sheet shows it.

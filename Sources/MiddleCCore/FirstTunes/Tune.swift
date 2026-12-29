@@ -14,6 +14,46 @@ public enum Hand: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// Which hands play, from one to both: the left hand first holds a note through each bar, and then a chord.
+public enum TuneHands: String, CaseIterable, Codable, Sendable {
+    case right, left, both, chords
+
+    public var title: String {
+        switch self {
+        case .right: "Right Hand"
+        case .left: "Left Hand"
+        case .both: "Both Hands, Long Notes"
+        case .chords: "Both Hands, Chords"
+        }
+    }
+
+    /// For a narrow column.
+    public var shortTitle: String {
+        switch self {
+        case .right, .left: title
+        case .both: "Both Hands"
+        case .chords: "With Chords"
+        }
+    }
+
+    public var hands: [Hand] {
+        switch self {
+        case .right: [.right]
+        case .left: [.left]
+        case .both, .chords: [.right, .left]
+        }
+    }
+
+    /// What to try once a tune goes well this way.
+    public var next: TuneHands? {
+        switch self {
+        case .right, .left: .both
+        case .both: .chords
+        case .chords: nil
+        }
+    }
+}
+
 /// Where the hands lie: five white keys, named after the lowest. From C and G they're the start of a major scale, from D and A
 /// of a minor one.
 public enum HandPosition: String, CaseIterable, Sendable {
@@ -154,32 +194,64 @@ public struct Tune: Identifiable, Sendable, Hashable {
     ]
 }
 
-/// A tune with one hand: the notes in order, at any speed. Stats are per tune and hand (`firstTunes:mary-right`).
+/// A tune with one hand or both: the notes in order, at any speed. Stats are per tune and hands (`firstTunes:mary-right`).
+/// With both hands the left one holds the bar's chord, or its root, as far as it lies under the fingers: that hand doesn't move either.
 public struct TuneItem: QuizItem {
     public static let mode = "firstTunes"
 
     public var tune: Tune
-    public var hand: Hand
+    public var hand: TuneHands
 
-    public init(tune: Tune, hand: Hand) {
+    public init(tune: Tune, hand: TuneHands) {
         self.tune = tune
         self.hand = hand
     }
 
     public var statsKey: String { "\(Self.mode):\(tune.id)-\(hand.rawValue)" }
 
-    public var pitches: [SpelledPitch] { tune.line.compactMap { $0.letter.map(pitch) } }
+    private var hasBothHands: Bool { hand.hands.count > 1 }
 
-    private func pitch(_ letter: Letter) -> SpelledPitch { tune.position.pitches(hand).first { $0.letter == letter }! }
+    /// In the order of the score: what starts together is side by side, the right hand first and then the left from below.
+    public var pitches: [SpelledPitch] { score.events.flatMap { $0.notes.map(\.pitch) } }
 
-    /// The keys the hand lies on.
-    public var keys: [Int] { hand.keys(in: tune.position) }
-    public func finger(on key: Int) -> Int? { hand.finger(on: key, in: tune.position) }
+    /// Indices into `pitches` of the notes that start together, in order.
+    public var together: [[Int]] {
+        var moments: [(start: Int, notes: [Int])] = []
+        var note = 0
+        for event in score.events {
+            for _ in event.notes {
+                if moments.last?.start == event.start { moments[moments.count - 1].notes.append(note) } else { moments.append((event.start, [note])) }
+                note += 1
+            }
+        }
+        return moments.map(\.notes)
+    }
+
+    /// The keys the hands lie on, low to high.
+    public var keys: [Int] { hand.hands.flatMap { $0.keys(in: tune.position) }.sorted() }
+
+    public func hand(on key: Int) -> Hand? { hand.hands.first { $0.finger(on: key, in: tune.position) != nil } }
+    public func finger(on key: Int) -> Int? { hand(on: key)?.finger(on: key, in: tune.position) }
+
+    /// What the left hand holds through a bar.
+    private func held(_ chord: SpelledChord) -> [SpelledPitch] {
+        let tones = tune.position.pitches(.left).filter { chord.contains($0.midiNumber) }
+        if hand == .chords { return tones }
+        return [tones.first { $0.midiNumber % 12 == chord.root.pitchClass } ?? tones[0]]
+    }
+
+    /// How each note went, given every key played so far: `.missed` when it took another try. `open` is what to play now.
+    public func walk(_ played: [Int]) -> (marks: [PhraseItem.Mark?], open: [Int]) {
+        PhraseItem.walk(played, moments: together, keys: pitches.map(\.midiNumber))
+    }
     public var pitch: SpelledPitch { pitches[0] }
     public var timedNoteCount: Int { pitches.count }
 
     /// The hand lies still, so these are the very keys.
-    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer { .sequence(pitches.map(\.midiNumber), anyOctave: false) }
+    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
+        let keys = pitches.map(\.midiNumber)
+        return hasBothHands ? .groups(together.map { $0.map { keys[$0] } }) : .sequence(keys, anyOctave: false)
+    }
 
     /// From note to note: how long you look at a tune before starting is up to you.
     public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? {
@@ -189,20 +261,30 @@ public struct TuneItem: QuizItem {
 
     public var score: Score {
         var start = 0
-        let events = tune.line.map { letter, symbol in
+        let lead = tune.position.pitches(hand.hands[0])
+        var events = tune.line.map { letter, symbol in
             defer { start += symbol.ticks }
             return Score.Event(staff: 0, start: start, symbol: symbol,
-                               notes: letter.map { [Score.Note(pitch($0))] } ?? [])
+                               notes: letter.map { letter in [Score.Note(lead.first { $0.letter == letter }!)] } ?? [])
         }
-        return Score(clefs: [hand.clef], key: .none, beatsPerBar: tune.beatsPerBar, barCount: tune.barCount, events: events)
+        if hasBothHands {
+            let bar = tune.beatsPerBar == 3 ? RhythmSymbol(.half, dotted: true) : RhythmSymbol(.whole)
+            events += tune.chords.enumerated().map { index, chord in
+                Score.Event(staff: 1, start: index * bar.ticks, symbol: bar, notes: held(chord).map { Score.Note($0) })
+            }
+        }
+        return Score(clefs: hand.hands.map(\.clef), key: .none, beatsPerBar: tune.beatsPerBar, barCount: tune.barCount, events: events)
     }
 
-    /// Indices of the notes among the score's events, which has rests too.
-    public var noteEvents: [Int] { tune.line.indices.filter { tune.line[$0].letter != nil } }
+    /// The score's event that each note belongs to.
+    public var noteEvents: [Int] { score.events.enumerated().flatMap { index, event in event.notes.map { _ in index } } }
 
     /// For playing with the band.
     public var moments: [KeyRun.Moment] {
-        score.events.filter { !$0.isRest }.map { KeyRun.Moment(beat: Score.beat(atTick: $0.start), notes: $0.notes.map(\.pitch.midiNumber)) }
+        let keys = pitches.map(\.midiNumber), events = noteEvents, score = score
+        return together.map { notes in
+            KeyRun.Moment(beat: Score.beat(atTick: score.events[events[notes[0]]].start), notes: notes.map { keys[$0] })
+        }
     }
 
     public var bandTune: BandTune {
@@ -214,6 +296,12 @@ public struct TuneItem: QuizItem {
 }
 
 extension TuneItem: HintingItem {
+    /// With both hands, the note nearest the key that slipped, which is most likely the hand it was.
+    public func position(in judge: AnswerJudge) -> Int {
+        let open = walk(judge.played).open, keys = pitches.map(\.midiNumber), last = judge.played.last ?? 0
+        return open.min { abs(keys[$0] - last) < abs(keys[$1] - last) } ?? 0
+    }
+
     public func hint(_ miss: Miss) -> String {
         let hint = NoteHint(pitches[min(miss.position, pitches.count - 1)], played: miss.key)
         return miss.isShown ? hint.answer(nil) : hint.onTheKeyboard(nil)
@@ -222,7 +310,7 @@ extension TuneItem: HintingItem {
 
 /// First Tunes' settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct FirstTunesSettings: Codable, Sendable, Equatable {
-    public var hand = Hand.right
+    public var hand = TuneHands.right
     public var level = TuneLevel.all
     /// The next key is lit. Without, it's marked after two misses.
     public var lightsNextKey = true
@@ -245,7 +333,7 @@ public struct FirstTunesSettings: Codable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = FirstTunesSettings()
-        hand = (try? c.decodeIfPresent(Hand.self, forKey: .hand)) ?? d.hand
+        hand = (try? c.decodeIfPresent(TuneHands.self, forKey: .hand)) ?? d.hand
         level = (try? c.decodeIfPresent(TuneLevel.self, forKey: .level)) ?? d.level
         lightsNextKey = (try? c.decodeIfPresent(Bool.self, forKey: .lightsNextKey)) ?? d.lightsNextKey
         showsFingers = (try? c.decodeIfPresent(Bool.self, forKey: .showsFingers)) ?? d.showsFingers

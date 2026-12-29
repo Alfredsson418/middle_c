@@ -129,7 +129,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
 ### Keyboard and ear
 
 - **First Tunes**: play your first melodies with five fingers, from C and then from other places on the keyboard. The next key lights up
-  with the finger to use, and the app waits for you. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. Or answer the band, with only three notes to choose from.
+  with the finger to use, and the app waits for you. When one hand goes well, add the other: long notes first, then chords. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. Or answer the band, with only three notes to choose from.
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
   hesitate. Or improvise in the scale with a band (pop, blues, lo-fi, waltz or bossa nova), whose chords follow the scale you

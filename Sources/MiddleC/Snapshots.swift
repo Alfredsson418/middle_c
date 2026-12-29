@@ -782,14 +782,18 @@ enum Snapshots {
             book.entries[TuneItem(tune: tune, hand: .right).statsKey] = stats
         }
         return VStack(spacing: 16) {
-            TuneScore(item: mary, colors: [.green, .green, .orange, .green, .green], next: 5, showsFingers: true).frame(height: 260)
-            TuneFeedback(item: mary, next: 5, attempt: nil, hint: mary.hint(Miss(notes: [67], count: 1, position: 5)))
+            TuneScore(item: mary, colors: [.green, .green, .orange, .green, .green], next: [5], showsFingers: true).frame(height: 260)
+            TuneFeedback(item: mary, next: [5], attempt: nil, hint: mary.hint(Miss(notes: [67], count: 1, position: 5)))
             PianoKeyboardView(range: 48...83, heldNotes: [62], marks: [64: .accentColor, 62: .green], keyLabels: [60: "A", 62: "S", 64: "D", 65: "F", 67: "G"],
                               fingers: [60: 1, 62: 2, 64: 3, 65: 4, 67: 5]).frame(height: 150)
             PianoKeyboardView(range: 48...83, marks: [60: .accentColor], named: [60, 62, 64]).frame(height: 150)
-            TuneScore(item: left, colors: [], next: 0, showsFingers: true).frame(height: 260)
+            TuneScore(item: left, colors: [], next: [0], showsFingers: true).frame(height: 260)
+            ForEach([TuneItem(tune: mary.tune, hand: .both), TuneItem(tune: Tune.tune(id: "cuckoo")!, hand: .chords)], id: \.self) { item in
+                TuneScore(item: item, colors: [.green, .orange], next: item.together[1], showsFingers: true).frame(height: 420)
+                TuneFeedback(item: item, next: item.together[0], attempt: nil)
+            }
             ForEach(Tune.all.filter { $0 != mary.tune && $0 != left.tune }) { tune in
-                TuneScore(item: TuneItem(tune: tune, hand: .right), colors: [], next: nil, showsFingers: false).frame(height: tune.barCount > 8 ? 260 : 170)
+                TuneScore(item: TuneItem(tune: tune, hand: .right), colors: [], next: [], showsFingers: false).frame(height: tune.barCount > 8 ? 260 : 170)
             }
             TuneHeatmap(book: book)
         }

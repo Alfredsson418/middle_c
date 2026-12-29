@@ -62,7 +62,7 @@ struct LearningPathTests {
             odd.playBack.exercise = .chord
             odd.playBack.chordQualities = [.augmented]
             odd.namesFade = false
-            odd.firstTunes.hand = .left
+            odd.firstTunes.hand = .chords
             odd.firstTunes.level = .all
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
@@ -140,8 +140,8 @@ struct LearningPathTests {
     @Test("The percentage counts lessons, practice on its way and known stages, and is 100 only at the end")
     func percent() {
         let path = LearningPath.firstSteps
-        // 13 lessons and 8 practices.
-        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 21)
+        // 14 lessons and 9 practices.
+        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 23)
         var progress = PathProgress()
         #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 0)
         #expect(progress.percent(of: path, lessons: ["geography.groups"], book: StatsBook()) == 4)
@@ -149,7 +149,7 @@ struct LearningPathTests {
         let some = mastered(LearningPath.stage(id: "bassClef")!.practice.statsKeys.sorted().prefix(4))
         #expect(progress.percent(of: path, lessons: [], book: some) == 2)
         for stage in path.stages.dropLast() { progress.setKnown(true, stage) }
-        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 85)
+        #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 91)
         let last = path.stages.last!
         #expect(progress.percent(of: path, lessons: Set(last.lessons), book: StatsBook()) == 95)
         progress.setKnown(true, last)

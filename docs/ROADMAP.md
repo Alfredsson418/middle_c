@@ -32,7 +32,7 @@ place in the order are under [Future work](#future-work).
 | Finding a missed answer: in every mode at your own pace, what you missed stays, with hints, until you find it; only the first try counts | Done |
 | Missed answers come back after a few other questions, and once more later | Done |
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
-| First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hand | Done |
+| First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, or both with long notes or chords in the left, with the next key lit and finger numbers; then with the band; an easy call and response with three notes; stats per tune and hands | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
@@ -43,9 +43,9 @@ place in the order are under [Future work](#future-work).
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 4 for First Tunes, 4 for Finger Drumming; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
-| Learning paths: First Steps (8 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (13), Improvising (12) and Producing (10), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -179,7 +179,7 @@ our own.
 | Key Signatures | What a key signature is · Naming the major key · Minor keys |
 | Sight-Reading Phrases | Reading by shape · Before you play · How melodies move |
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
-| First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand |
+| First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand · Both hands together |
 | Scale Practice | Playing a scale evenly · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.
