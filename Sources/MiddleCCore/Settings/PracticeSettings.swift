@@ -51,6 +51,8 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var firstTunes = FirstTunesSettings()
     /// Chord Backing's own settings.
     public var backing = BackingSettings()
+    /// Loud and Soft's own settings.
+    public var dynamics = DynamicsSettings()
     /// Interval Reading's own settings.
     public var intervals = IntervalSettings()
     /// Scale Identification's own settings.
@@ -146,7 +148,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes, namesFade, backing
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes, namesFade, backing, dynamics
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -171,6 +173,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         playBack = try c.decodeIfPresent(PlayBackSettings.self, forKey: .playBack) ?? d.playBack
         firstTunes = (try? c.decodeIfPresent(FirstTunesSettings.self, forKey: .firstTunes)) ?? d.firstTunes
         backing = (try? c.decodeIfPresent(BackingSettings.self, forKey: .backing)) ?? d.backing
+        dynamics = (try? c.decodeIfPresent(DynamicsSettings.self, forKey: .dynamics)) ?? d.dynamics
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales
         scalePractice = (try? c.decodeIfPresent(ScalePracticeSettings.self, forKey: .scalePractice)) ?? d.scalePractice

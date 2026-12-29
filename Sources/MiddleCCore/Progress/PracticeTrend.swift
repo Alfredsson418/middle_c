@@ -119,6 +119,7 @@ extension Mastery.Measure {
         self = switch mode {
         case "rhythm", DrumSettings.groovesMode: .beatDistance
         case ScaleRunItem.mode: .unevenness
+        case DynamicsItem.mode: .none
         default: .responseTime
         }
     }

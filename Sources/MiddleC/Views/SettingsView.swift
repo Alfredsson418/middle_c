@@ -50,6 +50,9 @@ struct SettingsView: View {
             Tab("Backing", systemImage: "music.mic", value: BackingItem.mode) {
                 BackingSettingsForm()
             }
+            Tab("Touch", systemImage: "speaker.wave.3", value: DynamicsItem.mode) {
+                DynamicsSettingsForm()
+            }
             Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                 DrumSettingsForm()
             }

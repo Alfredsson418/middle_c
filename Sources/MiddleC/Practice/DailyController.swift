@@ -59,12 +59,17 @@ final class DailyController {
         return path.progress.next(in: path.chosen.stages, lessons: lessons.progress.completed)
     }
 
+    /// What a session can have in it. Loud and Soft takes a keyboard that senses touch.
+    private var modes: [String] {
+        PracticeMode.modes(of: instrument).map(\.id).filter { settings.value.daily.includes($0) && ($0 != DynamicsItem.mode || !input.midi.devices.isEmpty) }
+    }
+
     /// Makes a new plan if the day, the settings or the path's next step changed.
     func updatePlan() {
         path.update()
         let daily = settings.value.daily
         let key = PlanKey(day: PracticeDay(.now, calendar: .current), instrument: instrument, minutes: daily.minutes,
-                          modes: PracticeMode.modes(of: instrument).map(\.id).filter(daily.includes), step: pathStep)
+                          modes: modes, step: pathStep)
         guard key != planKey else { return }
         if let planKey, planKey.day != key.day || planKey.instrument != key.instrument { wantsNewPlan = false }
         planKey = key

@@ -137,6 +137,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
   hesitate. Or improvise in the scale with a band (pop, blues, lo-fi, waltz or bossa nova), whose chords follow the scale you
   choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
   back when it's your turn; it starts with two notes and grows as you go.
+- **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
+  This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming

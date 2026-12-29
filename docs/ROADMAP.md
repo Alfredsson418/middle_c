@@ -34,6 +34,7 @@ place in the order are under [Future work](#future-work).
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
 | First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, or both with long notes or chords in the left, with the next key lit and finger numbers; then with the band, whose tempo follows how it goes; an easy call and response with three notes; stats per tune and hands | Done |
 | Chord Backing: a chord for each bar from a chart, in any voicing, by yourself and then under the melody of a band whose tempo follows how it goes; 19 backings from two chords to seventh chords, a blues and tunes; keys shown with the root lowest or close together; stats per backing | Done |
+| Loud and Soft: seven ways of shaping a line (soft, strong, echo, louder, softer, swell, accents), judged by velocity on a scale set up for the player's own keyboard and hands; says what happened and what to try; stats per shape | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
@@ -44,10 +45,10 @@ place in the order are under [Future work](#future-work).
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 4 for Finger Drumming; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 6 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
-| Milestones: 53 things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
-| Learning paths: First Steps (9 stages), Sheet Music (13), Improvising (14) and Producing (12), each stage with lessons, practice in its own setup and a goal | Done |
+| Milestones: 55 things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -183,6 +184,7 @@ our own.
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 | First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand · Both hands together |
 | Chord Backing | Chords behind a melody · Small moves |
+| Loud and Soft | Loud and soft · Shaping a line |
 | Scale Practice | Playing a scale evenly · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.

@@ -189,6 +189,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringChords", "Mastering Chords", "Master playing the major and minor chords from their symbols", symbol: "square.stack.3d.up.fill", level: .mastery) { $0.mastered(of: triads) },
         Milestone("masteringScales", "Mastering Scales", "Get ten scales rated Mastered", symbol: "stairs", level: .mastery) { $0.mastered("scales", total: 10) },
         Milestone("masteringEar", "Golden Ear", "Master ten sounds by ear", symbol: "ear.badge.waveform", level: .mastery) { $0.mastered("playBack", total: 10) },
+        Milestone("masteringTouch", "Mastering Touch", "Have every way of shaping a line rated Mastered", symbol: "hand.point.up.braille", level: .mastery) {
+            $0.mastered(of: Set(DynamicsSettings().candidates().map(\.statsKey)))
+        },
         Milestone("masteringPads", "Mastering the Pads", "Master finding eight drums on your pads", symbol: "circle.grid.3x3.fill", level: .mastery, on: .drums) { $0.mastered(DrumSettings.padsMode, total: 8) },
         Milestone("fiftyMastered", "Fifty Mastered", "Get fifty things rated Mastered, of any kind", symbol: "star.leadinghalf.filled", on: nil) { $0.mastered(total: 50) },
         Milestone("twoHundredMastered", "Two Hundred Mastered", "Get two hundred things rated Mastered, of any kind", symbol: "star.fill", level: .mastery, on: nil) { $0.mastered(total: 200) },
@@ -251,6 +254,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("twelveBars", "Twelve Bars", "Play the chords of a twelve-bar blues without a slip", symbol: "guitars") {
             !$0.found(BackingItem.mode, suffixes: ["twelveBars"]).isEmpty
+        },
+        Milestone("firstShape", "More Than Notes", "Give a line its shape: louder, softer, or both", symbol: "speaker.wave.3") {
+            !$0.found(DynamicsItem.mode, suffixes: ["louder", "softer", "swell"]).isEmpty
         },
         Milestone("positions", "At Home Anywhere", "Play a tune from each of C, G, D and A", symbol: "hand.raised.fingers.spread") { facts in
             Set(facts.tunes.compactMap { Tune.tune(id: $0)?.position }).count == HandPosition.allCases.count
