@@ -70,6 +70,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   miss marks the keys. A new mode's item is a `HintingItem`; views show `ModeController`'s `hint`, `marks`, `tint` and `showsAnswer`.
   Keep the wording descriptive ("That was E"), without "wrong", red or a cross; notes that took another try are orange. Only sprints
   and playing with the beat, where there's no second try, mark misses in red.
+- **Missed answers come back**: `Comebacks` (Core) asks a missed item again after three other questions, then after eight. The mode
+  controllers consult it before `WeightedSelector`. Off (`missedComeBack: false`) where items are only good once, as phrases are.
 - **Persistence**: stats are Codable JSON in `~/Library/Application Support/<bundle id>/stats.json`, written
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern

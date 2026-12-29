@@ -41,7 +41,7 @@ struct PracticeView: View {
 
             FeedbackRow(attempt: quiz.lastAttempt, search: quiz.search, naming: settings.value.octaveNaming,
                         acceptAnyOctave: settings.value.acceptAnyOctave,
-                        emptyPick: settings.value.noteSetIsEmpty)
+                        emptyPick: settings.value.noteSetIsEmpty, isBack: quiz.isBack)
                 .frame(height: 44)
                 .padding(.bottom, 8)
 
@@ -250,6 +250,8 @@ struct FeedbackRow: View {
     let acceptAnyOctave: Bool
     /// The custom pick has nothing on this staff, so every note in range is being asked.
     let emptyPick: Bool
+    /// It was missed earlier, and came back.
+    var isBack = false
 
     var body: some View {
         Group {
@@ -260,7 +262,7 @@ struct FeedbackRow: View {
                 Text(search.hint(acceptAnyOctave: acceptAnyOctave, naming: naming))
             } else if let attempt {
                 if attempt.isCorrect {
-                    Label(attempt.item.pitch.name(naming), systemImage: "checkmark.circle.fill")
+                    Label(attempt.item.pitch.name(naming) + (isBack ? ": now you know it!" : ""), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 } else {
                     HStack(spacing: 8) {

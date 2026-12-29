@@ -253,7 +253,7 @@ private struct ScaleHintRow: View {
                 TempoStatus(tempo: $store.value.scales.tempo, session: session, result: quiz.lastAttempt?.tempo,
                             startOrStop: quiz.startOrStop)
             } else if let attempt = quiz.lastAttempt {
-                Text(attempt.isCorrect ? " " : "You found every note, after \(attempt.slips)")
+                Text(attempt.isCorrect ? quiz.praise : "You found every note, after \(attempt.slips)")
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
                 Text(quiz.hint ?? (item.answerMode == .ascending

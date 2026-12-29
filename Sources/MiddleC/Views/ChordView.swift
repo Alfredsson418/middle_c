@@ -164,7 +164,7 @@ private struct ChordFeedbackRow: View {
                 Text("\(item.spokenName.capitalizedFirst): \(item.pitches.map(\.pitchClassName).joined(separator: " "))")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(quiz.tint)
-                Text(quiz.hint ?? (attempt.isCorrect ? " " : "You found it"))
+                Text(quiz.hint ?? (attempt.isCorrect ? quiz.praise : "You found it"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {
