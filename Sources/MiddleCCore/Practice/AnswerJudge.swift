@@ -13,6 +13,9 @@ public enum ExpectedAnswer: Sendable, Equatable {
     case run([Int])
     /// Pitch classes (0…11) in any order, each once.
     case pitchClasses(Set<Int>)
+    /// Chords in order, as pitch classes: any voicing, together or one note at a time. A key outside the chord is flagged and
+    /// the chord stays. Keys held over from the chord before count too.
+    case chords([Set<Int>])
 }
 
 /// How a chord answer is compared with the target.
@@ -46,6 +49,8 @@ public struct AnswerJudge: Sendable, Equatable {
     public private(set) var missesInARow = 0
     /// Position in a sequence, or how many set members were found.
     public private(set) var progress = 0
+    /// Where in a sequence something else was played.
+    public private(set) var missedAt: Set<Int> = []
     public private(set) var isFinished = false
     private var held: Set<Int> = []
     /// How far from the written octave a run is played.
@@ -58,8 +63,11 @@ public struct AnswerJudge: Sendable, Equatable {
 
     public mutating func handle(noteOn note: Int) -> Outcome {
         guard !isFinished else { return .pending }
-        let mistakesBefore = mistakes
-        defer { missesInARow = mistakes > mistakesBefore ? missesInARow + 1 : 0 }
+        let mistakesBefore = mistakes, progressBefore = progress
+        defer {
+            missesInARow = mistakes > mistakesBefore ? missesInARow + 1 : 0
+            if mistakes > mistakesBefore { missedAt.insert(progressBefore) }
+        }
         played.append(note)
         held.insert(note)
         switch expectation {
@@ -96,6 +104,24 @@ public struct AnswerJudge: Sendable, Equatable {
             if progress == notes.count { return finish(correct: mistakes == 0) }
             return .step(note: note, correct: correct)
 
+        case .chords(let chords):
+            let pc = Self.pitchClass(note), chord = chords[progress], last = progress > 0 ? chords[progress - 1] : nil
+            guard chord.contains(pc) else {
+                // A note doubled a moment after the chord was complete still belongs to that one.
+                if let last, last.contains(pc), held.contains(where: { $0 != note && last.contains(Self.pitchClass($0)) }) { return .pending }
+                mistakes += 1
+                return .step(note: note, correct: false)
+            }
+            found.insert(pc)
+            // The same chord again has to be played again.
+            let heldOver = last == chord ? [] : Set(held.map(Self.pitchClass))
+            if chord.isSubset(of: found.union(heldOver)) {
+                progress += 1
+                found = []
+            }
+            if progress == chords.count { return finish(correct: mistakes == 0) }
+            return .step(note: note, correct: true)
+
         case .pitchClasses(let classes):
             let pc = Self.pitchClass(note)
             if found.contains(pc) { return .pending }
@@ -129,7 +155,7 @@ public struct AnswerJudge: Sendable, Equatable {
         case .run(let notes):
             return [progress == 0 ? NoteHint.nearest(notes[0], to: played.last ?? notes[0]) : notes[progress] + octaveOffset]
         case .groups(let groups): return groups[progress].filter { !found.contains($0) }
-        case .note, .chord, .pitchClasses: return []
+        case .note, .chord, .pitchClasses, .chords: return []
         }
     }
 

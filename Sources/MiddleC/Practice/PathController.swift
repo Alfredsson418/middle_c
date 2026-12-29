@@ -23,6 +23,7 @@ final class PathController {
     fileprivate let scales: ScaleController
     fileprivate let scaleRuns: ScaleRunController
     fileprivate let tunes: TuneController
+    fileprivate let backings: BackingController
     fileprivate let chords: ChordController
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
@@ -48,6 +49,7 @@ final class PathController {
         scales = .scales(settings: own, stats: stats, sound: sound, input: input)
         scaleRuns = .scaleRuns(settings: own, stats: stats, input: input)
         tunes = TuneController(settings: own, stats: stats, band: band, input: input)
+        backings = BackingController(settings: own, stats: stats, band: band, input: input)
         chords = .chords(settings: own, stats: stats, sound: sound, input: input)
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
@@ -112,6 +114,9 @@ final class PathController {
         own.firstTunes.bpm = changed.firstTunes.bpm
         own.firstTunes.bandVolume = changed.firstTunes.bandVolume
         own.firstTunes.tempoFollows = changed.firstTunes.tempoFollows
+        own.backing.bpm = changed.backing.bpm
+        own.backing.bandVolume = changed.backing.bandVolume
+        own.backing.tempoFollows = changed.backing.tempoFollows
         if own != settings.value { settings.value = own }
     }
 }
@@ -141,6 +146,7 @@ extension View {
             .environment(path.scales)
             .environment(path.scaleRuns)
             .environment(path.tunes)
+            .environment(path.backings)
             .environment(path.chords)
             .environment(path.keySignatures)
             .environment(path.sightReading)

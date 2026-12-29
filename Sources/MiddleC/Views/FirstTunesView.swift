@@ -48,7 +48,10 @@ struct FirstTunesView: View {
             if exercise == .tunes {
                 ToolbarItem { TuneMenu(settings: $settings.value.firstTunes, isFixed: hasFixedSetup) }
             }
-            ToolbarItem { TuneBandMenu(settings: $settings.value.firstTunes) }
+            ToolbarItem {
+                BandTempoMenu(bpm: $settings.value.firstTunes.bpm, range: FirstTunesSettings.tempoRange, follows: $settings.value.firstTunes.tempoFollows,
+                              volume: $settings.value.firstTunes.bandVolume)
+            }
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -141,33 +144,6 @@ private struct TuneMenu: View {
             }
         }
         .help("Choose a tune, which hands play it and how much help you get")
-    }
-}
-
-/// The band's tempo and volume.
-private struct TuneBandMenu: View {
-    @Binding var settings: FirstTunesSettings
-    @Environment(Band.self) private var band
-    @State private var isShown = false
-
-    var body: some View {
-        Button("\(band.isRunning && band.bpm > 0 ? band.bpm : settings.bpm) BPM") { isShown = true }
-            .monospacedDigit()
-            .help("The band’s tempo and volume")
-            .popover(isPresented: $isShown, arrowEdge: .bottom) {
-                Form {
-                    TempoRow(bpm: $settings.bpm, range: FirstTunesSettings.tempoRange)
-                    Toggle(isOn: $settings.tempoFollows) {
-                        Text("Follow my playing")
-                        Text("Starts at this tempo, then a little faster after each round with every note, and slower if it gets hard")
-                    }
-                    LabeledContent("Volume") { Slider(value: $settings.bandVolume, in: 0...1).labelsHidden() }
-                }
-                .formStyle(.grouped)
-                .scrollDisabled(true)
-                .frame(width: 400)
-                .fixedSize(horizontal: false, vertical: true)
-            }
     }
 }
 

@@ -68,6 +68,10 @@ public struct BandTune: Sendable, Equatable {
     public let style: BandStyle
     /// One for each bar.
     public let chords: [SpelledChord]
+    /// Played on top, by a part of its own.
+    public var melody: [BandNote] = []
+    /// Off when the player has the chords.
+    public var hasChords = true
 
     public init(scale: Scale, style: BandStyle) {
         self.scale = scale
@@ -151,10 +155,14 @@ public struct BandTune: Sendable, Equatable {
 
     // MARK: What each part plays
 
+    public var parts: [BandPart] {
+        BandPart.accompaniment.filter { $0 != .chords || hasChords } + (melody.isEmpty ? [] : [.lead])
+    }
+
     /// Every note of the form, in order.
     public var notes: [BandNote] {
         let patterns = Patterns(style)
-        var all: [BandNote] = []
+        var all = melody
         for (bar, chord) in chords.enumerated() {
             let start = Double(bar * beatsPerBar)
             let isLast = bar == chords.count - 1
@@ -167,7 +175,7 @@ public struct BandTune: Sendable, Equatable {
                 all.append(BandNote(part: .bass, beat: start + beat(ofStep: step), length: length, note: Self.bassNote(tone, of: chord),
                                     velocity: step == 0 ? 96 : 84))
             }
-            for (step, length) in patterns.comping {
+            for (step, length) in hasChords ? patterns.comping : [] {
                 for note in Self.voicing(of: chord) {
                     all.append(BandNote(part: .chords, beat: start + beat(ofStep: step), length: length, note: note, velocity: step == 0 ? 72 : 62))
                 }

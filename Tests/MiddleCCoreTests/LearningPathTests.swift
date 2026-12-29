@@ -64,6 +64,8 @@ struct LearningPathTests {
             odd.namesFade = false
             odd.firstTunes.hand = .chords
             odd.firstTunes.level = .all
+            odd.backing.level = .twoChords
+            odd.backing.shape = .close
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")

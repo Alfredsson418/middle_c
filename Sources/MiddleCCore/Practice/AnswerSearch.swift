@@ -258,7 +258,7 @@ extension HintingItem {
     public var isSearchable: Bool {
         switch expectation(acceptAnyOctave: false) {
         case .note, .chord: true
-        case .sequence, .groups, .run, .pitchClasses: false
+        case .sequence, .groups, .run, .pitchClasses, .chords: false
         }
     }
 }

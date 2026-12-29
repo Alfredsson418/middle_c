@@ -105,6 +105,8 @@ public struct Milestone: Identifiable, Sendable {
         case tuneWithBand
         /// A phrase of the band's played back.
         case answeredBand
+        /// Every chord of a backing, under the band's melody.
+        case backedBand
     }
 
     /// Kept in the stats file: don't rename.
@@ -243,6 +245,12 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("tuneWithChords", "A Tune and Its Chords", "Play a tune with chords in the left hand", symbol: "square.stack.3d.up") {
             !$0.found(TuneItem.mode, suffixes: ["-chords"]).isEmpty
+        },
+        Milestone("backedBand", "One of the Band", "Play every chord of a backing while the band plays the melody", symbol: "music.mic") {
+            $0.book.milestoneEvents.contains(Event.backedBand.rawValue)
+        },
+        Milestone("twelveBars", "Twelve Bars", "Play the chords of a twelve-bar blues without a slip", symbol: "guitars") {
+            !$0.found(BackingItem.mode, suffixes: ["twelveBars"]).isEmpty
         },
         Milestone("positions", "At Home Anywhere", "Play a tune from each of C, G, D and A", symbol: "hand.raised.fingers.spread") { facts in
             Set(facts.tunes.compactMap { Tune.tune(id: $0)?.position }).count == HandPosition.allCases.count

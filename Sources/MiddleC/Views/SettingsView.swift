@@ -47,6 +47,9 @@ struct SettingsView: View {
             Tab("Tunes", systemImage: "hand.raised.fingers.spread", value: TuneItem.mode) {
                 FirstTunesSettingsForm()
             }
+            Tab("Backing", systemImage: "music.mic", value: BackingItem.mode) {
+                BackingSettingsForm()
+            }
             Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                 DrumSettingsForm()
             }
@@ -60,7 +63,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 860)
+        .frame(width: 980)
         .frame(minHeight: 420)
     }
 }
