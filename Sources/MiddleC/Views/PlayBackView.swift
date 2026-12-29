@@ -317,7 +317,7 @@ struct PlayBackHeatmaps: View {
         }
         VStack(alignment: .leading, spacing: 10) {
             Text("Chords").font(.headline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72, maximum: 72), spacing: 2)], alignment: .leading, spacing: 2) {
+            PageGrid(columns: .fitting(width: 72), spacing: 2) {
                 ForEach(ChordQuality.allCases, id: \.self) { quality in
                     cell(PlayBackItem.chordKey(quality), "C\(quality.symbolSuffix)", quality.title, asked).frame(width: 72, height: 42)
                 }

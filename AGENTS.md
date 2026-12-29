@@ -49,6 +49,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
     a `Settings` scene opened with ⌘,).
   - SF Symbols, system fonts, semantic colours (`.primary`, `.secondary`, `.tint`, system green/red for
     right/wrong), materials. Automatic light/dark mode.
+  - On a page that scrolls, use `PageGrid`, not `LazyVGrid`: a lazy grid guesses the height of rows off screen, and the page jumps when
+    they come into view. Lazy stacks are for long lists of equal rows.
   - No custom window chrome, hard-coded colours or web-style UI. Custom drawing is limited to the staff and
     piano keyboard (`Canvas`), and even those use system colours.
 - **Concurrency.** View models are `@Observable @MainActor`. CoreMIDI callbacks run on CoreMIDI's own thread:

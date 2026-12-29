@@ -117,7 +117,7 @@ struct MilestoneSection: View {
     }
 
     private func grid(_ reached: [(milestone: Milestone, day: PracticeDay?)], _ ahead: [Milestone]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+        PageGrid(columns: .adaptive(minimum: 200), spacing: 12) {
             ForEach(reached, id: \.milestone.id) { milestone, day in
                 MilestoneCell(milestone: milestone, isReached: true, detail: day.flatMap(date).map { "Reached \($0)" } ?? "Reached")
             }
