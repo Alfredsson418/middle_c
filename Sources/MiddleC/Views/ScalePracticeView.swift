@@ -479,7 +479,7 @@ struct ScaleRunHeatmap: View {
             ForEach(shownTypes, id: \.self) { type in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(type.title.capitalizedFirst).font(.headline)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 52, maximum: 52), spacing: 2)], alignment: .leading, spacing: 2) {
+                    PageGrid(columns: .fitting(width: 52), spacing: 2) {
                         ForEach(Scale.tonics(for: type), id: \.self) { tonic in
                             let scale = Scale(tonic: tonic, type: type)
                             HeatmapCell(label: tonic.description, stats: book.entries[ScaleRunItem.statsKey(scale)], name: scale.name,

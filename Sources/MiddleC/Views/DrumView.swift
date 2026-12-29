@@ -399,7 +399,7 @@ struct GrooveStatisticsView: View {
     }
 }
 
-private let drumColumns = Array(repeating: GridItem(.fixed(104), spacing: 8), count: 6)
+private let drumColumns = PageGrid.Columns.fixed(count: 6, width: 104)
 
 struct PadHeatmap: View {
     let book: StatsBook
@@ -407,7 +407,7 @@ struct PadHeatmap: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Finding the Pads").font(.headline)
-            LazyVGrid(columns: drumColumns, alignment: .leading, spacing: 8) {
+            PageGrid(columns: drumColumns, spacing: 8) {
                 ForEach(DrumPiece.allCases.reversed(), id: \.self) { piece in
                     HeatmapCell(label: piece.shortTitle, stats: book.entries[DrumPieceItem.statsKey(piece)], name: piece.title).frame(height: 42)
                 }
@@ -434,7 +434,7 @@ struct GrooveHeatmaps: View {
             }
         }
         section("How Each Drum Lands") {
-            LazyVGrid(columns: drumColumns, alignment: .leading, spacing: 10) {
+            PageGrid(columns: drumColumns, spacing: 8, rowSpacing: 10) {
                 ForEach(DrumPiece.allCases.reversed().filter { piece in Groove.all.contains { $0.pieces.contains(piece) } }, id: \.self) { piece in
                     let stats = book.entries[Groove.hitKey(piece)]
                     VStack(spacing: 4) {
