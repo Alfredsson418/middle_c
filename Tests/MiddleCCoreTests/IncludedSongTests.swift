@@ -62,6 +62,24 @@ import Testing
         }
     }
 
+    @Test func restsClearTheOtherVoice() throws {
+        for included in IncludedSong.all {
+            let score = try included.song().score, shifts = score.restShifts()
+            for (index, rest) in score.events.enumerated() where rest.isRest && !rest.isBarRest {
+                let reach = rest.symbol.value.restPositions
+                for other in score.events where other.start == rest.start && other.staff == rest.staff && other.voice != rest.voice {
+                    for note in other.notes {
+                        let position = score.clefs[other.staff].staffPosition(of: note.pitch)
+                        #expect(!(reach.lowerBound + shifts[index] - 1...reach.upperBound + shifts[index] + 1).contains(position), "\(included.title), bar \(score.bar(of: rest) + 1)")
+                    }
+                }
+            }
+        }
+        // The lower voice's go down, and one voice by itself keeps its rests where they are.
+        #expect(try song(right: "r r r|C4-.", left: "G2-.|F-.", lower: "r C2-|F2-.").restShifts().contains { $0 < -4 })
+        #expect(try song(right: "r C4-|C-.", left: "r|r").restShifts().allSatisfy { $0 == 0 })
+    }
+
     @Test func refusesWhatDoesNotAddUp() {
         #expect(throws: IncludedSong.NotationError.self) { try song(right: "C4 D|E- F|G-.", left: "r|r|r|r") }
         #expect(throws: IncludedSong.NotationError.self) { try song(right: "C4-.|E-|G-.", left: "r|r|r") }

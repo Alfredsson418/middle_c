@@ -163,6 +163,29 @@ public struct Score: Sendable, Hashable {
     /// Bars where a staff has two voices, by staff.
     var sharedBars: Set<[Int]> { Set(events.filter { $0.voice == 1 }.map { [$0.staff, bar(of: $0)] }) }
 
+    /// How many staff positions each rest is moved by, by event. Where two voices share a staff the upper one's rests go up and
+    /// the lower one's down, as far as it takes to clear the other voice's notes at that moment.
+    public func restShifts() -> [Int] {
+        let shared = sharedBars
+        var shifts = Array(repeating: 0, count: events.count)
+        guard !shared.isEmpty else { return shifts }
+        for (index, event) in events.enumerated() where event.isRest && shared.contains([event.staff, bar(of: event)]) {
+            let isUpper = event.voice == 0
+            var shift = 4
+            // A bar's rest stands in the middle, away from the notes.
+            let others = event.isBarRest ? [] : events.filter { $0.start == event.start && $0.staff == event.staff && $0.voice != event.voice }
+            let positions = others.flatMap { other in other.notes.map { clefs[event.staff].staffPosition(of: $0.pitch) } }
+            let (rest, gap) = (event.symbol.value.restPositions, 2)
+            if isUpper, let highest = positions.max() {
+                while rest.lowerBound + shift < highest + gap { shift += 2 }
+            } else if !isUpper, let lowest = positions.min() {
+                while rest.upperBound - shift > lowest - gap { shift += 2 }
+            }
+            shifts[index] = isUpper ? shift : -shift
+        }
+        return shifts
+    }
+
     /// Which way each stem goes: by itself, or for a whole beam by its note furthest from the middle line.
     public func stems() -> [StemDirection] {
         let middle = (Clef.bottomLinePosition + Clef.topLinePosition) / 2
@@ -180,6 +203,19 @@ public struct Score: Sendable, Hashable {
             for index in group.events { stems[index] = common }
         }
         return stems
+    }
+}
+
+extension RhythmSymbol.Value {
+    /// The staff positions a rest reaches over where it usually stands.
+    public var restPositions: ClosedRange<Int> {
+        switch self {
+        case .whole: 5...6
+        case .half: 4...5
+        case .quarter: 1...7
+        case .eighth: 2...6
+        case .sixteenth: 0...6
+        }
     }
 }
 

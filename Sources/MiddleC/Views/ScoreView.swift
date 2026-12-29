@@ -76,8 +76,8 @@ struct ScoreEngraver {
     let score: Score
     let layouts: [ChordLayout]
     let triplets: [[Int]]
-    /// Bars where a staff has two voices, whose rests then make room for each other.
-    private let sharedBars: Set<[Int]>
+    /// Staff positions each rest is moved by, where a staff has two voices.
+    let restShifts: [Int]
     let stems: [StemDirection]
     let beams: [Score.BeamGroup]
     /// Room for notes far from the staff, beyond what every line has.
@@ -100,12 +100,17 @@ struct ScoreEngraver {
         }
         self.stems = stems
         triplets = score.tripletGroups
-        sharedBars = Set(score.events.filter { $0.voice == 1 }.map { [$0.staff, score.bar(of: $0)] })
+        restShifts = score.restShifts()
         self.beams = beams
 
         // Notes, with their stems, that go further out than there's room for anyway.
         var above: CGFloat = 0, below: CGFloat = 0
         for (index, event) in score.events.enumerated() {
+            if event.isRest, restShifts[index] != 0 {
+                let rest = event.symbol.value.restPositions
+                if event.staff == 0 { above = max(above, CGFloat(rest.upperBound + restShifts[index]) / 2 - 4) }
+                if event.staff == score.clefs.count - 1 { below = max(below, -CGFloat(rest.lowerBound + restShifts[index]) / 2) }
+            }
             let positions = layouts[index].heads.map(\.position)
             guard let low = positions.min(), let high = positions.max() else { continue }
             let stem: CGFloat = event.symbol.value == .whole ? 0.6 : beamed.contains(index) ? 4.5 : 3.6
@@ -138,11 +143,6 @@ struct ScoreEngraver {
             }
             return row
         }
-    }
-
-    /// Staff positions a rest is moved by: up for the upper of two voices, down for the lower.
-    func restShift(_ event: Score.Event) -> Int {
-        sharedBars.contains([event.staff, score.bar(of: event)]) ? (event.voice == 0 ? 4 : -4) : 0
     }
 
     func leadIn(isFirst: Bool) -> CGFloat {
@@ -367,7 +367,7 @@ private struct ScoreRenderer {
             guard let place = places[index] else { continue }
             if event.isRest {
                 let value = event.isBarRest ? .whole : event.symbol.value
-                let shift = engraver.restShift(event)
+                let shift = engraver.restShifts[index]
                 let y = place.geometry.y(forPosition: (value == .whole ? 6 : 4) + shift)
                 context.fill(RhythmGlyph.rest(value, s: s).offsetBy(dx: place.x, dy: y), with: .color(.primary))
                 if event.symbol.isDotted, !event.isBarRest {
