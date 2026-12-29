@@ -30,3 +30,6 @@ DerivedData/
 
 # Local agent settings (per-machine permissions)
 .claude/settings.local.json
+
+# Your own music files. They may be under copyright, and this repository is public.
+/songs/
