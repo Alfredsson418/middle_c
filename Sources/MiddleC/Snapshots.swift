@@ -27,7 +27,7 @@ enum Snapshots {
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
-                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs
+                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs + [("songs-fitted", AnyView(fittedSong))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -357,6 +357,14 @@ enum Snapshots {
             }
             return pages.enumerated().map { ("songs-\(level)-\($0 + 1)", AnyView(songSheet($1, spacing: spacing))) }
         }
+    }
+
+    /// Für Elise as written, and for 49 keys.
+    private static var fittedSong: some View {
+        let item = SongLibrary.included.flatMap(\.items).first { $0.id == "included:elise-2" }!
+        var song = item.song
+        song.score = song.score.fitted(to: KeyboardSize.keys49.range)
+        return songSheet([item, SongLibrary.Item(id: "fitted", url: nil, song: song)], spacing: 5)
     }
 
     private static func songSheet(_ items: [SongLibrary.Item], spacing: CGFloat) -> some View {

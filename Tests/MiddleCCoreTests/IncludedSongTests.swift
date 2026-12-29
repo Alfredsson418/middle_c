@@ -15,8 +15,8 @@ import Testing
             #expect(!events.isEmpty)
             for event in events {
                 let keys = event.notes.map(\.pitch.midiNumber)
-                // On a keyboard with 61 keys, and an octave wide; a composer may ask for a ninth.
-                #expect(keys.allSatisfy { (36...96).contains($0) } && keys.last! - keys[0] <= (included.level == .hard ? 14 : 12), "\(included.title), bar \(song.score.bar(of: event) + 1)")
+                // An octave wide; a composer may ask for a ninth.
+                #expect(keys.allSatisfy { KeyboardSize.keys88.range.contains($0) } && keys.last! - keys[0] <= (included.level == .hard ? 14 : 12), "\(included.title), bar \(song.score.bar(of: event) + 1)")
             }
         }
         // A tie leads to the same note.
