@@ -62,7 +62,7 @@ enum SoundCheck {
                 let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo))
                 let took = start.duration(to: .now).seconds
                 var parts: [Float] = []
-                for part in BandPart.allCases {
+                for part in BandPart.accompaniment {
                     parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, parts: [part])))
                 }
                 let ok = full < 1 && parts.allSatisfy { $0 > 0.02 }
@@ -71,6 +71,16 @@ enum SoundCheck {
             } catch {
                 print("✘ Band, \(style.title): \(error)")
             }
+        }
+        do {
+            var rng = SystemRandomNumberGenerator()
+            let phrase = CallPhrase.make(in: Scale(tonic: PitchName("C")!, type: .major), length: 6, style: .pop, using: &rng)
+            let start = ContinuousClock.now
+            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: BandTune.beatsPerBar, bpm: 100, parts: [.lead]))
+            print("\(level > 0.02 && level < 1 ? "✔" : "✘") Call and response: peak \(String(format: "%.2f", level)), "
+                  + "rendered in \(String(format: "%.2f", start.duration(to: .now).seconds)) s")
+        } catch {
+            print("✘ Call and response: \(error)")
         }
         // Really played, silently: counts in, reaches the first bar, and goes over to another tune.
         let band = Band()

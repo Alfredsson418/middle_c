@@ -12,14 +12,14 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all))),
+                                                   + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -747,11 +747,63 @@ enum Snapshots {
             ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
             ScaleRunFeedback(item: one, attempt: nil, hint: "That was F. The next note is a half step higher.").frame(height: 40)
+            callReadouts
             ImproviseReadout(play: play)
             ImproviseReadout(play: outside)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             ScaleRunHeatmap(settings: settings, book: book)
+        }
+    }
+
+    /// Names that fade: beside a new note, on both staves, and on the keys that aren't learnt yet.
+    private static var newNameSheet: some View {
+        func note(_ name: String, _ clef: Clef) -> PracticeItem { PracticeItem(pitch: p(name), clef: clef) }
+        return VStack(spacing: 16) {
+            HStack(spacing: 16) {
+                StaffView(kind: .single(.bass), note: note("F3", .bass), name: "F3")
+                StaffView(kind: .single(.treble), note: note("F#4", .treble), name: "F♯4")
+                StaffView(kind: .single(.bass), note: note("G3", .bass), aside: StaffEvent(note("F3", .bass), color: .secondary), name: "G3")
+            }
+            .frame(height: 190)
+            StaffView(kind: .grand, note: note("E4", .treble), name: "E4").frame(height: 260)
+            PianoKeyboardView(range: 36...71, named: [52, 53, 55]).frame(height: 120)
+        }
+    }
+
+    /// First Tunes: every tune, one halfway with a slip, the left hand, and the keys with their fingers.
+    private static var firstTunesSheet: some View {
+        let mary = TuneItem(tune: Tune.tune(id: "mary")!, hand: .right), left = TuneItem(tune: Tune.tune(id: "odeToJoy")!, hand: .left)
+        var rng = SeededRandomNumberGenerator(seed: 9)
+        var book = StatsBook()
+        for tune in Tune.all.prefix(5) {
+            var stats = NoteStats()
+            for _ in 0..<6 { stats.record(isCorrect: Int.random(in: 0..<4, using: &rng) > 0, responseTime: .seconds(.random(in: 0.8...3, using: &rng)), at: .now) }
+            book.entries[TuneItem(tune: tune, hand: .right).statsKey] = stats
+        }
+        return VStack(spacing: 16) {
+            TuneScore(item: mary, colors: [.green, .green, .orange, .green, .green], next: 5, showsFingers: true).frame(height: 260)
+            TuneFeedback(item: mary, next: 5, attempt: nil, hint: mary.hint(Miss(notes: [67], count: 1, position: 5)))
+            PianoKeyboardView(range: 48...83, heldNotes: [62], marks: [64: .accentColor, 62: .green], keyLabels: [60: "A", 62: "S", 64: "D", 65: "F", 67: "G"],
+                              fingers: [60: 1, 62: 2, 64: 3, 65: 4, 67: 5]).frame(height: 150)
+            PianoKeyboardView(range: 48...83, marks: [60: .accentColor], named: [60, 62, 64]).frame(height: 150)
+            TuneScore(item: left, colors: [], next: 0, showsFingers: true).frame(height: 260)
+            ForEach(Tune.all.filter { $0 != mary.tune && $0 != left.tune }) { tune in
+                TuneScore(item: TuneItem(tune: tune, hand: .right), colors: [], next: nil, showsFingers: false).frame(height: tune.barCount > 8 ? 260 : 170)
+            }
+            TuneHeatmap(book: book)
+        }
+    }
+
+    /// Call and response: the player's turn, and a phrase that was played back.
+    private static var callReadouts: some View {
+        var rng = SeededRandomNumberGenerator(seed: 8)
+        var game = CallAndResponse(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .pop, length: 5, using: &rng)
+        let phrase = game.phrase
+        for index in 0..<3 { game.play(phrase.notes[index], atBeat: phrase.beats[index]) }
+        return HStack(spacing: 24) {
+            CallReadout(game: game, phase: .answering, answered: nil)
+            CallReadout(game: game, phase: .waiting, answered: (phrase, .clean(inTime: true)))
         }
     }
 

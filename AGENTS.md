@@ -70,6 +70,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   miss marks the keys. A new mode's item is a `HintingItem`; views show `ModeController`'s `hint`, `marks`, `tint` and `showsAnswer`.
   Keep the wording descriptive ("That was E"), without "wrong", red or a cross; notes that took another try are orange. Only sprints
   and playing with the beat, where there's no second try, mark misses in red.
+- **Missed answers come back**: `Comebacks` (Core) asks a missed item again after three other questions, then after eight. The mode
+  controllers consult it before `WeightedSelector`. Off (`missedComeBack: false`) where items are only good once, as phrases are.
 - **Persistence**: stats are Codable JSON in `~/Library/Application Support/<bundle id>/stats.json`, written
   atomically (not SwiftData); `--debug` runs use `<bundle id>.debug/` so fake answers never touch real data.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
@@ -131,7 +133,18 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
   own. Improvising is never scored or recorded.
   The band there is a `BandTune` (Core: a chord for each bar, built from the scale, and what each part plays) that `Band` renders to a
-  buffer and loops; `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
+  buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
+  Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
+  next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).
+- **Small steps** (`Practice/SmallSteps.swift`): with the note set `.growing`, Note Identification asks `PracticeSettings.asked(stats:)`, three
+  notes and one more as they're learnt; `candidates()` is still all that can come up, for goals and the keyboard's range. `namesFade`
+  shows a note's name above it, then only on its key, then not at all. Both are worked out from the stats, never saved, and off in a sprint.
+  First Steps sets both.
+- **First Tunes** (`Sources/MiddleCCore/FirstTunes/`): `Tune.all` is data: a line of letters with note values, a chord per bar, all on the five
+  white keys from C (`FirstTunesTests` checks that). Only melodies that are traditional or long out of copyright. `TuneController` waits
+  for each note by itself, and with the band judges a `KeyRun` per round on `Band.grid`; nothing is red there, as it's for beginners.
+  A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
+  The daily session leaves the mode out until it's been opened. The `first-tunes` snapshot sheet shows it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own

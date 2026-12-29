@@ -153,7 +153,7 @@ private struct KeySignatureFeedbackRow: View {
                 Text(answer(item, naming))
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(quiz.tint)
-                Text(quiz.hint ?? (attempt.isCorrect ? " " : "You found it"))
+                Text(quiz.hint ?? (attempt.isCorrect ? quiz.praise : "You found it"))
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else if let item = quiz.session.currentItem {

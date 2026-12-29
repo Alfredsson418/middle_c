@@ -33,6 +33,7 @@ struct MiddleCApp: App {
     @State private var intervals: IntervalController
     @State private var scales: ScaleController
     @State private var scaleRuns: ScaleRunController
+    @State private var tunes: TuneController
     @State private var improvisation: ImprovisationController
     @State private var chords: ChordController
     @State private var keySignatures: KeySignatureController
@@ -50,7 +51,8 @@ struct MiddleCApp: App {
     @State private var sound: SoundController
     @State private var metronome = Metronome()
     @State private var drone = Drone()
-    @State private var band = Band()
+    @State private var band: Band
+    @State private var calls: CallController
 
     init() {
         let settings = SettingsStore()
@@ -69,6 +71,10 @@ struct MiddleCApp: App {
         _intervals = State(initialValue: .intervals(settings: settings, stats: stats, sound: sound, input: input))
         _scales = State(initialValue: .scales(settings: settings, stats: stats, sound: sound, input: input))
         _scaleRuns = State(initialValue: .scaleRuns(settings: settings, stats: stats, input: input))
+        let band = Band()
+        _band = State(initialValue: band)
+        _tunes = State(initialValue: TuneController(settings: settings, stats: stats, band: band, input: input))
+        _calls = State(initialValue: CallController(settings: settings, band: band, input: input))
         _improvisation = State(initialValue: ImprovisationController(input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
@@ -78,7 +84,7 @@ struct MiddleCApp: App {
         _songs = State(initialValue: SongController(settings: settings, stats: stats, sound: sound, input: input))
         _library = State(initialValue: SongLibrary(bundleID: LaunchOptions.isDebug ? bundleID + ".debug" : bundleID))
         _lessonInput = State(initialValue: LessonInput(input: input))
-        let path = PathController(settings: settings, stats: stats, sound: sound, input: input)
+        let path = PathController(settings: settings, stats: stats, sound: sound, band: band, input: input)
         _path = State(initialValue: path)
         let lessons = LessonStore()
         _lessons = State(initialValue: lessons)
@@ -102,6 +108,7 @@ struct MiddleCApp: App {
                 .environment(intervals)
                 .environment(scales)
                 .environment(scaleRuns)
+                .environment(tunes)
                 .environment(improvisation)
                 .environment(chords)
                 .environment(keySignatures)
@@ -119,6 +126,7 @@ struct MiddleCApp: App {
                 .environment(sound)
                 .environment(drone)
                 .environment(band)
+                .environment(calls)
                 .environment(metronome)
                 .task { input.start() }
                 // Paused from when the monitor comes to the front until this window does, or the monitor closes.

@@ -31,6 +31,11 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
 
 public enum BandPart: CaseIterable, Sendable {
     case drums, bass, chords
+    /// Phrases to play back, in call and response.
+    case lead
+
+    /// What plays all the time.
+    public static let accompaniment: [BandPart] = [.drums, .bass, .chords]
 }
 
 /// One note of the band's, in quarter-note beats from the start of the form.
@@ -60,6 +65,14 @@ public struct BandTune: Sendable, Equatable {
         chords = Self.degrees(scale.type, style).map { degree in
             Self.chord(on: degree, of: scale, style: style)
         }
+    }
+
+    /// Chords of your own: for a melody that has some already.
+    public init(scale: Scale, style: BandStyle, chords: [SpelledChord]) {
+        precondition(!chords.isEmpty, "at least a bar")
+        self.scale = scale
+        self.style = style
+        self.chords = chords
     }
 
     public var beats: Int { chords.count * Self.beatsPerBar }

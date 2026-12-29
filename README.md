@@ -8,7 +8,7 @@ finger drumming too. Play the answers on a MIDI keyboard or pads, on the Mac's o
   <img src="docs/images/screenshot-light.png" alt="Note Identification: a note on the grand staff, the sidebar with the instrument menu and the practice modes, and an on-screen piano showing which Mac keys play which notes." width="800">
 </picture>
 
-- **Piano and finger drumming**, with twelve practice modes, each with short lessons, and practice that brings up what you find hard more often
+- **Piano and finger drumming**, with thirteen practice modes, each with short lessons, and practice that brings up what you find hard more often
 - **A daily session** of 5 to 15 minutes that picks what to practise, with a calendar and reminders
 - **For sheet music, improvising and producing**: lessons start with the basics and go on to what they're good for
 - **Private**: no account, no tracking, and it works offline
@@ -109,11 +109,12 @@ MIDI output to Logic or a digital piano.
 (The practice data in these pictures is made up.)
 
 When you play at your own pace, a missed answer isn't the end of the question: it stays, with a hint about where to look, until you
-find it. Only the first try counts in the statistics.
+find it. Only the first try counts in the statistics. What you missed comes back a few questions later, while it's still fresh.
 
 ### Reading
 
 - **Note Identification**: play the note on the staff. Practise all notes, lines, spaces or landmarks, or race the clock for 60 seconds.
+  New to it? A Few at a Time starts with three notes and adds one when you know them, and names can be shown until you've learnt each note.
 - **Interval Reading**: play two notes, together or one after the other, and learn to see the distance between them.
 - **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. Read one
   clef, or both with your hands taking turns or together. They're made up as you go, around the notes you find hardest.
@@ -127,10 +128,13 @@ find it. Only the first try counts in the statistics.
 
 ### Keyboard and ear
 
+- **First Tunes**: play your first melodies with five fingers. The next key lights up with the finger to use, and the app waits for you.
+  Once you've played a tune through, a band joins in. Or answer the band, with only three notes to choose from.
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
   hesitate. Or improvise in the scale with a band (pop, blues or lo-fi), whose chords follow the scale you
-  choose, with the notes that fit marked on the keyboard.
+  choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
+  back in the next bar; it starts with two notes and grows as you go.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming

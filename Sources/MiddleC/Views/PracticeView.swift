@@ -7,6 +7,7 @@ struct PracticeView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.hasFixedSetup) private var hasFixedSetup
     @Environment(QuizController.self) private var quiz
+    @Environment(StatsController.self) private var stats
 
     private var staffKind: StaffKind {
         switch settings.value.clefSetting {
@@ -31,7 +32,7 @@ struct PracticeView: View {
                     .padding(.top, 16)
             }
             StaffView(kind: staffKind, note: quiz.session.currentItem, noteColor: noteColor,
-                      aside: quiz.search.flatMap { $0.missedEvent(on: staffKind) })
+                      aside: quiz.search.flatMap { $0.missedEvent(on: staffKind) }, name: noteName)
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(.easeOut(duration: 0.15), value: quiz.lastAttempt != nil)
@@ -41,7 +42,7 @@ struct PracticeView: View {
 
             FeedbackRow(attempt: quiz.lastAttempt, search: quiz.search, naming: settings.value.octaveNaming,
                         acceptAnyOctave: settings.value.acceptAnyOctave,
-                        emptyPick: settings.value.noteSetIsEmpty)
+                        emptyPick: settings.value.noteSetIsEmpty, isNew: isNew, isBack: quiz.isBack)
                 .frame(height: 44)
                 .padding(.bottom, 8)
 
@@ -63,10 +64,14 @@ struct PracticeView: View {
                     .fixedSize()
                 }
                 ToolbarItem {
-                    Picker("Notes", systemImage: "scope", selection: $settings.value.noteSet) {
-                        ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                    Menu("Notes", systemImage: "scope") {
+                        Picker("Notes", selection: $settings.value.noteSet) {
+                            ForEach(NoteSet.allCases, id: \.self) { Text($0.title) }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                        Toggle("Show Names of New Notes", isOn: $settings.value.namesFade)
                     }
-                    .pickerStyle(.menu)
                     .help(NoteSetDescription.text(for: settings.value))
                 }
                 ToolbarItem {
@@ -122,10 +127,25 @@ struct PracticeView: View {
         .onChange(of: settings.value) { quiz.settingsChanged() }
     }
 
+    /// Nothing is given away in a sprint.
+    private var noteName: String? {
+        guard quiz.sprint == nil, let item = quiz.session.currentItem,
+              settings.value.nameHelp(for: item, stats: stats.book) == .staffAndKey else { return nil }
+        return item.pitch.name(settings.value.octaveNaming)
+    }
+
+    /// Just added to the few being asked.
+    private var isNew: Bool {
+        guard settings.value.noteSet == .growing, quiz.sprint == nil, let item = quiz.session.currentItem else { return false }
+        return stats.book[item] == nil && settings.value.asked(stats: stats.book).count > SmallSteps.start
+    }
+
     private var sessionSummary: String {
         let session = quiz.session
-        guard let accuracy = session.accuracy else { return "Play the note you see" }
-        var parts = ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
+        let steps = settings.value.noteSet == .growing && quiz.sprint == nil
+            ? "\(settings.value.asked(stats: stats.book).count) of \(settings.value.candidates().count) notes so far" : nil
+        guard let accuracy = session.accuracy else { return steps ?? "Play the note you see" }
+        var parts = [steps].compactMap(\.self) + ["\(session.correctCount) of \(session.attempts.count) on the first try (\(accuracy.formatted(.percent.precision(.fractionLength(0)))))"]
         if let time = session.averageCorrectResponseTime {
             parts.append("avg \(time.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 1))))")
         }
@@ -250,6 +270,9 @@ struct FeedbackRow: View {
     let acceptAnyOctave: Bool
     /// The custom pick has nothing on this staff, so every note in range is being asked.
     let emptyPick: Bool
+    var isNew = false
+    /// It was missed earlier, and came back.
+    var isBack = false
 
     var body: some View {
         Group {
@@ -260,7 +283,7 @@ struct FeedbackRow: View {
                 Text(search.hint(acceptAnyOctave: acceptAnyOctave, naming: naming))
             } else if let attempt {
                 if attempt.isCorrect {
-                    Label(attempt.item.pitch.name(naming), systemImage: "checkmark.circle.fill")
+                    Label(attempt.item.pitch.name(naming) + (isBack ? ": now you know it!" : ""), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 } else {
                     HStack(spacing: 8) {
@@ -273,6 +296,8 @@ struct FeedbackRow: View {
             } else if emptyPick {
                 Text("No notes picked for this staff: practising all notes")
                     .foregroundStyle(.tertiary)
+            } else if isNew {
+                Text("Here’s a new one").foregroundStyle(.tint)
             } else {
                 Text(acceptAnyOctave ? "Play this note in any octave" : "Play this note, or click it on the keyboard below")
                     .foregroundStyle(.tertiary)
@@ -306,6 +331,7 @@ private struct PracticeKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(QuizController.self) private var quiz
+    @Environment(StatsController.self) private var stats
 
     var body: some View {
         let typing = input.musicalTyping
@@ -315,9 +341,17 @@ private struct PracticeKeyboard: View {
             heldNotes: input.heldNotes,
             marks: marks,
             keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
+            named: named,
             naming: value.octaveNaming,
             input: input.onScreen
         )
+    }
+
+    /// Keys of the notes being asked that aren't learnt yet.
+    private var named: Set<UInt8> {
+        guard quiz.sprint == nil, settings.value.namesFade else { return [] }
+        return Set(settings.value.asked(stats: stats.book).filter { settings.value.nameHelp(for: $0, stats: stats.book) != .none }
+            .compactMap(\.pitch.midiNote))
     }
 
     private var practiceRanges: [ClosedRange<Int>] {

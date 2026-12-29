@@ -95,6 +95,7 @@ extension PracticeSettings {
         case "intervals": Set(intervals.candidates().map(\.statsKey))
         case "scales": Set(scales.candidates().map(\.statsKey))
         case ScaleRunItem.mode: Set(scalePractice.candidates().map(\.statsKey))
+        case TuneItem.mode: Set(firstTunes.candidates().map(\.statsKey))
         case "chords": Set(chords.candidates().map(\.statsKey))
         case "keySignatures": Set(keySignatures.candidates().map(\.statsKey))
         case "rhythm": Set(rhythm.level.figures.map(\.statsKey))

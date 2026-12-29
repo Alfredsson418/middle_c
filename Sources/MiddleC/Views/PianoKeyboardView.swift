@@ -6,6 +6,7 @@ import SwiftUI
 /// - `marks`: per-key colours for quiz feedback (milestone 4);
 /// - `keyLabels`: Musical Typing key caps on the keys they play;
 /// - `dots`: keys that belong to something, such as a scale; the strong ones are filled;
+/// - `fingers`: which finger rests on which key;
 /// - octave names on the C keys, for orientation.
 ///
 /// Pass `input` to make it playable: click a key, drag across keys for a glissando.
@@ -16,6 +17,10 @@ struct PianoKeyboardView: View {
     var keyLabels: [UInt8: String] = [:]
     /// True for a filled dot, false for a ring.
     var dots: [UInt8: Bool] = [:]
+    /// Finger numbers, where a note name would go.
+    var fingers: [UInt8: Int] = [:]
+    /// Keys that show their name whatever `noteNames` says.
+    var named: Set<UInt8> = []
     var naming: OctaveNaming = .scientific
     var noteNames: NoteNameLabels = .cOnly
     var input: OnScreenKeyboardInput?
@@ -89,7 +94,13 @@ struct PianoKeyboardView: View {
                 let color: Color = isLit ? .white : .accentColor
                 if isStrong { context.fill(dot, with: .color(color)) } else { context.stroke(dot, with: .color(color), lineWidth: 2) }
             }
-            if noteNames.labels(key.midi) {
+            if let finger = fingers[key.midi] {
+                let diameter = min(24, unit * 0.62), center = CGPoint(x: rect.midX, y: size.height - 0.45 * unit)
+                context.fill(Path(ellipseIn: CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)),
+                             with: .color(textColor.opacity(isLit ? 0.25 : 0.1)))
+                context.draw(Text(verbatim: "\(finger)").font(.system(size: diameter * 0.68, weight: .bold, design: .rounded)).foregroundStyle(textColor),
+                             at: center)
+            } else if noteNames.labels(key.midi) || named.contains(key.midi) {
                 let name = SpelledPitch(midi: Int(key.midi)).name(naming)
                 let y = key.isBlack
                     ? blackHeight - (keyLabels[key.midi] == nil ? 0.45 : 1.15) * unit

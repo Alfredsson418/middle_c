@@ -22,6 +22,7 @@ final class DrumController {
     private(set) var quiz = Quiz<DrumPieceItem>()
     /// Looking for a pad that was missed.
     private(set) var search: AnswerSearch<DrumPieceItem>?
+    private var comebacks = Comebacks<DrumPieceItem>()
     let session = KeySession()
     private(set) var take: GrooveTake?
     private(set) var result: GrooveResult?
@@ -85,6 +86,7 @@ final class DrumController {
     func resetSession() {
         if exercise == .pads {
             quiz.reset()
+            comebacks = Comebacks()
             return nextPiece()
         }
         playedCount = 0
@@ -118,7 +120,9 @@ final class DrumController {
         advanceTask?.cancel()
         search = nil
         var rng = SystemRandomNumberGenerator()
-        guard let item = WeightedSelector().select(from: own.candidates(), stats: stats.book, excluding: quiz.currentItem, using: &rng)
+        let own = own
+        guard let item = comebacks.next(after: quiz.currentItem, where: own.candidates().contains)
+            ?? WeightedSelector().select(from: own.candidates(), stats: stats.book, excluding: quiz.currentItem, using: &rng)
         else { return quiz.clear() }
         quiz.present(item)
     }
@@ -139,6 +143,7 @@ final class DrumController {
         }
         guard let attempt = quiz.handle(event, acceptAnyOctave: false) else { return }
         stats.record(attempt)
+        comebacks.record(attempt.item, isCorrect: attempt.isCorrect)
         if !attempt.isCorrect { search = AnswerSearch(after: attempt) }
         AccessibilityNotification.Announcement(hint ?? "Correct, \(attempt.item.piece.title)").post()
         if attempt.isCorrect { advance() }

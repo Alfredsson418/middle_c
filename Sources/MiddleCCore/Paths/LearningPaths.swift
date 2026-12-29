@@ -10,10 +10,14 @@ extension LearningPath {
         stages: [
             PathStage("keys", "Finding Your Way on the Keys", lessons: ["geography.groups", "geography.cAndF"],
                       practice: .geography("White keys")),
+            PathStage("firstTunes", "Your First Tunes", lessons: ["firstTunes.hand", "firstTunes.answering"],
+                      practice: .tunes("Tunes with three notes", level: .threeNotes)),
             PathStage("bassClef", "The Staff and the Bass Clef", lessons: ["noteID.staff", "noteID.bassClef"],
-                      practice: .notes("Notes on the bass staff", on: .bass)),
+                      practice: .notes("Notes on the bass staff", on: .bass, isFirst: true)),
             PathStage("trebleClef", "The Treble Clef", lessons: ["noteID.trebleClef"],
-                      practice: .notes("Notes on the treble staff", on: .treble)),
+                      practice: .notes("Notes on the treble staff", on: .treble, isFirst: true)),
+            PathStage("fiveFingers", "Tunes with Five Fingers", lessons: ["firstTunes.fiveFingers"],
+                      practice: .tunes("Tunes with four or five notes", level: .fiveNotes)),
             PathStage("beats", "Beats and Bars", lessons: ["rhythm.beats", "rhythm.bars"],
                       practice: .rhythm("Quarters and halves", level: .quarters)),
             PathStage("accidentals", "Sharps and Flats", lessons: ["geography.blackKeys", "noteID.sharpsAndFlats"],
@@ -138,6 +142,17 @@ extension PathPractice {
         }
     }
 
+    /// With the right hand, the next key lit and its finger shown.
+    static func tunes(_ title: String, level: TuneLevel) -> PathPractice {
+        PathPractice(TuneItem.mode, title) { settings in
+            let own = settings.firstTunes
+            settings.firstTunes = FirstTunesSettings()
+            settings.firstTunes.level = level
+            settings.firstTunes.bpm = own.bpm
+            settings.firstTunes.bandVolume = own.bandVolume
+        }
+    }
+
     /// Play It Back, from its defaults: the octave above middle C, white keys, any octave.
     static func ear(_ title: String, _ change: @escaping @Sendable (inout PlayBackSettings) -> Void) -> PathPractice {
         PathPractice("playBack", title) { settings in
@@ -146,11 +161,13 @@ extension PathPractice {
         }
     }
 
-    /// The naturals on one staff or both, without ledger lines unless told otherwise.
-    static func notes(_ title: String, on staff: ClefSetting, range: RangePreset = .staffOnly) -> PathPractice {
+    /// The naturals on one staff or both, without ledger lines unless told otherwise. The first time, a few notes at a
+    /// time, with names that fade.
+    static func notes(_ title: String, on staff: ClefSetting, range: RangePreset = .staffOnly, isFirst: Bool = false) -> PathPractice {
         PathPractice("noteID", title) { settings in
             settings.clefSetting = staff
-            settings.noteSet = .all
+            settings.noteSet = isFirst ? .growing : .all
+            settings.namesFade = isFirst
             settings.includeAccidentals = false
             settings.includeRareSpellings = false
             settings.acceptAnyOctave = false

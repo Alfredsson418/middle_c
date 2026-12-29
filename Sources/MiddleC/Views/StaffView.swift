@@ -42,6 +42,8 @@ struct StaffView: View {
     var key: KeySignature
     /// Drawn beside the first event to compare with it, without moving it.
     var aside: StaffEvent?
+    /// Written above the first event, for a note that's new.
+    var name: String?
 
     init(kind: StaffKind, events: [StaffEvent], cursor: Int? = nil, key: KeySignature = .none) {
         self.kind = kind
@@ -51,14 +53,15 @@ struct StaffView: View {
     }
 
     /// One note, as in Note Identification.
-    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary, aside: StaffEvent? = nil, key: KeySignature = .none) {
+    init(kind: StaffKind, note: PracticeItem?, noteColor: Color = .primary, aside: StaffEvent? = nil, name: String? = nil, key: KeySignature = .none) {
         self.init(kind: kind, events: note.map { [StaffEvent($0, color: noteColor)] } ?? [], key: key)
         self.aside = aside
+        self.name = name
     }
 
     var body: some View {
         Canvas { context, size in
-            StaffRenderer(kind: kind, events: events, cursor: cursor, key: key, aside: aside).draw(in: &context, size: size)
+            StaffRenderer(kind: kind, events: events, cursor: cursor, key: key, aside: aside, name: name).draw(in: &context, size: size)
         }
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
@@ -73,7 +76,7 @@ struct StaffView: View {
         switch events.count {
         case 0: return staff
         case 1 where events[0].notes.count == 1:
-            return "\(staff), note on the \(events[0].clef.title.lowercased()) staff"
+            return "\(staff), \(name ?? "note") on the \(events[0].clef.title.lowercased()) staff"
         case 1: return "\(staff), chord of \(events[0].notes.count) notes"
         default: return "\(staff), \(events.count) notes"
         }
@@ -86,6 +89,7 @@ private struct StaffRenderer {
     let cursor: Int?
     let key: KeySignature
     let aside: StaffEvent?
+    let name: String?
 
     /// How far to the right the note beside the first event is, in spaces.
     static let asideOffset: CGFloat = 4
@@ -158,6 +162,12 @@ private struct StaffRenderer {
             guard let staff = staves.first(where: { $0.clef == event.clef }) else { continue }
             NotationDrawing.drawChord(layout, geometry: staff.geometry, x: x, color: event.color,
                                       noteColor: { event.notes[$0].color }, in: &context)
+        }
+        if let name, let event = events.first, let position = layouts[0].heads.first?.position, let x = xs.first,
+           let staff = staves.first(where: { $0.clef == event.clef }) {
+            // Above the staff and its stem, clear of the lines.
+            context.draw(Text(name).font(.system(size: 1.5 * s, weight: .semibold, design: .rounded)).foregroundStyle(Color.accentColor),
+                         at: CGPoint(x: x, y: staff.geometry.y(forPosition: max(11.5, Double(position) + 3))))
         }
         if let aside, let x = xs.first, let staff = staves.first(where: { $0.clef == aside.clef }) {
             let layout = ChordLayout(signs: aside.notes.map { (aside.clef.staffPosition(of: $0.pitch), key.sign(for: $0.pitch)) })
