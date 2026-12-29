@@ -122,6 +122,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `Evenness` needs no click: it compares `Attempt.onsets` with the steady pace that fits them best. Its stats keep the unevenness
   (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
   own. Improvising is never scored or recorded.
+  The band there is a `BandTune` (Core: a chord for each bar, built from the scale, and what each part plays) that `Band` renders to a
+  buffer and loops; `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with
   the bar's number or listed in `omissions`; never dropped silently. Its files come from anywhere, so never trust a length or count in
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own

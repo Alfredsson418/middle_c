@@ -748,6 +748,8 @@ enum Snapshots {
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
             ImproviseReadout(play: play)
             ImproviseReadout(play: outside)
+            BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
+            BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             ScaleRunHeatmap(settings: settings, book: book)
         }
     }

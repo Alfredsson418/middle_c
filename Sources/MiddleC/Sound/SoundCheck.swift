@@ -43,12 +43,60 @@ enum SoundCheck {
             print("✘ Drone: \(error)")
         }
 
+        await checkBand()
+
         let midi = MIDIOutputSink()
         var created: MIDIEndpointRef = 0
         midi.onVirtualSourceCreated = { created = $0 }
         midi.prepare()
         print(created != 0 ? "✔ Virtual MIDI source “\(MIDIOutputSink.virtualSourceName)” created" : "✘ Virtual source: \(midi.problem ?? "?")")
         print("  MIDI destinations: \(MIDIOutputSink.destinations().map(\.name))")
+    }
+
+    /// Renders each style, and each part of it alone: all must sound, without clipping, and quickly enough to wait for.
+    private static func checkBand() async {
+        for style in BandStyle.allCases {
+            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style)
+            do {
+                let start = ContinuousClock.now
+                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo))
+                let took = start.duration(to: .now).seconds
+                var parts: [Float] = []
+                for part in BandPart.allCases {
+                    parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, parts: [part])))
+                }
+                let ok = full < 1 && parts.allSatisfy { $0 > 0.02 }
+                print("\(ok ? "✔" : "✘") Band, \(style.title): peak \(String(format: "%.2f", full)), drums, bass and chords "
+                      + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", rendered in \(String(format: "%.2f", took)) s")
+            } catch {
+                print("✘ Band, \(style.title): \(error)")
+            }
+        }
+        // Really played, silently: counts in, reaches the first bar, and goes over to another tune.
+        let band = Band()
+        band.volume = 0
+        let first = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .pop)
+        band.start(first, bpm: 160)
+        try? await Task.sleep(for: .seconds(1))
+        let countsIn = band.tune == first && band.bar == nil
+        try? await Task.sleep(for: .seconds(2.6))
+        let later = band.bar
+        let second = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: .blues)
+        band.change(to: second, bpm: 160)
+        try? await Task.sleep(for: .seconds(1.5))
+        let changed = band.tune == second && band.bar == 0
+        band.stop()
+        let ok = countsIn && later == 1 && changed && band.chord == nil
+        print("\(ok ? "✔" : "✘") Band plays: count-in \(countsIn), then bar \(later.map { "\($0 + 1)" } ?? "none"), changes tune \(changed)")
+    }
+
+    private static func peak(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData else { return 0 }
+        var peak: Float = 0
+        for channel in 0..<Int(buffer.format.channelCount) {
+            for i in 0..<Int(buffer.frameLength) { peak = max(peak, abs(samples[channel][i])) }
+        }
+        return peak
     }
 
     /// Runs the metronome silently, with a tempo change, and measures where its clicks really fall against `grid`.

@@ -11,6 +11,7 @@ struct ScaleRunView: View {
     @Environment(ScaleRunController.self) private var quiz
     @Environment(ImprovisationController.self) private var improvisation
     @Environment(Drone.self) private var drone
+    @Environment(Band.self) private var band
     @Environment(Metronome.self) private var metronome
     /// Not a setting, so a daily session always opens on what it counts.
     @State private var improvises = false
@@ -47,9 +48,13 @@ struct ScaleRunView: View {
             }
             ToolbarItem {
                 Toggle("Drone", systemImage: "waveform", isOn: $settings.value.scalePractice.droneIsOn)
-                    .help("Hold the tonic to play over")
+                    .disabled(band.isRunning)
+                    .help(band.isRunning ? "The drone rests while the band plays" : "Hold the tonic to play over")
             }
-            if improvises { ToolbarItem { MetronomeControl() } }
+            if improvises {
+                ToolbarItem { BandControl(start: startBand) }
+                ToolbarItem { MetronomeControl().disabled(band.isRunning) }
+            }
             if let fake = input.fake {
                 ToolbarItem {
                     Menu("Debug", systemImage: "ladybug") {
@@ -78,6 +83,7 @@ struct ScaleRunView: View {
             quiz.deactivate()
             improvisation.deactivate()
             metronome.stop()
+            band.stop()
             drone.stop()
         }
         .onChange(of: improvises) {
@@ -86,6 +92,7 @@ struct ScaleRunView: View {
                 improvisation.activate(with: quiz.session.currentItem?.scale, among: settings.value.scalePractice.scales)
             } else {
                 metronome.stop()
+                band.stop()
                 improvisation.deactivate()
                 quiz.activate()
             }
@@ -93,13 +100,31 @@ struct ScaleRunView: View {
         .onChange(of: settings.value.scalePractice) { if !improvises { quiz.settingsChanged() } }
         .onChange(of: settings.value.scalePractice.droneVolume, initial: true) { drone.volume = settings.value.scalePractice.droneVolume }
         .onChange(of: droneNotes, initial: true) { drone.play(droneNotes) }
+        .onChange(of: settings.value.scalePractice.band.volume, initial: true) { band.volume = settings.value.scalePractice.band.volume }
+        .onChange(of: bandTune) { changeBand() }
+        .onChange(of: settings.value.scalePractice.band.bpm) { changeBand() }
+        .onChange(of: input.isPracticePaused) { if input.isPracticePaused { band.stop() } }
     }
 
     private var scale: Scale? { improvises ? improvisation.play?.scale : quiz.session.currentItem?.scale }
 
+    private var bandTune: BandTune? {
+        improvises ? scale.map { BandTune(scale: $0, style: settings.value.scalePractice.band.style) } : nil
+    }
+
+    private func startBand() {
+        guard let bandTune else { return }
+        metronome.stop()
+        band.start(bandTune, bpm: settings.value.scalePractice.band.bpm)
+    }
+
+    private func changeBand() {
+        if let bandTune { band.change(to: bandTune, bpm: settings.value.scalePractice.band.bpm) }
+    }
+
     private var droneNotes: [Int] {
         let own = settings.value.scalePractice
-        guard own.droneIsOn, !input.isPracticePaused, let scale else { return [] }
+        guard own.droneIsOn, !band.isRunning, !input.isPracticePaused, let scale else { return [] }
         return own.drone.notes(on: scale.tonic)
     }
 
@@ -271,14 +296,24 @@ private struct GapChart: View {
 
 private struct ImproviseContent: View {
     @Environment(ImprovisationController.self) private var improvisation
+    @Environment(Band.self) private var band
 
     var body: some View {
-        if let play = improvisation.play { ImproviseReadout(play: play) }
+        VStack(spacing: 20) {
+            if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
+            if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
+            if let problem = band.problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: band.tune)
     }
 }
 
 struct ImproviseReadout: View {
     let play: ScaleImprovisation
+    /// What the band is playing.
+    var chord: SpelledChord?
 
     var body: some View {
         let names = play.scale.notes ?? []
@@ -307,25 +342,30 @@ struct ImproviseReadout: View {
             }
             Text(summary)
                 .font(.title3)
-                .foregroundStyle(play.last != nil && current == nil ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(play.last != nil && current == nil && !isInChord ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .contentTransition(.numericText())
         }
     }
 
+    private var isInChord: Bool { play.last.map { chord?.contains($0) == true } ?? false }
+
     private var summary: String {
         guard let share = play.shareInScale, let last = play.last else { return "Play anything. These are the notes that fit." }
+        if play.scale.degree(of: last) == nil, isInChord, let chord { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale, but part of \(chord.symbol)" }
         if play.scale.degree(of: last) == nil { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale: step to a note beside it" }
         return "\(play.noteCount) \(play.noteCount == 1 ? "note" : "notes"), \(share.formatted(.percent.precision(.fractionLength(0)))) in the scale"
     }
 }
 
-/// While playing the scale: a wrong key is red. While improvising: the scale's keys have a dot, filled for its tonic.
+/// While playing the scale: a wrong key is red. While improvising: the scale's keys have a dot, filled for its tonic, or for
+/// the notes of the chord while the band plays.
 private struct ScaleRunKeyboard: View {
     let improvises: Bool
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(ScaleRunController.self) private var quiz
     @Environment(ImprovisationController.self) private var improvisation
+    @Environment(Band.self) private var band
 
     var body: some View {
         let typing = input.musicalTyping
@@ -344,12 +384,17 @@ private struct ScaleRunKeyboard: View {
 
     private func scaleKeys(in range: ClosedRange<Int>) -> [UInt8: Bool] {
         guard let scale = improvisation.play?.scale else { return [:] }
-        return Dictionary(uniqueKeysWithValues: range.compactMap { note in scale.degree(of: note).map { (UInt8(clamping: note), $0 == 0) } })
+        let chord = band.chord
+        return Dictionary(uniqueKeysWithValues: range.compactMap { note in
+            let degree = scale.degree(of: note), isInChord = chord?.contains(note)
+            guard degree != nil || isInChord == true else { return nil }
+            return (UInt8(clamping: note), isInChord ?? (degree == 0))
+        })
     }
 
     private var outsideKeys: [UInt8: Color] {
         guard let scale = improvisation.play?.scale else { return [:] }
-        return Dictionary(uniqueKeysWithValues: input.heldNotes.filter { scale.degree(of: Int($0)) == nil }.map { ($0, Color.orange) })
+        return Dictionary(uniqueKeysWithValues: input.heldNotes.filter { scale.degree(of: Int($0)) == nil && band.chord?.contains(Int($0)) != true }.map { ($0, Color.orange) })
     }
 }
 

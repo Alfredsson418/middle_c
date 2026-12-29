@@ -127,7 +127,8 @@ MIDI output to Logic or a digital piano.
 
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
-  hesitate. Or improvise in the scale, with its notes marked on the keyboard.
+  hesitate. Or improvise in the scale with a band (pop, blues or lo-fi), whose chords follow the scale you
+  choose, with the notes that fit marked on the keyboard.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming
