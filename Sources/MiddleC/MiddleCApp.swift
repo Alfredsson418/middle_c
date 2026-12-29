@@ -48,6 +48,7 @@ struct MiddleCApp: App {
     @State private var daily: DailyController
     @State private var reminders: ReminderController
     @State private var path: PathController
+    @State private var milestones: MilestoneController
     @State private var sound: SoundController
     @State private var metronome = Metronome()
     @State private var drone = Drone()
@@ -74,7 +75,7 @@ struct MiddleCApp: App {
         let band = Band()
         _band = State(initialValue: band)
         _tunes = State(initialValue: TuneController(settings: settings, stats: stats, band: band, input: input))
-        _calls = State(initialValue: CallController(settings: settings, band: band, input: input))
+        _calls = State(initialValue: CallController(settings: settings, stats: stats, band: band, input: input))
         _improvisation = State(initialValue: ImprovisationController(input: input))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
@@ -88,6 +89,7 @@ struct MiddleCApp: App {
         _path = State(initialValue: path)
         let lessons = LessonStore()
         _lessons = State(initialValue: lessons)
+        _milestones = State(initialValue: MilestoneController(stats: stats, lessons: lessons, path: path))
         _daily = State(initialValue: DailyController(settings: settings, stats: stats, path: path, lessons: lessons, input: input))
         let reminders = ReminderController(settings: settings, stats: stats)
         _reminders = State(initialValue: reminders)
@@ -119,6 +121,7 @@ struct MiddleCApp: App {
                 .environment(library)
                 .environment(daily)
                 .environment(path)
+                .environment(milestones)
                 .environment(reminders)
                 .environment(lessons)
                 .environment(lessonInput)
@@ -140,6 +143,8 @@ struct MiddleCApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
                     if (note.object as? NSWindow)?.identifier?.rawValue == InputMonitorView.windowID { input.setPracticePaused(false) }
                 }
+                .onChange(of: lessons.progress.completed) { milestones.check() }
+                .onChange(of: path.progress) { milestones.check() }
                 .onChange(of: settings.value.daily, initial: true) { reminders.update() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     reminders.update()

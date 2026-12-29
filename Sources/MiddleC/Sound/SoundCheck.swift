@@ -76,7 +76,7 @@ enum SoundCheck {
             var rng = SystemRandomNumberGenerator()
             let phrase = CallPhrase.make(in: Scale(tonic: PitchName("C")!, type: .major), length: 6, style: .pop, using: &rng)
             let start = ContinuousClock.now
-            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: BandTune.beatsPerBar, bpm: 100, parts: [.lead]))
+            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: 100, parts: [.lead]))
             print("\(level > 0.02 && level < 1 ? "✔" : "✘") Call and response: peak \(String(format: "%.2f", level)), "
                   + "rendered in \(String(format: "%.2f", start.duration(to: .now).seconds)) s")
         } catch {

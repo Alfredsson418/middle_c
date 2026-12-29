@@ -15,7 +15,9 @@ struct ScoreView: View {
 
     var body: some View {
         Canvas { context, size in
-            let engraver = ScoreEngraver(score: score)
+            var engraver = ScoreEngraver(score: score)
+            // Symbols under the lower of two staves need more room than notes do.
+            let _ = engraver.roomBelow = score.clefs.count > 1 && symbols.keys.contains { score.events[$0].staff == 1 } ? 2.6 : 0
             let s = spacing ?? engraver.bestSpacing(in: size)
             ScoreRenderer(engraver: engraver, colors: colors, cursor: cursor, symbols: symbols, s: s).draw(in: &context, size: size)
         }
@@ -177,7 +179,8 @@ struct ScoreEngraver {
     func number(ofBar bar: Int) -> Int { bar + (score.hasPickup ? 0 : 1) }
 
     /// From the top of one line of music to the next.
-    var systemHeight: CGFloat { score.clefs.count == 1 ? 12 : 13 + StaffGap.grand }
+    var systemHeight: CGFloat { (score.clefs.count == 1 ? 12 : 13 + StaffGap.grand) + roomBelow }
+    var roomBelow: CGFloat = 0
 
     enum StaffGap { static let grand: CGFloat = 8 }
 
@@ -381,7 +384,7 @@ private struct ScoreRenderer {
         var mark = context.resolve(Image(systemName: name))
         mark.shading = .color(color(event))
         let height = 1.1 * s, width = height * mark.size.width / max(1, mark.size.height)
-        let lowest = min(engraver.layouts[event].heads.first?.position ?? 0, engraver.stems[event] == .down ? -3 : 0)
+        let lowest = min(engraver.layouts[event].heads.first?.position ?? 0, engraver.stems[event] == .down && score.events[event].symbol.value != .whole ? -3 : 0)
         let y = place.geometry.y(forPosition: min(-4, lowest - 3))
         context.draw(mark, in: CGRect(x: place.x - width / 2, y: y - height / 2, width: width, height: height))
     }

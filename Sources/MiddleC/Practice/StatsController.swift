@@ -14,6 +14,9 @@ final class StatsController {
     private(set) var problem: String?
     @ObservationIgnored private var answerHandlers: [(String, Bool) -> Void] = []
 
+    /// After anything that could have reached a milestone; true when everything was just reset.
+    @ObservationIgnored var onProgress: ((Bool) -> Void)?
+
     @ObservationIgnored private var lastAnswer: ContinuousClock.Instant?
     @ObservationIgnored private let store: JSONStatsStore?
     /// Set when an existing file couldn't be read: saving would overwrite it with an almost-empty book.
@@ -52,6 +55,19 @@ final class StatsController {
 
     private func answered(mode: String, isCorrect: Bool) {
         answerHandlers.forEach { $0(mode, isCorrect) }
+        onProgress?(false)
+    }
+
+    /// Something the statistics don't show.
+    func note(_ event: Milestone.Event) {
+        guard book.milestoneEvents.insert(event.rawValue).inserted else { return }
+        save()
+        onProgress?(false)
+    }
+
+    func keep(_ milestones: [Milestone], on day: PracticeDay?) {
+        book.keep(milestones, on: day)
+        save()
     }
 
     var fileURL: URL? { store?.url }
@@ -105,18 +121,22 @@ final class StatsController {
     func setDailySession(_ session: DailySession, on instrument: Instrument) {
         book[sessionOn: instrument] = session
         save()
+        if session.isFinished { onProgress?(false) }
     }
 
     /// Returns the previous best for this configuration.
     func recordSprint(_ result: SprintResult, key: String) -> SprintResult? {
         let previous = book.recordSprint(result, key: key)
         save()
+        onProgress?(false)
         return previous
     }
 
     func resetAll() {
         book = StatsBook()
         save()
+        // The lessons and paths aren't reset, nor what they show.
+        onProgress?(true)
     }
 
     private func save() {

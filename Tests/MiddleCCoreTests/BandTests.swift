@@ -66,6 +66,21 @@ import Testing
         #expect(tune.bar(atBeat: -0.5) == 3)
     }
 
+    @Test func waltz() {
+        let tune = tune("C", .major, .waltz)
+        #expect(tune.beatsPerBar == 3 && tune.beats == 12 && tune.countIn.count == 3)
+        #expect([0, 2.9, 3, 11.9, 12].map(tune.bar) == [0, 0, 1, 3, 0])
+        #expect(tune.notes.filter { $0.part == .bass }.map(\.beat) == [0, 3, 6, 9])
+        // In call and response a turn is whole bars, with room for the phrase.
+        for style in BandStyle.allCases { #expect(style.phraseBeats.isMultiple(of: style.beatsPerBar) && style.phraseBeats >= 4) }
+    }
+
+    /// The stick goes "3-2": three hits, then two.
+    @Test func bossaTakesTwoBars() {
+        let stick = tune("C", .major, .bossa).notes.filter { $0.note == DrumPiece.sideStick.note && $0.beat < 8 }.map(\.beat)
+        #expect(stick == [0, 1.5, 3, 5, 6.5])
+    }
+
     @Test func settings() throws {
         var settings = BandSettings()
         settings.choose(.lofi)

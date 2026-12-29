@@ -71,6 +71,7 @@ struct ProgressContent: View {
                 StatTile(title: "Accuracy", value: trend.total.accuracy.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—",
                          detail: accuracyDetail(trend))
             }
+            if mode.isEmpty { MilestoneSection(book: book, instrument: instrument) }
             TimeChart(trend: trend, period: period)
             AccuracyChart(trend: trend, period: period)
             ModeTable(book: book, instrument: instrument, period: period, selected: $mode, today: today)

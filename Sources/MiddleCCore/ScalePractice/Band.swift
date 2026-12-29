@@ -1,12 +1,14 @@
 /// How the band plays while you improvise.
 public enum BandStyle: String, CaseIterable, Codable, Sendable {
-    case pop, blues, lofi
+    case pop, blues, lofi, waltz, bossa
 
     public var title: String {
         switch self {
         case .pop: "Pop"
         case .blues: "Blues"
         case .lofi: "Lo-Fi"
+        case .waltz: "Waltz"
+        case .bossa: "Bossa Nova"
         }
     }
 
@@ -16,13 +18,23 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
         case .pop: 96
         case .blues: 88
         case .lofi: 72
+        case .waltz: 108
+        case .bossa: 116
         }
     }
+
+    public var beatsPerBar: Int { self == .waltz ? 3 : 4 }
+
+    /// How long a phrase and its answer get in call and response, in beats: a bar, or two short ones.
+    public var phraseBeats: Int { self == .waltz ? 6 : 4 }
+
+    /// Chords of three notes instead of four.
+    var usesTriads: Bool { self == .pop || self == .waltz }
 
     /// Where the "and" of a beat falls: halfway is straight, two thirds is a shuffle.
     var swing: Double {
         switch self {
-        case .pop: 0.5
+        case .pop, .waltz, .bossa: 0.5
         case .blues: 2.0 / 3
         case .lofi: 0.57
         }
@@ -52,8 +64,6 @@ public struct BandNote: Sendable, Equatable {
 /// scale's own notes, so anything in the scale fits; only a blues over a blues or pentatonic scale has the usual
 /// dominant sevenths, whose major 3rds rub against the scale as they should.
 public struct BandTune: Sendable, Equatable {
-    public static let beatsPerBar = 4
-
     public let scale: Scale
     public let style: BandStyle
     /// One for each bar.
@@ -75,11 +85,12 @@ public struct BandTune: Sendable, Equatable {
         self.chords = chords
     }
 
-    public var beats: Int { chords.count * Self.beatsPerBar }
+    public var beatsPerBar: Int { style.beatsPerBar }
+    public var beats: Int { chords.count * beatsPerBar }
 
     /// Which bar a beat is in, going round and round.
     public func bar(atBeat beat: Double) -> Int {
-        let bar = Int((beat / Double(Self.beatsPerBar)).rounded(.down)) % chords.count
+        let bar = Int((beat / Double(beatsPerBar)).rounded(.down)) % chords.count
         return bar < 0 ? bar + chords.count : bar
     }
 
@@ -93,13 +104,13 @@ public struct BandTune: Sendable, Equatable {
             return [1, 1, 1, 1, four, four, 1, 1, five, four, 1, five]
         }
         return switch type {
-        case .major, .majorPentatonic: style == .pop ? [1, 5, 6, 4] : [1, 6, 2, 5]
-        case .naturalMinor, .minorPentatonic, .blues: style == .pop ? [1, 6, 3, 7] : [1, 4, 6, 5]
-        case .harmonicMinor: style == .pop ? [1, 6, 4, 5] : [1, 6, 2, 5]
-        case .dorian: style == .pop ? [1, 7, 4, 1] : [1, 4, 1, 4]
-        case .phrygian: style == .pop ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .lydian: style == .pop ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .mixolydian: style == .pop ? [1, 7, 4, 1] : [1, 5, 7, 4]
+        case .major, .majorPentatonic: style.usesTriads ? [1, 5, 6, 4] : [1, 6, 2, 5]
+        case .naturalMinor, .minorPentatonic, .blues: style.usesTriads ? [1, 6, 3, 7] : [1, 4, 6, 5]
+        case .harmonicMinor: style.usesTriads ? [1, 6, 4, 5] : [1, 6, 2, 5]
+        case .dorian: style.usesTriads ? [1, 7, 4, 1] : [1, 4, 1, 4]
+        case .phrygian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
+        case .lydian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
+        case .mixolydian: style.usesTriads ? [1, 7, 4, 1] : [1, 5, 7, 4]
         }
     }
 
@@ -124,7 +135,7 @@ public struct BandTune: Sendable, Equatable {
             return ChordQuality.allCases.first { $0.template.tones.map(\.semitones) == stack }
         }
         // A minor chord with a major 7th has no place among the qualities: its triad does as well.
-        let found = style == .pop ? quality(3) : quality(4) ?? quality(3)
+        let found = style.usesTriads ? quality(3) : quality(4) ?? quality(3)
         return SpelledChord(root: root, quality: found ?? .major)
     }
 
@@ -145,9 +156,9 @@ public struct BandTune: Sendable, Equatable {
         let patterns = Patterns(style)
         var all: [BandNote] = []
         for (bar, chord) in chords.enumerated() {
-            let start = Double(bar * Self.beatsPerBar)
+            let start = Double(bar * beatsPerBar)
             let isLast = bar == chords.count - 1
-            for (piece, row) in isLast ? patterns.lastBarDrums : patterns.drums {
+            for (piece, row) in isLast ? patterns.lastBarDrums : patterns.drums[bar % patterns.drums.count] {
                 for (step, velocity) in Self.hits(row) {
                     all.append(BandNote(part: .drums, beat: start + beat(ofStep: step), length: 0.25, note: piece.note, velocity: velocity))
                 }
@@ -166,8 +177,10 @@ public struct BandTune: Sendable, Equatable {
     }
 
     /// A bar of stick clicks to come in on.
-    public static let countIn: [BandNote] = (0..<beatsPerBar).map {
-        BandNote(part: .drums, beat: Double($0), length: 0.25, note: DrumPiece.sideStick.note, velocity: $0 == 0 ? 110 : 90)
+    public var countIn: [BandNote] {
+        (0..<beatsPerBar).map {
+            BandNote(part: .drums, beat: Double($0), length: 0.25, note: DrumPiece.sideStick.note, velocity: $0 == 0 ? 110 : 90)
+        }
     }
 
     /// The beat of a sixteenth step of the bar, swung.
@@ -209,7 +222,8 @@ public struct BandTune: Sendable, Equatable {
 
     /// A bar of sixteenths for each part. Lengths are in beats.
     private struct Patterns {
-        var drums: [(DrumPiece, String)]
+        /// One or two bars that take turns.
+        var drums: [[(DrumPiece, String)]]
         var lastBarDrums: [(DrumPiece, String)]
         var bass: [(Int, Double, BassTone)]
         var comping: [(Int, Double)]
@@ -217,21 +231,33 @@ public struct BandTune: Sendable, Equatable {
         init(_ style: BandStyle) {
             switch style {
             case .pop:
-                drums = [(.closedHat, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... ..x. x... ....")]
+                drums = [[(.closedHat, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... ..x. x... ....")]]
                 lastBarDrums = [(.closedHat, "x.o. x.o. x.o. ...."), (.snare, ".... X... .... X.xx"), (.kick, "X... ..x. x... ....")]
                 bass = [(0, 1.4, .root), (6, 0.4, .root), (8, 1.4, .root), (14, 0.4, .fifth)]
                 comping = [(0, 1.4), (6, 0.9), (10, 1.3)]
             case .blues:
-                drums = [(.ride, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... .... X... ....")]
+                drums = [[(.ride, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... .... X... ....")]]
                 lastBarDrums = [(.ride, "x.o. x.o. x... ...."), (.snare, ".... X... ..x. X.x."), (.kick, "X... .... X... ....")]
                 bass = [(0, 0.9, .root), (4, 0.9, .third), (8, 0.9, .fifth), (12, 0.9, .octave)]
                 comping = [(0, 0.6), (6, 0.3), (8, 0.6), (14, 0.3)]
             case .lofi:
-                drums = [(.closedHat, "o.o. o.oo o.o. o.o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")]
+                drums = [[(.closedHat, "o.o. o.oo o.o. o.o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")]]
                 lastBarDrums = [(.closedHat, "o.o. o.oo o.o. ...."), (.openHat, ".... .... .... ..o."), (.sideStick, ".... x... .... x..."),
                                 (.kick, "x... ...x ..x. ....")]
                 bass = [(0, 1.6, .root), (7, 0.4, .root), (10, 1.2, .fifth)]
                 comping = [(0, 2.3), (10, 1.3)]
+            case .waltz:
+                drums = [[(.kick, "X... .... ...."), (.closedHat, ".... x... x..."), (.snare, ".... o... o...")]]
+                lastBarDrums = [(.kick, "X... .... ...."), (.closedHat, ".... x... ...."), (.snare, ".... o... x.x.")]
+                bass = [(0, 1.8, .root)]
+                comping = [(4, 0.7), (8, 0.7)]
+            case .bossa:
+                // The stick's pattern takes two bars; bass and kick go in the same rhythm under it.
+                let hat = (DrumPiece.closedHat, "x.o. x.o. x.o. x.o."), kick = (DrumPiece.kick, "x... ..o. x... ..o.")
+                drums = [[hat, kick, (.sideStick, "x... ..x. .... x...")], [hat, kick, (.sideStick, ".... x... ..x. ....")]]
+                lastBarDrums = [hat, kick, (.sideStick, ".... x... ..x. ..x.")]
+                bass = [(0, 1.4, .root), (6, 0.4, .fifth), (8, 1.4, .fifth), (14, 0.4, .root)]
+                comping = [(0, 0.9), (4, 0.4), (10, 0.9), (14, 0.4)]
             }
         }
     }

@@ -87,10 +87,9 @@ final class Band {
         grid = nil
     }
 
-    /// Plays something on the first beat of a bar, counted from the start without going round. False if that's too soon.
-    func play(_ phrase: AVAudioPCMBuffer, atBar bar: Int) -> Bool {
+    /// Plays something on a beat, counted from the start without going round. False if that's too soon.
+    func play(_ phrase: AVAudioPCMBuffer, atBeat beat: Int) -> Bool {
         guard isRunning, let grid else { return false }
-        let beat = bar * BandTune.beatsPerBar
         let heard = grid.time(ofBeat: Double(beat)), latency = Duration.seconds(engine.outputNode.presentationLatency)
         guard ContinuousClock.now + latency + .milliseconds(40) < heard else { return false }
         let frame = countInFrames + AVAudioFramePosition((Double(beat) * Self.format.sampleRate * 60 / grid.bpm).rounded())
@@ -106,7 +105,7 @@ final class Band {
         preparation = Task { [weak self] in
             do {
                 try await Task.sleep(for: delay)
-                let countIn = countsIn ? try await BandRenderer.render(BandTune.countIn, beats: BandTune.beatsPerBar, bpm: bpm) : nil
+                let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm) : nil
                 let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm)
                 try Task.checkCancellation()
                 try self?.play(form, after: countIn, tune: tune, bpm: bpm)

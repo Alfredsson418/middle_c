@@ -57,6 +57,9 @@ final class TuneController {
         stopBand()
     }
 
+    /// The same tune with a little more to it, once it goes well: the left hand's long notes, and then its chords.
+    var nextHands: TuneHands? { lastAttempt?.isCorrect == true ? item?.hand.next : nil }
+
     /// Another hand or level: the same tune if it's still there.
     func settingsChanged() {
         guard isActive, let item, !candidates.contains(item) else { return }
@@ -107,34 +110,42 @@ final class TuneController {
 
     var hint: String? {
         guard !isWithBand, let item, let judge, judge.missesInARow > 0 else { return nil }
-        return item.hint(Miss(notes: judge.played, count: judge.missesInARow, position: judge.progress))
+        return item.hint(Miss(notes: judge.played, count: judge.missesInARow, position: item.position(in: judge)))
     }
 
-    /// The note to play next, counted among the tune's notes; nil once they've all been played.
-    var next: Int? {
-        if isWithBand { return round == nil ? 0 : round?.next }
-        return lastAttempt == nil ? judge?.progress ?? 0 : nil
+    /// The notes to play now, counted among the tune's: more than one with both hands, none once they've all been played.
+    var next: [Int] {
+        guard let item else { return [] }
+        if isWithBand {
+            guard let round else { return item.together[0] }
+            guard let first = round.next else { return [] }
+            return item.together.first { $0.contains(first) }?.filter { round.marks[$0] == nil } ?? []
+        }
+        return lastAttempt == nil ? item.walk(judge?.played ?? []).open : []
     }
 
-    /// The key to light, and whether it's wanted: without the lights only once it has been missed twice.
-    var litKey: Int? {
-        guard let item, let next, settings.value.firstTunes.lightsNextKey || (judge?.missesInARow ?? 0) > 1 else { return nil }
-        return item.pitches[next].midiNumber
+    /// The keys to light, when that's wanted: without the lights only once they've been missed twice.
+    var litKeys: [Int] {
+        guard let item, settings.value.firstTunes.lightsNextKey || (judge?.missesInARow ?? 0) > 1 else { return [] }
+        let pitches = item.pitches
+        return next.map { pitches[$0].midiNumber }
+    }
+
+    /// Keys that were just found, for as long as they're held: what else starts with them, and the last one played, so that the
+    /// same note twice in a row can be told apart.
+    var foundKeys: [Int] {
+        guard !isWithBand, let item, let judge, let last = judge.played.last else { return [] }
+        let open = item.walk(judge.played).open, pitches = item.pitches
+        let now = item.together.first { !open.isEmpty && $0.contains(open[0]) } ?? []
+        let done = now.filter { !open.contains($0) }.map { pitches[$0].midiNumber }
+        return done + (judge.missesInARow == 0 ? [last] : [])
     }
 
     /// How each note went: green, orange when it took another try or was missed by the band's beat, nothing before it's played.
     var noteColors: [Color?] {
         guard let item else { return [] }
         if isWithBand { return (round?.marks ?? []).map { $0.map { $0.isRightKey ? .green : .orange } } }
-        let played = lastAttempt?.playedNotes.map(Int.init) ?? judge?.played ?? []
-        var replay = AnswerJudge(item.expectation(acceptAnyOctave: false))
-        var colors: [Color?] = Array(repeating: nil, count: item.pitches.count)
-        for key in played {
-            let at = replay.progress
-            _ = replay.handle(noteOn: key)
-            colors[at] = replay.progress > at ? colors[at] ?? .green : .orange
-        }
-        return colors
+        return item.walk(lastAttempt?.playedNotes.map(Int.init) ?? judge?.played ?? []).marks.map { $0.map { $0 == .right ? .green : .orange } }
     }
 
     // MARK: With the band
@@ -217,6 +228,7 @@ final class TuneController {
         lastRound = result
         let isComplete = result.extras == 0 && result.marks.allSatisfy { $0?.isRightKey == true }
         if isComplete {
+            stats.note(.tuneWithBand)
             let keys = run.played.compactMap(UInt8.init(exactly:))
             stats.record(.init(item: item, played: keys.first ?? 0, playedNotes: keys, isCorrect: true, responseTime: .seconds(seconds),
                                answeredAt: .now, tempo: result))

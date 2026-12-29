@@ -128,13 +128,13 @@ find it. Only the first try counts in the statistics. What you missed comes back
 
 ### Keyboard and ear
 
-- **First Tunes**: play your first melodies with five fingers. The next key lights up with the finger to use, and the app waits for you.
-  Once you've played a tune through, a band joins in. Or answer the band, with only three notes to choose from.
+- **First Tunes**: play your first melodies with five fingers, from C and then from other places on the keyboard. The next key lights up
+  with the finger to use, and the app waits for you. When one hand goes well, add the other: long notes first, then chords. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. Or answer the band, with only three notes to choose from.
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
-  hesitate. Or improvise in the scale with a band (pop, blues or lo-fi), whose chords follow the scale you
+  hesitate. Or improvise in the scale with a band (pop, blues, lo-fi, waltz or bossa nova), whose chords follow the scale you
   choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
-  back in the next bar; it starts with two notes and grows as you go.
+  back when it's your turn; it starts with two notes and grows as you go.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming
@@ -159,7 +159,8 @@ the rows from `1`, `Q`, `A` and `Z`.
   and Producing to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. Below it, a calendar of the past year.
-- **Progress**: your practice time and accuracy over weeks and months, for each kind of practice, with export for spreadsheets.
+- **Progress**: your practice time and accuracy over weeks and months, for each kind of practice, with export for spreadsheets. It also
+  collects your milestones, such as your first tune with the band or mastering the bass staff: kept once reached, with no points and no days in a row to keep up.
 - **Reminders**: at a time and on days you choose, on this Mac or, through Apple's Reminders, on all your devices. Days you've
   already practised are skipped.
 

@@ -125,24 +125,29 @@ public struct PhraseItem: QuizItem {
 
     /// A wrong key is put down to the nearest note still to play at that moment, so with two hands it's clear which slipped.
     private func walk(_ played: [Int]) -> (marks: [Mark?], next: Int?) {
-        var marks = [Mark?](repeating: nil, count: pitches.count)
-        let moments = moments
+        let walk = Self.walk(played, moments: moments, keys: pitches.map(\.midiNumber))
+        return (walk.marks, walk.open.first)
+    }
+
+    /// `moments` has the indices into `keys` of what starts together. `open` is what's still to play at the moment it got to.
+    static func walk(_ played: [Int], moments: [[Int]], keys: [Int]) -> (marks: [Mark?], open: [Int]) {
+        var marks = [Mark?](repeating: nil, count: keys.count)
         var current = 0
         var open = moments[0]
         for key in played where current < moments.count {
-            if let note = open.first(where: { pitches[$0].midiNumber == key }) {
+            if let note = open.first(where: { keys[$0] == key }) {
                 marks[note] = marks[note] ?? .right
                 open.removeAll { $0 == note }
                 if open.isEmpty {
                     current += 1
                     open = current < moments.count ? moments[current] : []
                 }
-            } else if !moments[current].contains(where: { pitches[$0].midiNumber == key }),
-                      let nearest = open.min(by: { abs(pitches[$0].midiNumber - key) < abs(pitches[$1].midiNumber - key) }) {
+            } else if !moments[current].contains(where: { keys[$0] == key }),
+                      let nearest = open.min(by: { abs(keys[$0] - key) < abs(keys[$1] - key) }) {
                 marks[nearest] = .missed
             }
         }
-        return (marks, open.first)
+        return (marks, open)
     }
 
     public enum Mark: Sendable, Equatable { case right, missed }

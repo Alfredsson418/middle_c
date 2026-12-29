@@ -20,8 +20,12 @@ extension LearningPath {
                       practice: .tunes("Tunes with four or five notes", level: .fiveNotes)),
             PathStage("beats", "Beats and Bars", lessons: ["rhythm.beats", "rhythm.bars"],
                       practice: .rhythm("Quarters and halves", level: .quarters)),
+            PathStage("newPositions", "Other Places for Your Hand", lessons: ["firstTunes.positions"],
+                      practice: .tunes("Tunes from G, D and A", level: .newPositions)),
             PathStage("accidentals", "Sharps and Flats", lessons: ["geography.blackKeys", "noteID.sharpsAndFlats"],
                       practice: .geography("All keys", accidentals: true)),
+            PathStage("bothHands", "Both Hands Together", lessons: ["firstTunes.bothHands"],
+                      practice: .tunes("Tunes over long notes", level: .threeNotes, hand: .both)),
         ])
 
     /// For playing from notation: both staves, reading by shape, keys, melodies and chords as they're written.
@@ -142,12 +146,13 @@ extension PathPractice {
         }
     }
 
-    /// With the right hand, the next key lit and its finger shown.
-    static func tunes(_ title: String, level: TuneLevel) -> PathPractice {
+    /// With the right hand unless told otherwise, the next key lit and its finger shown.
+    static func tunes(_ title: String, level: TuneLevel, hand: TuneHands = .right) -> PathPractice {
         PathPractice(TuneItem.mode, title) { settings in
             let own = settings.firstTunes
             settings.firstTunes = FirstTunesSettings()
             settings.firstTunes.level = level
+            settings.firstTunes.hand = hand
             settings.firstTunes.bpm = own.bpm
             settings.firstTunes.bandVolume = own.bandVolume
         }
