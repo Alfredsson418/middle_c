@@ -235,6 +235,8 @@ private struct CountIn: View {
 struct RhythmFeedback: View {
     let run: RhythmRun
     var calibrate: (() -> Void)?
+    /// What the next key does, if it isn't Rhythm Reading that says it.
+    var whatsNext: String?
 
     var body: some View {
         VStack(spacing: 6) {
@@ -251,8 +253,8 @@ struct RhythmFeedback: View {
                     }
                 }
             }
-            Text(run.isClean ? "Play any key for the next rhythm"
-                             : "Play any key to try again, or press Return for another rhythm")
+            Text(whatsNext ?? (run.isClean ? "Play any key for the next rhythm"
+                             : "Play any key to try again, or press Return for another rhythm"))
                 .font(.callout)
                 .foregroundStyle(.tertiary)
         }
@@ -287,7 +289,7 @@ struct RhythmFeedback: View {
 }
 
 /// Any key taps the rhythm, so nothing is marked: it's here to be clicked, and to show the Mac keys that play.
-private struct RhythmKeyboard: View {
+struct RhythmKeyboard: View {
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
 
@@ -358,7 +360,7 @@ struct CalibrationSheet: View {
             }
         case .done(.offset(let milliseconds)):
             Text(Self.describe(milliseconds)).font(.title3.weight(.semibold))
-            Text("Rhythm Reading will correct for this whenever you use this sound output.").foregroundStyle(.secondary)
+            Text("Everything with a click will correct for this whenever you use this sound output.").foregroundStyle(.secondary)
         case .done(.uneven):
             Text("Your taps were too uneven to measure").font(.title3.weight(.semibold))
             Text("Start over, and let the click settle in before you tap along.").foregroundStyle(.secondary)

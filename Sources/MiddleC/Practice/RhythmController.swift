@@ -103,8 +103,9 @@ final class RhythmController {
     }
 
     private func handle(_ event: NoteEvent) {
-        guard isActive else { return }
+        // Endless calibrates here too.
         if calibration != nil { return calibrate(with: event) }
+        guard isActive else { return }
         guard session.handle(event) else { return }
         if let run = session.run, run.isClean { next() } else { start() }
     }

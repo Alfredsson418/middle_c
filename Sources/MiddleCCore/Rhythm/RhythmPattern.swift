@@ -41,11 +41,7 @@ public struct RhythmPattern: Sendable, Hashable {
     /// The beat each note is written on (from 0; 1.5 is the "and" of beat 2).
     public var onsets: [Double] {
         placed.flatMap { place in
-            var sixteenth = place.startBeat * 4
-            return place.figure.symbols.compactMap { symbol -> Double? in
-                defer { sixteenth += symbol.length }
-                return symbol.isRest ? nil : Double(sixteenth) / 4
-            }
+            zip(place.figure.symbols, place.figure.offsets).filter { !$0.0.isRest }.map { Double(place.startBeat) + $1 }
         }
     }
 
@@ -68,28 +64,40 @@ public struct RhythmPattern: Sendable, Hashable {
 /// Makes up rhythms from a level's figures. Each has at least one figure chosen like any other practice item, and the rest
 /// lean the same way, so weak ones come up more.
 public struct RhythmGenerator: Sendable {
-    public let level: RhythmLevel
+    /// What it can use.
+    let choices: [RhythmFigure]
+    /// What comes up twice as much: the level's own figures, more than those carried along.
+    let fresh: Set<RhythmFigure>
     public let beatsPerBar: Int
     public let barCount: Int
     public let feel: RhythmFeel
+    /// 0 to 1: how much more there is of short notes.
+    var busyness = 0.0
 
     public init(level: RhythmLevel, beatsPerBar: Int, barCount: Int, feel: RhythmFeel = .straight) {
-        self.level = level
+        self.init(choices: level.figures, fresh: Set(level.newFigures), beatsPerBar: beatsPerBar, barCount: barCount, feel: feel)
+    }
+
+    init(choices: [RhythmFigure], fresh: Set<RhythmFigure>, beatsPerBar: Int, barCount: Int, feel: RhythmFeel = .straight, busyness: Double = 0) {
+        self.choices = choices
+        self.fresh = fresh
         self.beatsPerBar = beatsPerBar
         self.barCount = barCount
         self.feel = feel
+        self.busyness = busyness
     }
 
     /// The level's figures that have a place in this meter.
     public var figures: [RhythmFigure] {
-        level.figures.filter { figure in (0..<beatsPerBar).contains { figure.fits(atBeat: $0, beatsPerBar: beatsPerBar) } }
+        choices.filter { figure in (0..<beatsPerBar).contains { figure.fits(atBeat: $0, beatsPerBar: beatsPerBar) } }
     }
 
-    public func pattern(stats: StatsBook, excluding previous: RhythmPattern?,
+    /// `focus` is surely in it; without one it's chosen by how each figure goes.
+    public func pattern(stats: StatsBook, excluding previous: RhythmPattern?, focus wanted: RhythmFigure? = nil,
                         using rng: inout some RandomNumberGenerator) -> RhythmPattern {
         let choices = figures.map { FigureItem(figure: $0, feel: feel) }
         let selector = WeightedSelector()
-        let focus = selector.select(from: choices, stats: stats, excluding: nil, using: &rng)?.figure ?? .quarter
+        let focus = wanted ?? selector.select(from: choices, stats: stats, excluding: nil, using: &rng)?.figure ?? .quarter
         let shares = shares(stats: stats)
         var fallback: RhythmPattern?
         for _ in 0..<200 {
@@ -130,7 +138,7 @@ public struct RhythmGenerator: Sendable {
         case .quarterRest, .half: 0.6
         default: 1.0
         }
-        return level.newFigures.contains(figure) ? base * 2 : base
+        return (fresh.contains(figure) ? base * 2 : base) * (figure.noteCount > figure.beats ? 1 + 2 * busyness : 1)
     }
 
     /// Starts with a note (so the count-in leads somewhere), has more to it than a long note per bar, and never leaves

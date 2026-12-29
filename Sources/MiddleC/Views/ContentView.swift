@@ -383,9 +383,21 @@ private struct PageBar: View {
     @Binding var page: SidebarItem.Page
 
     var body: some View {
+        ChoiceBar(title: "Page", choices: mode.pages, selection: $page) { $0.title }
+    }
+}
+
+/// Parts of a page, right under the toolbar.
+struct ChoiceBar<Choice: Hashable>: View {
+    let title: String
+    let choices: [Choice]
+    @Binding var selection: Choice
+    let name: (Choice) -> String
+
+    var body: some View {
         VStack(spacing: 0) {
-            Picker("Page", selection: $page) {
-                ForEach(mode.pages, id: \.self) { Text($0.title) }
+            Picker(title, selection: $selection) {
+                ForEach(choices, id: \.self) { Text(name($0)) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()

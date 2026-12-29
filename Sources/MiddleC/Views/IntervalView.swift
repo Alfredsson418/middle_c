@@ -137,11 +137,6 @@ private struct IntervalChoiceMenu: View {
     }
 }
 
-extension String {
-    /// "2nd" stays, "octave" becomes "Octave".
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
-}
-
 /// The staff: one chord for a stacked interval, two notes for a melodic one with a cursor on the next note to
 /// play. Notes turn green as they're played right, and the whole interval once it's answered.
 private struct IntervalStaff: View {

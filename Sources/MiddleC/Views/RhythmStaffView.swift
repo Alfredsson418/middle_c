@@ -10,6 +10,9 @@ struct RhythmStaffView: View {
     var results: [RhythmJudge.Result] = []
     var labels: RhythmIllustration.Labels = .none
 
+    static func lineCount(_ pattern: RhythmPattern) -> Int { (pattern.bars.count + RhythmRenderer.barsPerLine - 1) / RhythmRenderer.barsPerLine }
+    static func line(ofBar bar: Int) -> Int { bar / RhythmRenderer.barsPerLine }
+
     var body: some View {
         Canvas { context, size in
             RhythmRenderer(pattern: pattern, results: results, labels: labels).draw(in: &context, size: size)
@@ -49,7 +52,7 @@ private struct RhythmRenderer {
     let results: [RhythmJudge.Result]
     let labels: RhythmIllustration.Labels
 
-    private static let barsPerLine = 2
+    static let barsPerLine = 2
     /// Room for one line of music: stems above, timing marks below.
     private static let lineHeight: CGFloat = 8.5
     /// Above the first line, for how it's swung.
@@ -185,6 +188,8 @@ private struct RhythmRenderer {
         case .notes(let texts):
             let noteXs = zip(place.figure.symbols, xs).filter { !$0.0.isRest }.map(\.1)
             for (note, x) in zip(place.notes, noteXs) where texts.indices.contains(note) { label(texts[note], x: x) }
+        case .counting where place.figure == .eighthTriplet:
+            for (text, x) in zip([pattern.count(atSixteenth: place.startBeat * 4), "trip", "let"], xs) { label(text, x: x) }
         case .counting:
             var sixteenth = place.startBeat * 4
             for (index, symbol) in place.figure.symbols.enumerated() {
@@ -251,6 +256,10 @@ private struct RhythmRenderer {
             }
         }
 
+        if symbols.contains(where: \.isTriplet) {
+            context.draw(Text(verbatim: "3").font(.system(size: 1.5 * s, weight: .semibold, design: .serif).italic()).foregroundStyle(.primary),
+                         at: CGPoint(x: (stemX(0) + stemX(symbols.count - 1)) / 2, y: stemTop - 0.95 * s))
+        }
         for beam in beams {
             let top = stemTop + CGFloat(beam.level - 1) * Self.beamStep * s
             var from = stemX(beam.first) - stemWidth / 2, to = stemX(beam.last) + stemWidth / 2

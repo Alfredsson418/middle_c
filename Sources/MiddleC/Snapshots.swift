@@ -12,7 +12,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -812,18 +812,50 @@ enum Snapshots {
             ForEach(steps.indices, id: \.self) { index in
                 let (track, number) = steps[index]
                 let item = piece(track, number, seed: UInt64(index))
-                Text("\(track.title), step \(number): \(ReadingStep(number, track: track).title)").font(.headline)
+                Text("\(track.title), step \(number): \(track.endless.title(ofStep: number))").font(.headline)
                 ReadingPiece(item: item, marks: index == 3 ? item.marks([.right, .right, .missed]) : [:], cursor: index == 3 ? item.tick(of: 3) : nil)
                     .frame(height: (track == .both ? 260 : 150) * (item.score.barCount > 8 ? 4 : item.score.barCount > 4 ? 2.5 : 1))
             }
-            ReadingNews(news: ReadingStep.news(after: 3, through: 6, track: .right))
+            EndlessNewsCard(news: ReadingStep.news(after: 3, through: 6, track: .right).map(EndlessNews.init))
+        }
+        .frame(width: 860)
+    }
+
+    /// The other skills: rhythms, chords by themselves and in a row, and what the steps say.
+    private static var endlessMoreSheet: some View {
+        var rng = SeededRandomNumberGenerator(seed: 12)
+        func book(_ track: EndlessTrack, _ step: Int) -> StatsBook {
+            var book = StatsBook()
+            book.moveEndless(track, by: step - 1)
+            return book
+        }
+        let settings = PracticeSettings()
+        let rhythms = [1, 4, 7, 12, 16, 17, 21, 24].map { settings.nextRhythm(stats: book(.rhythm, $0), excluding: nil, using: &rng) }
+        let rows = [2, 3, 7, 10, 16, 21].map { step in
+            var item = settings.nextChords(stats: book(.chords, step), excluding: nil, using: &rng)
+            while step != 2, !item.isRow { item = settings.nextChords(stats: book(.chords, step), excluding: item, using: &rng) }
+            return item
+        }
+        return VStack(spacing: 16) {
+            ForEach(rhythms.indices, id: \.self) { index in
+                let piece = rhythms[index]
+                Text("Rhythm, step \(piece.step): \(EndlessTrack.rhythm.title(ofStep: piece.step))").font(.headline)
+                RhythmPieceView(pattern: piece.pattern, labels: index.isMultiple(of: 2) ? .none : .counting)
+                    .frame(height: 110 * CGFloat(RhythmStaffView.lineCount(piece.pattern)))
+            }
+            ForEach(rows, id: \.self) { item in
+                Text("Chords, step \(item.step): \(EndlessTrack.chords.title(ofStep: item.step))").font(.headline)
+                if item.isRow { ChordRow(item: item, colors: [.green], current: 1) } else { ChordPrompt(item: item.chords[0]).frame(height: 150) }
+            }
+            EndlessNewsCard(news: Array(EarStep.news(after: 5, through: 6)).map(EndlessNews.init))
+            EndlessRound(answers: [1, 0, 1])
         }
         .frame(width: 860)
     }
 
     private static func piece(_ track: ReadingTrack, _ number: Int, seed: UInt64) -> ReadingItem {
         var book = StatsBook(), rng = SeededRandomNumberGenerator(seed: seed), settings = PracticeSettings()
-        book.moveReading(track, by: number - 1)
+        book.moveEndless(track.endless, by: number - 1)
         settings.endless.track = track
         return settings.nextReading(stats: book, excluding: nil, using: &rng)
     }

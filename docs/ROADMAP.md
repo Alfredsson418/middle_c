@@ -52,6 +52,7 @@ place in the order are under [Future work](#future-work).
 | Looking back on the week, on the Today page: practice, what was learnt, what got faster, milestones, and what to try next; nothing about a slower or shorter week | Done |
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
+| More of Endless: rhythm (24 steps with something new, among them triplets, which are only here), playing by ear (28) and chords, alone and in a row in a key (22), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
 | Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (15) and Producing (13), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
@@ -325,8 +326,7 @@ An order to learn things in, for those who don't know where to begin. A path sug
 
 Ideas without a place in the order yet.
 
-- **More of Endless**, if reading turns out to be fun: the same steps without an end for rhythm, playing by ear and chords, each with a
-  level of its own, and then a library of pieces that are free of copyright, graded by the same steps.
+- **A graded library** for Endless: pieces that are free of copyright, sorted by the same steps as the reading.
 
 - **Chord Spelling:** play the tones of a chord symbol one at a time.
 - **Which Scale?:** a scale is shown or played; answer with its tonic.

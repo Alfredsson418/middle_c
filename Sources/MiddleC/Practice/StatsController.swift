@@ -94,21 +94,21 @@ final class StatsController {
     }
 
     /// After `record`: moves the level in Endless.
-    func recordReading(_ item: ReadingItem, share: Double) {
-        book.recordReading(item, share: share)
+    func recordEndless(_ track: EndlessTrack, step: Int, share: Double) {
+        book.recordEndless(track, step: step, share: share)
         save()
         onProgress?(false)
     }
 
-    func moveReading(_ track: ReadingTrack, by steps: Int) {
-        book.moveReading(track, by: steps)
+    func moveEndless(_ track: EndlessTrack, by steps: Int) {
+        book.moveEndless(track, by: steps)
         save()
     }
 
-    func record(_ run: RhythmRun) {
+    func record(_ run: RhythmRun, mode: String = "rhythm") {
         beginWeek()
-        book.record(run, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
-        answered(mode: "rhythm", isCorrect: run.isClean)
+        book.record(run, mode: mode, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
+        answered(mode: mode, isCorrect: run.isClean)
         save()
     }
 

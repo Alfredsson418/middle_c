@@ -136,7 +136,7 @@ struct BackingChart: View {
     let current: Int?
 
     var body: some View {
-        PageGrid(columns: .fixed(count: 4, width: 130), spacing: 8) {
+        PageGrid(columns: .fixed(count: min(4, chords.count), width: 130), spacing: 8) {
             ForEach(chords.indices, id: \.self) { index in
                 let color = colors.indices.contains(index) ? colors[index] : nil
                 Text(chords[index].symbol)
@@ -145,6 +145,7 @@ struct BackingChart: View {
                     .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
                     .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
                     .overlay { if index == current { RoundedRectangle(cornerRadius: 8).strokeBorder(.tint, lineWidth: 2.5) } }
+                    .id(index)
             }
         }
         .accessibilityElement()

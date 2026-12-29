@@ -134,7 +134,7 @@ private struct PathNextSection: View {
             } else {
                 HStack(spacing: 14) {
                     Label {
-                        Text("\(path.chosen.title) is done. Choose another path, or read on in Endless, where there’s always a next step.")
+                        Text("\(path.chosen.title) is done. Choose another path, or go on in Endless, where there’s always a next step.")
                     } icon: {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     }

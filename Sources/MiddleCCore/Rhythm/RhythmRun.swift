@@ -149,9 +149,10 @@ public struct RhythmRun: TimedRun {
 extension StatsBook {
     /// Adds a finished run, figure by figure. The time kept per figure is how far off the beat its notes were, so the
     /// selector's "slow" figures are here the sloppy ones.
-    public mutating func record(_ run: RhythmRun, at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
+    /// `mode` is where it goes in the history.
+    public mutating func record(_ run: RhythmRun, mode: String = PracticeHistory.modeID(ofKey: RhythmFigure.statsPrefix), at date: Date, sinceLastAnswer: Double? = nil, calendar: Calendar = .current) {
         let beats = run.pattern.countInBeats + run.pattern.beatCount
-        history.record(mode: PracticeHistory.modeID(ofKey: RhythmFigure.statsPrefix), isCorrect: run.isClean,
+        history.record(mode: mode, isCorrect: run.isClean,
                        seconds: (run.grid.beatDuration * beats).seconds, sinceLastAnswer: sinceLastAnswer,
                        on: PracticeDay(date, calendar: calendar))
         for result in run.figureResults {

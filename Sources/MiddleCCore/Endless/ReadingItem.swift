@@ -113,7 +113,7 @@ extension ReadingItem: HintingItem {
 extension PracticeSettings {
     /// A new piece at the player's step.
     public func nextReading(stats: StatsBook, excluding previous: ReadingItem?, using rng: inout some RandomNumberGenerator) -> ReadingItem {
-        let track = endless.track, level = stats.readingLevel(track)
+        let track = endless.track, level = stats.level(track.endless)
         let news = ReadingStep.news(after: level.introduced, through: level.step, track: track)
         let step = ReadingStep(level.step, track: track)
         let composer = ReadingComposer(step: step, track: track, stats: stats)
@@ -122,27 +122,5 @@ extension PracticeSettings {
         var item = composer.piece(focus: focus, news: news, using: &rng)
         for _ in 0..<5 where item == previous { item = composer.piece(focus: focus, news: news, using: &rng) }
         return item
-    }
-}
-
-extension StatsBook {
-    public func readingLevel(_ track: ReadingTrack) -> ReadingLevel { readingLevels[track.rawValue] ?? ReadingLevel() }
-
-    /// The furthest step on any track, or 0 for someone who hasn't gone a step yet.
-    public var furthestReading: Int { ReadingTrack.allCases.map { readingLevel($0).furthest }.filter { $0 > 1 }.max() ?? 0 }
-
-    /// Moves the level after a piece. One from another step than the player is on now doesn't count.
-    @discardableResult
-    public mutating func recordReading(_ item: ReadingItem, share: Double) -> ReadingLevel.Move? {
-        var level = readingLevel(item.track)
-        guard level.step == item.step else { return nil }
-        defer { readingLevels[item.track.rawValue] = level }
-        return level.record(share: share)
-    }
-
-    public mutating func moveReading(_ track: ReadingTrack, by steps: Int) {
-        var level = readingLevel(track)
-        level.move(by: steps)
-        readingLevels[track.rawValue] = level
     }
 }

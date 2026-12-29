@@ -276,9 +276,10 @@ public struct Milestone: Identifiable, Sendable {
             Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { $0.split(separator: ":").dropFirst().first }).count >= 5
         },
         Milestone("tenChords", "Ten Chords", "Play ten different chords", symbol: "square.stack") { Count(done: $0.found("chords").count, total: 10) },
-        Milestone("endlessFive", "Off You Go", "Reach step 5 in Endless, with either hand or both", symbol: "infinity", level: .starting) { Count(done: $0.book.furthestReading, total: 5) },
-        Milestone("endlessFifteen", "Well on the Way", "Reach step 15 in Endless", symbol: "infinity") { Count(done: $0.book.furthestReading, total: 15) },
-        Milestone("endlessThirtyFive", "Nothing New Under the Sun", "Reach step 35 in Endless, past everything new", symbol: "infinity", level: .mastery) { Count(done: $0.book.furthestReading, total: 35) },
+        Milestone("endlessFive", "Off You Go", "Reach step 5 in Endless, in any skill", symbol: "infinity", level: .starting) { Count(done: $0.book.furthestEndless, total: 5) },
+        Milestone("endlessFifteen", "Well on the Way", "Reach step 15 in Endless", symbol: "infinity") { Count(done: $0.book.furthestEndless, total: 15) },
+        Milestone("endlessThirtyFive", "Nothing New Under the Sun", "Reach step 35 in Endless, past everything new", symbol: "infinity", level: .mastery) { Count(done: $0.book.furthestEndless, total: 35) },
+        Milestone("endlessAll", "All-Rounder", "Reach step 10 in all four skills of Endless", symbol: "infinity") { Count(done: $0.book.endlessSkills(at: 10), total: EndlessSkill.allCases.count) },
         Milestone("firstSong", "A Whole Song", "Play a song from start to end, with most of the notes right", symbol: "music.pages") {
             $0.book.songBests.values.contains { $0.share >= 0.8 }
         },

@@ -69,13 +69,15 @@ public struct StatsBook: Codable, Sendable, Equatable {
     /// How things were when this week and last week began, for looking back.
     public internal(set) var weekStarts: [WeekStart] = []
     /// How far Endless has come, by track.
-    var readingLevels: [String: ReadingLevel] = [:]
+    var endlessLevels: [String: EndlessLevel] = [:]
     /// Set when this book was migrated on load, so the app can keep a copy of the old file. Not saved.
     public private(set) var migratedFromVersion: Int?
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents, weekStarts, readingLevels }
+    private enum CodingKeys: String, CodingKey { case version, entries, sprintBests, songBests, history, dailySession, otherSessions, milestones, milestoneEvents, weekStarts
+        // From when there was only reading.
+        case endlessLevels = "readingLevels" }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -95,7 +97,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         milestones = try? c.decodeIfPresent([String: String].self, forKey: .milestones)
         milestoneEvents = (try? c.decodeIfPresent(Set<String>.self, forKey: .milestoneEvents)) ?? []
         weekStarts = (try? c.decodeIfPresent([WeekStart].self, forKey: .weekStarts)) ?? []
-        readingLevels = (try? c.decodeIfPresent([String: ReadingLevel].self, forKey: .readingLevels)) ?? [:]
+        endlessLevels = (try? c.decodeIfPresent([String: EndlessLevel].self, forKey: .endlessLevels)) ?? [:]
         version = Self.currentVersion
     }
 
@@ -110,7 +112,7 @@ public struct StatsBook: Codable, Sendable, Equatable {
         try c.encodeIfPresent(milestones, forKey: .milestones)
         if !milestoneEvents.isEmpty { try c.encode(milestoneEvents, forKey: .milestoneEvents) }
         if !weekStarts.isEmpty { try c.encode(weekStarts, forKey: .weekStarts) }
-        if !readingLevels.isEmpty { try c.encode(readingLevels, forKey: .readingLevels) }
+        if !endlessLevels.isEmpty { try c.encode(endlessLevels, forKey: .endlessLevels) }
         if !otherSessions.isEmpty { try c.encode(otherSessions, forKey: .otherSessions) }
     }
 

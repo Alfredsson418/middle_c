@@ -43,11 +43,7 @@ extension RhythmFigure {
 
     /// It has an eighth off the beat, which is what swing moves.
     public var hasOffbeat: Bool {
-        var sixteenth = 0
-        return symbols.contains { symbol in
-            defer { sixteenth += symbol.length }
-            return !symbol.isRest && sixteenth % 4 == 2
-        }
+        zip(symbols, offsets).contains { !$0.isRest && $1.truncatingRemainder(dividingBy: 1) == 0.5 }
     }
 
     /// Swung, it's a skill of its own, with statistics of its own: `rhythm:swing:eighths`. What swing doesn't change is the same as ever.

@@ -109,7 +109,7 @@ struct EndlessTests {
 
     @Test("The level finds its place quickly, then follows two in a row; the furthest stays")
     func level() throws {
-        var level = ReadingLevel()
+        var level = EndlessLevel()
         for _ in 0..<4 { #expect(level.record(share: 1) == .up) }
         #expect(level.step == 12 && level.isFinding)
         #expect(level.record(share: 0.5) == .down)
@@ -125,8 +125,8 @@ struct EndlessTests {
         #expect(level.step == 30 && level.furthest == 12 && level.record(share: 0.8) == nil && level.furthest == 12)
         level.record(share: 1)
         #expect(level.furthest == 30)
-        #expect(try JSONDecoder().decode(ReadingLevel.self, from: JSONEncoder().encode(level)) == level)
-        #expect(try JSONDecoder().decode(ReadingLevel.self, from: Data(#"{"step": -4, "stride": 90}"#.utf8)).step == 1)
+        #expect(try JSONDecoder().decode(EndlessLevel.self, from: JSONEncoder().encode(level)) == level)
+        #expect(try JSONDecoder().decode(EndlessLevel.self, from: Data(#"{"step": -4, "stride": 90}"#.utf8)).step == 1)
     }
 
     @Test("News are what was skipped too, once each")
@@ -138,11 +138,11 @@ struct EndlessTests {
         settings.endless.track = .both
         let first = settings.nextReading(stats: book, excluding: nil, using: &rng)
         #expect(first.news.isEmpty && first.step == 1 && first.track == .both)
-        book.recordReading(first, share: 1)
+        book.recordEndless(.both, step: first.step, share: 1)
         let second = settings.nextReading(stats: book, excluding: first, using: &rng)
         #expect(second.news == [.bars(4)] && second != first)
         // An old piece doesn't move the level.
-        #expect(book.recordReading(first, share: 1) == nil && book.readingLevel(.both).step == 2 && book.readingLevel(.right).step == 1)
+        #expect(book.recordEndless(.both, step: first.step, share: 1) == nil && book.level(.both).step == 2 && book.level(.right).step == 1)
     }
 
     @Test("Two bars at a time go into Sight-Reading Phrases, and the piece into Endless")
@@ -159,8 +159,8 @@ struct EndlessTests {
         #expect(book.entries.keys.sorted() == [item.statsKey] && item.statsKey.hasPrefix("sightReading:treble-"))
         #expect(book.entries[item.statsKey]?.attempts == 2 && book.entries[item.statsKey]?.correct == 1)
         #expect(book.history.lastDay(ofMode: "endless") != nil && book.history.lastDay(ofMode: "sightReading") == nil)
-        book.recordReading(ReadingItem(track: .right, step: 1, score: item.score), share: 1)
-        #expect(try JSONDecoder().decode(StatsBook.self, from: JSONEncoder().encode(book)).readingLevel(.right).step == 2)
+        book.recordEndless(.right, step: 1, share: 1)
+        #expect(try JSONDecoder().decode(StatsBook.self, from: JSONEncoder().encode(book)).level(.right).step == 2)
     }
 
     @Test("The tempo is the step's, with the player's own shift")
