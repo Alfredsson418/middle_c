@@ -23,6 +23,10 @@ struct BackingTests {
             #expect(tune.melody.allSatisfy { backing.chords[tune.bar(atBeat: $0.beat)].contains($0.note) }, "\(backing.id)")
         }
         #expect(BackingLevel.allCases.filter { $0 != .all }.allSatisfy { level in Backing.all.count { $0.level == level } >= 3 })
+        for backing in Backing.all where [.borrowed, .changingKey].contains(backing.level) {
+            let scale = Set(backing.bandTune.scale.notes!.map(\.pitchClass))
+            #expect(backing.chords.contains { !scale.isSuperset(of: $0.pitchClasses) }, "\(backing.id)")
+        }
         #expect(Backing.backing(id: "inF")?.chords[2].symbol == "B♭" && Backing.backing(id: "twoFiveOne")?.chords[2].noteNames == "C E G B")
     }
 

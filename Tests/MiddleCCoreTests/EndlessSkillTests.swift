@@ -27,7 +27,8 @@ struct EndlessSkillTests {
     @Test("Each new thing comes once")
     func onlyOnce() {
         let figures = (1...40).compactMap { RhythmStep($0).change }.flatMap { change in if case .figures(let new) = change { new } else { [RhythmFigure]() } }
-        #expect(Set(figures).count == figures.count && Set(figures).union([.quarter, .half]) == Set(RhythmFigure.allCases))
+        #expect(Set(figures).count == figures.count && Set(figures).union([.quarter, .half, .quarterEighthTriplet, .quarterTriplet])
+            == Set(RhythmFigure.allCases.filter { !$0.isCompound }))
         #expect(EarStep(40).demand.intervals.sorted() == Array(1...12) && Set(EarStep(40).demand.notes) == Set(0...12))
         for qualities in [EarStep(40).demand.qualities, ChordStep(40).demand.qualities] {
             #expect(Set(qualities) == Set(ChordQuality.allCases) && qualities.count == ChordQuality.allCases.count)

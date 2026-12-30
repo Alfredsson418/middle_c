@@ -15,7 +15,8 @@ public struct ScaleRunItem: QuizItem {
         self.hands = hands
         // Broken chords reach a fifth past the top already.
         self.octaves = figure == .brokenChords ? 1 : octaves
-        self.goesDown = goesDown
+        // Melodic minor comes down as natural minor, which is a scale of its own here.
+        self.goesDown = goesDown && !(figure == .scale && scale.type == .melodicMinor)
     }
 
     public static let statsPrefix = "scalePractice:"

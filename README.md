@@ -125,7 +125,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Sight-Reading Phrases**: play short melodies in a key, with or without a written rhythm, at your own pace or with a click. Read one
   clef, or both with your hands taking turns or together. They're made up as you go, around the notes you find hardest.
 - **Rhythm Reading**: play a written rhythm with a click, and see which notes were early or late. Straight, or with swing: written the
-  same, played long-short.
+  same, played long-short. From quarters to sixteenths, then triplets, and 6/8, 9/8 and 12/8.
 
 ### Theory
 
@@ -140,7 +140,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
   with the finger to use, and the app waits for you. When one hand goes well, add the other: long notes first, then chords. Once you've played a tune through, a band joins in, for some of them with a waltz or a bossa nova. The band gets a little faster when it goes well, and
   slower when it doesn't. Or answer the band, with only three notes to choose from.
 - **Chord Backing**: play the chords while the band plays the melody. First at your own speed, in any octave and any way up, then with
-  the band, from two chords to a twelve-bar blues, or under a tune you know. The band gets a little faster when it goes well.
+  the band, from two chords to a twelve-bar blues, cadences, chords from outside the key and backings that change key, or under a tune you know. The band gets a little faster when it goes well.
 - **Keyboard Geography**: a note is named; find its key.
 - **Jam**: improvise with a band (pop, blues, swing, lo-fi, waltz or bossa nova), a page of its own next to Play Freely. Choose a scale,
   and the chords follow it, with the notes that fit marked on the keyboard. The band plays a short loop, chords you choose yourself, or a
@@ -178,8 +178,8 @@ the rows from `1`, `Q`, `A` and `Z`.
 ### Every day
 
 - **Learning Path**: choose a path, and see how much of it is done and what to learn next. First Steps is for everyone new to
-  the piano. Sheet Music goes on to melodies and chords in both clefs, Going Further from there to the technique and harmony of longer
-  pieces, Improvising to playing by ear and the notes that fit,
+  the piano. Sheet Music goes on to melodies and chords in both clefs, Going Further from there to reading with both hands and the technique, rhythm and
+  harmony of longer pieces, with songs from easy to hard to use them in, Improvising to playing by ear and the notes that fit,
   and Producing to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. On days when that's too much, a two-minute warm-up with things you know well. Below it, a

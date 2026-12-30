@@ -18,7 +18,7 @@ struct RhythmStaffView: View {
             RhythmRenderer(pattern: pattern, results: results, labels: labels).draw(in: &context, size: size)
         }
         .accessibilityElement()
-        .accessibilityLabel("Rhythm in \(pattern.beatsPerBar) 4" + (pattern.feel.isSwung ? ", \(pattern.feel.title)" : ""))
+        .accessibilityLabel("Rhythm in \(pattern.timeSignature.top) \(pattern.timeSignature.bottom)" + (pattern.feel.isSwung ? ", \(pattern.feel.title)" : ""))
         .accessibilityValue(pattern.bars.enumerated().map { index, figures in
             "Bar \(index + 1): " + figures.map { $0.title.lowercased() }.joined(separator: "; ")
         }.joined(separator: ". "))
@@ -71,7 +71,15 @@ private struct RhythmRenderer {
     /// Longer notes get more room, but not in proportion, as in printed music.
     static func width(of symbol: RhythmSymbol) -> CGFloat { 1.75 * CGFloat(symbol.length).squareRoot() }
 
-    private static func leadIn(line: Int) -> CGFloat { 0.6 + clefWidth + (line == 0 ? timeSignatureWidth : 0) }
+    /// In compound time there's a count under every eighth, also through long notes.
+    private func width(_ symbol: RhythmSymbol) -> CGFloat {
+        pattern.isCompound && labels == .counting ? max(Self.width(of: symbol), 0.85 * CGFloat(symbol.length)) : Self.width(of: symbol)
+    }
+
+    /// 12 needs more room than one figure.
+    private var timeSignatureWidth: CGFloat { pattern.timeSignature.top > 9 ? Self.timeSignatureWidth + 1.4 : Self.timeSignatureWidth }
+
+    private func leadIn(line: Int) -> CGFloat { 0.6 + Self.clefWidth + (line == 0 ? timeSignatureWidth : 0) }
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
         let lines = stride(from: 0, to: pattern.bars.count, by: Self.barsPerLine).map {
@@ -79,7 +87,7 @@ private struct RhythmRenderer {
         }
         func needed(_ line: Int) -> CGFloat {
             pattern.placed.filter { lines[line].contains($0.bar) }.flatMap(\.figure.symbols)
-                .reduce(Self.leadIn(line: line) + CGFloat(lines[line].count) * Self.barPadding + Self.trail) { $0 + Self.width(of: $1) }
+                .reduce(leadIn(line: line) + CGFloat(lines[line].count) * Self.barPadding + Self.trail) { $0 + width($1) }
         }
         let widest = lines.indices.map(needed).max() ?? 1
         let sign = pattern.feel.isSwung ? Self.signHeight : 0
@@ -91,10 +99,10 @@ private struct RhythmRenderer {
         for (line, bars) in lines.enumerated() {
             let y = top + (CGFloat(line) + 0.6) * Self.lineHeight * s
             // Spare room is shared out in proportion to the notes' own widths.
-            let fixed = Self.leadIn(line: line) + CGFloat(bars.count) * Self.barPadding + Self.trail
+            let fixed = leadIn(line: line) + CGFloat(bars.count) * Self.barPadding + Self.trail
             let stretch = max(1, ((right - left) / s - fixed) / (needed(line) - fixed))
             drawLine(bars: bars, isFirst: line == 0, isLast: line == lines.count - 1, left: left, right: right, y: y, s: s,
-                     stretch: stretch, leadIn: Self.leadIn(line: line), in: &context)
+                     stretch: stretch, leadIn: leadIn(line: line), in: &context)
         }
     }
 
@@ -141,9 +149,9 @@ private struct RhythmRenderer {
             context.fill(Path(CGRect(x: left + offset * s, y: y - s, width: 0.4 * s, height: 2 * s)), with: ink)
         }
         if isFirst {
-            let x = left + (Self.clefWidth + 0.6 + 0.6) * s
+            let x = left + (Self.clefWidth + timeSignatureWidth / 2) * s
             let font = Font.system(size: 2.75 * s, weight: .bold, design: .serif)
-            for (text, centre) in [("\(pattern.beatsPerBar)", y - 1.1 * s), ("4", y + 1.1 * s)] {
+            for (text, centre) in [("\(pattern.timeSignature.top)", y - 1.1 * s), ("\(pattern.timeSignature.bottom)", y + 1.1 * s)] {
                 context.draw(Text(verbatim: text).font(font).foregroundStyle(.primary), at: CGPoint(x: x, y: centre))
             }
         }
@@ -155,7 +163,7 @@ private struct RhythmRenderer {
                 var xs: [CGFloat] = []
                 for symbol in place.figure.symbols {
                     xs.append(x)
-                    x += Self.width(of: symbol) * stretch * s
+                    x += width(symbol) * stretch * s
                 }
                 Self.draw(place.figure, results: results.isEmpty ? [] : Array(results[place.notes]), xs: xs, y: y, s: s, in: &context)
                 drawLabels(for: place, xs: xs, end: x, y: y + 2.75 * s, s: s, in: &context)
@@ -188,19 +196,19 @@ private struct RhythmRenderer {
         case .notes(let texts):
             let noteXs = zip(place.figure.symbols, xs).filter { !$0.0.isRest }.map(\.1)
             for (note, x) in zip(place.notes, noteXs) where texts.indices.contains(note) { label(texts[note], x: x) }
-        case .counting where place.figure == .eighthTriplet:
-            for (text, x) in zip([pattern.count(atSixteenth: place.startBeat * 4), "trip", "let"], xs) { label(text, x: x) }
         case .counting:
-            var sixteenth = place.startBeat * 4
+            var tick = place.startBeat * pattern.ticksPerBeat
             for (index, symbol) in place.figure.symbols.enumerated() {
                 let x = xs[index], width = (index + 1 < xs.count ? xs[index + 1] : end) - x
-                label(pattern.count(atSixteenth: sixteenth), x: x, faint: symbol.isRest)
-                for held in (sixteenth + 1)..<(sixteenth + symbol.length + 1)
-                where held < sixteenth + symbol.length && held.isMultiple(of: 4) {
-                    label("(\(pattern.count(atSixteenth: held)))",
-                          x: x + width * CGFloat(held - sixteenth) / CGFloat(symbol.length), faint: true)
+                label(pattern.count(atTick: tick), x: x, faint: symbol.isRest)
+                for held in (tick + 1)..<(tick + symbol.ticks) where held.isMultiple(of: pattern.ticksPerCount) {
+                    let offset = width * CGFloat(held - tick) / CGFloat(symbol.ticks)
+                    // Left out where it would run into the next count.
+                    let next = index + 1 < xs.count ? pattern.count(atTick: tick + symbol.ticks) : "1"
+                    guard width - offset > (1.1 + 0.3 * CGFloat(next.count)) * s else { continue }
+                    label("(\(pattern.count(atTick: held)))", x: x + offset, faint: true)
                 }
-                sixteenth += symbol.length
+                tick += symbol.ticks
             }
         }
     }
@@ -219,6 +227,9 @@ private struct RhythmRenderer {
             let x = xs[index]
             if symbol.isRest {
                 context.fill(RhythmGlyph.rest(symbol.value, s: s).offsetBy(dx: x, dy: y), with: .color(.primary))
+                if symbol.isDotted {
+                    context.fill(Path(ellipseIn: CGRect(x: x + 0.95 * s, y: y - 0.75 * s, width: 0.42 * s, height: 0.42 * s)), with: .color(.primary))
+                }
                 continue
             }
             let result = results.indices.contains(note) ? results[note] : nil
@@ -257,8 +268,17 @@ private struct RhythmRenderer {
         }
 
         if symbols.contains(where: \.isTriplet) {
+            let from = stemX(0), to = stemX(symbols.count - 1), middle = (from + to) / 2, height = stemTop - 0.95 * s
             context.draw(Text(verbatim: "3").font(.system(size: 1.5 * s, weight: .semibold, design: .serif).italic()).foregroundStyle(.primary),
-                         at: CGPoint(x: (stemX(0) + stemX(symbols.count - 1)) / 2, y: stemTop - 0.95 * s))
+                         at: CGPoint(x: middle, y: height))
+            // Without a beam a bracket says which notes belong together.
+            if beams.isEmpty {
+                let start = from - 1.2 * s, end = to + 0.5 * s, foot = height + 0.55 * s
+                context.stroke(Path {
+                    $0.move(to: CGPoint(x: start, y: foot)); $0.addLine(to: CGPoint(x: start, y: height)); $0.addLine(to: CGPoint(x: middle - 0.8 * s, y: height))
+                    $0.move(to: CGPoint(x: middle + 0.8 * s, y: height)); $0.addLine(to: CGPoint(x: end, y: height)); $0.addLine(to: CGPoint(x: end, y: foot))
+                }, with: .color(.primary), lineWidth: stemWidth)
+            }
         }
         for beam in beams {
             let top = stemTop + CGFloat(beam.level - 1) * Self.beamStep * s

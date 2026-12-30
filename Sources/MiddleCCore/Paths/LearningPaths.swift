@@ -69,15 +69,27 @@ extension LearningPath {
 
     /// After Sheet Music: technique and theory for real pieces.
     public static let goingFurther = LearningPath(
-        id: "goingFurther", title: "Going Further", summary: "After Sheet Music: the technique and harmony behind longer pieces.",
+        id: "goingFurther", title: "Going Further", summary: "After Sheet Music: the technique, rhythm and harmony of longer pieces, and pieces to use them in.",
         stages: [
+            PathStage("bothHandsReading", "Reading with Both Hands", lessons: ["sightReading.bothHands"],
+                      practice: .bothHands("Melodies that move between the hands", hands: .turns), songs: ["saints", "largo"]),
             PathStage("blackKeyScales", "Scales with Black Keys", lessons: ["scalePractice.everyKey"],
-                      practice: .evenScales("Major scales, up to three signs, each hand", maxAccidentals: 3, hands: [.right, .left])),
+                      practice: .evenScales("Major scales, up to three signs, each hand", maxAccidentals: 3, hands: [.right, .left]), songs: ["noel"]),
+            .cadences,
+            PathStage("compound", "Six Eighths in a Bar", lessons: ["rhythm.compound"],
+                      practice: .rhythm("Rhythms in 6/8", level: .compound, beatsPerBar: 2), songs: ["row-2", "silent-2"]),
             .arpeggios,
             PathStage("bothHandsScales", "Scales with Both Hands", lessons: ["scalePractice.together"],
-                      practice: .evenScales("Major and minor scales, hands together", types: [.major, .harmonicMinor], hands: [.both])),
+                      practice: .evenScales("Major and minor scales, hands together", types: [.major, .harmonicMinor], hands: [.both]), songs: ["musette"]),
+            PathStage("bothHandsTogether", "Two Lines at Once", lessons: ["sightReading.together"],
+                      practice: .bothHands("Both hands at the same time", hands: .together), songs: ["candeur", "minuet"]),
+            .triplets,
+            PathStage("melodicMinor", "Melodic Minor", lessons: ["scales.melodicMinor"],
+                      practice: .evenScales("Melodic minor scales, each hand", types: [.melodicMinor], maxAccidentals: 3, hands: [.right, .left]), songs: ["greensleeves-2", "invention-13"]),
+            .borrowed,
+            .changingKey,
             PathStage("musicality", "From Notes to Music", lessons: ["technique.interpreting", "technique.styles", "technique.memory"],
-                      practice: .dynamics("Every shape of a line", shapings: Set(Shaping.allCases))),
+                      practice: .dynamics("Every shape of a line", shapings: Set(Shaping.allCases)), songs: ["prelude-e-minor", "gymnopedie", "ballade"]),
         ])
 
     /// For playing without a page: the ear first, then the scales and chords to play with.
@@ -114,10 +126,14 @@ extension LearningPath {
             .smallMoves,
             .arpeggios,
             .colours,
+            .cadences,
             .pedal,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
                       practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
             .ninths,
+            .triplets,
+            .borrowed,
+            .changingKey,
             PathStage("improvise", "Making It Up", lessons: ["scales.using", "scalePractice.drone"],
                       practice: .ear("Longer melodies by ear") {
                           $0.exercise = .melody
@@ -146,10 +162,14 @@ extension LearningPath {
             .sevenths,
             .smallMoves,
             .colours,
+            .cadences,
+            .triplets,
             PathStage("producingScales", "Scales for Producing",
                       lessons: ["scales.pentatonic", "scales.blues", "scales.modes", "scales.using"],
                       practice: .scales("Pentatonic scales", types: [.majorPentatonic, .minorPentatonic], maxAccidentals: 1)),
             .ninths,
+            .borrowed,
+            .changingKey,
         ])
 }
 
@@ -179,6 +199,14 @@ extension PathStage {
         practice: .connection("Joined, short, and two and two", joinings: [.legato, .staccato, .slurs, .mixed]))
     static let pedal = PathStage("pedal", "The Sustain Pedal", lessons: ["connection.pedal", "connection.changing"],
         practice: .connection("Pedal with each harmony", joinings: [.ring, .changes, .bass]))
+    static let cadences = PathStage("cadences", "Home and Away", lessons: ["chords.cadences"],
+        practice: .backing("Cadences with the band", level: .cadences, shape: .close), songs: ["joy-2"])
+    static let borrowed = PathStage("borrowed", "Chords from Outside the Key", lessons: ["chords.borrowed"],
+        practice: .backing("Sevenths that lead on", level: .borrowed, shape: .close), songs: ["prelude", "entertainer"])
+    static let changingKey = PathStage("changingKey", "Changing Key", lessons: ["keySignatures.changing"],
+        practice: .backing("Backings that change key", level: .changingKey, shape: .close), songs: ["sonatina"])
+    static let triplets = PathStage("triplets", "Triplets", lessons: ["rhythm.triplets"],
+        practice: .rhythm("Triplets among quarters and eighths", level: .triplets), songs: ["elise-2"])
     static let arpeggios = PathStage("arpeggios", "Arpeggios", lessons: ["scalePractice.arpeggios"],
         practice: .evenScales("Arpeggios and broken chords", types: [.major, .naturalMinor], figures: [.arpeggio, .brokenChords]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
@@ -308,12 +336,25 @@ extension PathPractice {
         }
     }
 
-    /// In 4/4, at the player's own tempo and calibration.
-    static func rhythm(_ title: String, level: RhythmLevel, feel: RhythmFeel = .straight) -> PathPractice {
+    /// Written for both hands, in keys with up to one sign, in quarters and halves.
+    static func bothHands(_ title: String, hands: PhraseHands) -> PathPractice {
+        PathPractice("sightReading", title) { settings in
+            settings.sightReading.hands = hands
+            settings.sightReading.length = .mixed
+            settings.sightReading.tempo.isOn = false
+            settings.sightReading.rhythm = .quarters
+            settings.keySignatures = KeySignatureSettings()
+            settings.keySignatures.maxAccidentals = 1
+            for clef in [Clef.treble, .bass] { settings.setRange(.staffOnly, for: clef) }
+        }
+    }
+
+    /// In 4/4 unless told otherwise, at the player's own tempo and calibration.
+    static func rhythm(_ title: String, level: RhythmLevel, feel: RhythmFeel = .straight, beatsPerBar: Int = 4) -> PathPractice {
         PathPractice("rhythm", title) { settings in
             settings.rhythm.level = level
             settings.rhythm.feel = feel
-            settings.rhythm.beatsPerBar = 4
+            settings.rhythm.beatsPerBar = beatsPerBar
             settings.rhythm.bars = 2
         }
     }

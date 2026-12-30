@@ -3,6 +3,8 @@
 /// pentatonic scales skip letters, and the blues scale's ♭5 shares a letter with the 5th (C E♭ F G♭ G B♭).
 public enum ScaleType: String, CaseIterable, Codable, Sendable {
     case major, naturalMinor, harmonicMinor
+    /// The way up. On the way down it's usually natural minor.
+    case melodicMinor
     case majorPentatonic, minorPentatonic, blues
     case dorian, phrygian, lydian, mixolydian
 
@@ -23,7 +25,7 @@ public enum ScaleType: String, CaseIterable, Codable, Sendable {
 
     public var family: Family {
         switch self {
-        case .major, .naturalMinor, .harmonicMinor: .majorMinor
+        case .major, .naturalMinor, .harmonicMinor, .melodicMinor: .majorMinor
         case .majorPentatonic, .minorPentatonic, .blues: .pentatonicBlues
         case .dorian, .phrygian, .lydian, .mixolydian: .modes
         }
@@ -35,6 +37,7 @@ public enum ScaleType: String, CaseIterable, Codable, Sendable {
         case .major: [0, 2, 4, 5, 7, 9, 11]
         case .naturalMinor: [0, 2, 3, 5, 7, 8, 10]
         case .harmonicMinor: [0, 2, 3, 5, 7, 8, 11]
+        case .melodicMinor: [0, 2, 3, 5, 7, 9, 11]
         case .majorPentatonic: [0, 2, 4, 7, 9]
         case .minorPentatonic: [0, 3, 5, 7, 10]
         case .blues: [0, 3, 5, 6, 7, 10]
@@ -61,6 +64,7 @@ public enum ScaleType: String, CaseIterable, Codable, Sendable {
         case .major: "major"
         case .naturalMinor: "natural minor"
         case .harmonicMinor: "harmonic minor"
+        case .melodicMinor: "melodic minor"
         case .majorPentatonic: "major pentatonic"
         case .minorPentatonic: "minor pentatonic"
         case .blues: "blues"
@@ -76,7 +80,7 @@ public enum ScaleType: String, CaseIterable, Codable, Sendable {
     var homeFifths: Int {
         switch self {
         case .major, .majorPentatonic: 0
-        case .naturalMinor, .harmonicMinor, .minorPentatonic, .blues: 3
+        case .naturalMinor, .harmonicMinor, .melodicMinor, .minorPentatonic, .blues: 3
         case .dorian: 2
         case .phrygian: 4
         case .lydian: -1

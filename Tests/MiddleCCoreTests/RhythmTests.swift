@@ -8,9 +8,8 @@ private let start = ContinuousClock.now
 struct RhythmPatternTests {
     @Test("Every figure fills whole beats, belongs to one level, and has a place in 4/4", arguments: RhythmFigure.allCases)
     func figures(figure: RhythmFigure) {
-        #expect(figure.symbols.reduce(0) { $0 + $1.ticks } == figure.beats * Score.ticksPerQuarter)
-        // Triplets are only in Endless.
-        #expect(RhythmLevel.allCases.count { $0.newFigures.contains(figure) } == (figure == .eighthTriplet ? 0 : 1))
+        #expect(figure.symbols.reduce(0) { $0 + $1.ticks } == figure.beats * figure.ticksPerBeat)
+        #expect(RhythmLevel.allCases.count { $0.newFigures.contains(figure) } == 1)
         #expect((0..<4).contains { figure.fits(atBeat: $0, beatsPerBar: 4) })
     }
 
@@ -33,16 +32,34 @@ struct RhythmPatternTests {
         #expect(RhythmPattern(beatsPerBar: 4, bars: []) == nil)
     }
 
+    @Test("In 6/8 a beat is a dotted quarter, and every eighth has its number")
+    func compound() throws {
+        let pattern = try #require(RhythmPattern(beatsPerBar: 2, bars: [[.compoundLongShort, .compoundDotted], [.compoundHold]]))
+        #expect(pattern.timeSignature == (6, 8) && pattern.beatCount == 4 && pattern.countInBeats == 4)
+        #expect(zip(pattern.onsets, [0, 2.0 / 3, 1, 1.5, 5.0 / 3, 2]).allSatisfy { abs($0 - $1) < 1e-9 } && pattern.onsets.count == 6)
+        #expect(stride(from: 0, to: 42, by: 6).map(pattern.count(atTick:)) == ["1", "2", "3", "4", "5", "6", "1"])
+        #expect(RhythmPattern(beatsPerBar: 2, bars: [[.compoundBeat, .quarter]]) == nil)
+        #expect(RhythmLevel.compound.meter(beats: 3) == "9/8" && RhythmLevel.triplets.meter(beats: 3) == "3/4")
+    }
+
+    @Test("Triplets are counted trip and let, also over two beats")
+    func triplets() throws {
+        let pattern = try #require(RhythmPattern(beatsPerBar: 4, bars: [[.eighthTriplet, .quarterEighthTriplet, .quarterTriplet]]))
+        #expect(pattern.onsets.map { pattern.count(atTick: Int(($0 * 12).rounded())) } == ["1", "trip", "let", "2", "let", "3", "let", "trip"])
+    }
+
     @Test("Beams: one for the group, a second for sixteenths, stubs pointing into the group")
     func beams() {
         func second(_ figure: RhythmFigure) -> [RhythmBeam] { figure.beams.filter { $0.level == 2 } }
         #expect(RhythmFigure.eighths.beams == [RhythmBeam(level: 1, first: 0, last: 1, stubPointsRight: nil)])
+        #expect(RhythmFigure.compoundEighths.beams == [RhythmBeam(level: 1, first: 0, last: 2, stubPointsRight: nil)])
+        #expect(second(.compoundDotted) == [RhythmBeam(level: 2, first: 1, last: 1, stubPointsRight: false)])
         #expect(second(.sixteenths) == [RhythmBeam(level: 2, first: 0, last: 3, stubPointsRight: nil)])
         #expect(second(.eighthTwoSixteenths) == [RhythmBeam(level: 2, first: 1, last: 2, stubPointsRight: nil)])
         #expect(second(.dottedEighthSixteenth) == [RhythmBeam(level: 2, first: 1, last: 1, stubPointsRight: false)])
         #expect(second(.sixteenthEighthSixteenth) == [RhythmBeam(level: 2, first: 0, last: 0, stubPointsRight: true),
                                                       RhythmBeam(level: 2, first: 2, last: 2, stubPointsRight: false)])
-        for figure in [RhythmFigure.quarter, .offbeatEighth, .dottedQuarterEighth, .eighthQuarterEighth] {
+        for figure in [RhythmFigure.quarter, .offbeatEighth, .dottedQuarterEighth, .eighthQuarterEighth, .quarterEighthTriplet, .quarterTriplet, .compoundLongShort] {
             #expect(figure.beams.isEmpty)
         }
     }

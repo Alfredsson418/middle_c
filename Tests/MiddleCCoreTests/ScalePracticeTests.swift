@@ -36,7 +36,7 @@ import Testing
     }
 
     @Test func everyRunFitsItsStaffAndRises() {
-        for type in [ScaleType.major, .naturalMinor, .harmonicMinor] {
+        for type in [ScaleType.major, .naturalMinor, .harmonicMinor, .melodicMinor] {
             for tonic in Scale.tonics(for: type) {
                 for (figure, hands) in RunFigure.allCases.flatMap({ figure in RunHands.allCases.map { (figure, $0) } }) {
                     for octaves in 1...2 {
@@ -70,7 +70,7 @@ import Testing
     /// What makes a fingering playable, whatever the key.
     @Test func fingersArePlayable() throws {
         let black: Set = [1, 3, 6, 8, 10]
-        for type in [ScaleType.major, .naturalMinor, .harmonicMinor] {
+        for type in [ScaleType.major, .naturalMinor, .harmonicMinor, .melodicMinor] {
             for tonic in Scale.tonics(for: type) {
                 for (figure, isLeft) in [(RunFigure.scale, false), (.scale, true), (.arpeggio, false), (.arpeggio, true)] {
                     let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: figure, hands: isLeft ? .left : .right, octaves: 2)

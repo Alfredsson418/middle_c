@@ -164,6 +164,8 @@ public enum ReadingChange: EndlessChange {
         case .rhythm(.quarters): "Quarter notes last a beat, half notes two."
         case .rhythm(.eighths): "Two notes joined by a beam share one beat: count 1 & 2 &."
         case .rhythm(.offbeats): "Some notes start between the beats now. Keep counting the &s, also where you don’t play."
+        case .rhythm(.triplets): "A small 3 over three notes: they share a beat evenly."
+        case .rhythm(.compound): "Each beat has three eighths: count 1 2 3 4 5 6."
         case .rhythm(.sixteenths): "Two beams: four notes to a beat. Look for the shapes they come in instead of counting each."
         case .threeBeats: "The 3 at the start of the staff says so: one, two, three. The first beat is the strong one."
         case .sixEight: "Six eighths in a bar, felt as two groups of three: one-two-three, four-five-six. A dotted quarter fills a group."

@@ -73,7 +73,7 @@ struct RhythmPracticeView: View {
                         .pickerStyle(.inline)
                         RhythmFeelPicker().pickerStyle(.inline)
                     }
-                    .help("Which note values come up, each level including the ones before, and whether eighths swing")
+                    .help("Which note values come up, and whether eighths swing")
                 }
             }
             ToolbarItem {
@@ -160,7 +160,7 @@ struct RhythmTimeRows: View {
         TempoRow(bpm: $settings.value.rhythm.bpm)
         if !hasFixedSetup {
             Picker("Meter", selection: $settings.value.rhythm.beatsPerBar) {
-                ForEach(RhythmSettings.beatsPerBarChoices, id: \.self) { Text(verbatim: "\($0)/4").tag($0) }
+                ForEach(RhythmSettings.beatsPerBarChoices, id: \.self) { Text(verbatim: settings.value.rhythm.level.meter(beats: $0)).tag($0) }
             }
             Picker("Length", selection: $settings.value.rhythm.bars) {
                 ForEach(RhythmSettings.barChoices, id: \.self) { Text("\($0) bars").tag($0) }
@@ -473,7 +473,7 @@ struct RhythmSettingsForm: View {
             } header: {
                 Text("Rhythms")
             } footer: {
-                Text("Each level includes the ones before. Note values you often miss come up more. With swing, pairs of eighths go long-short; it’s for Eighths and Dotted and Off-Beat. The click volume is shared with the metronome in Play Freely.")
+                Text("The first four levels each include the ones before; Triplets mixes them with quarters and eighths. In 6/8 the click is a dotted quarter, three eighths long, and 9/8 and 12/8 are there too. Note values you often miss come up more. With swing, pairs of eighths go long-short; it’s for Eighths and Dotted and Off-Beat. The click volume is shared with the metronome in Play Freely.")
             }
 
             Section {

@@ -6,15 +6,15 @@ public enum MusicXML {
         for bar in pattern.bars.indices {
             var lines: [String] = []
             if bar == 0 {
-                lines += attributes(divisions: 4, beats: pattern.beatsPerBar, clef: "<sign>percussion</sign>",
+                lines += attributes(divisions: Score.ticksPerQuarter, beats: pattern.timeSignature.top, beatType: pattern.timeSignature.bottom, clef: "<sign>percussion</sign>",
                                     after: ["<staff-details>", "  <staff-lines>1</staff-lines>", "</staff-details>"])
                 if pattern.feel.isSwung {
                     lines += ["<direction placement=\"above\">", "  <direction-type>", "    <words font-weight=\"bold\">\(pattern.feel.title)</words>",
                               "  </direction-type>", "</direction>"]
                 }
                 lines += ["<direction placement=\"above\">", "  <direction-type>", "    <metronome>",
-                          "      <beat-unit>quarter</beat-unit>", "      <per-minute>\(bpm)</per-minute>", "    </metronome>",
-                          "  </direction-type>"] + sound(bpm: bpm, pattern.feel) + ["</direction>"]
+                          "      <beat-unit>quarter</beat-unit>"] + (pattern.isCompound ? ["      <beat-unit-dot/>"] : []) + ["      <per-minute>\(bpm)</per-minute>", "    </metronome>",
+                          "  </direction-type>"] + sound(bpm: pattern.isCompound ? Double(bpm) * 1.5 : Double(bpm), pattern.feel) + ["</direction>"]
             }
             for figure in pattern.bars[bar] {
                 for (index, symbol) in figure.symbols.enumerated() { lines += note(symbol, at: index, in: figure) }
@@ -31,7 +31,8 @@ public enum MusicXML {
     }
 
     /// The tempo, and how eighths are swung when it's played back.
-    private static func sound(bpm: Int, _ feel: RhythmFeel) -> [String] {
+    private static func sound(bpm quarters: Double, _ feel: RhythmFeel) -> [String] {
+        let bpm = quarters == quarters.rounded() ? "\(Int(quarters))" : "\(quarters)"
         guard feel.isSwung else { return ["  <sound tempo=\"\(bpm)\"/>"] }
         return ["  <sound tempo=\"\(bpm)\">", "    <swing>", "      <first>\(feel.ratio.long)</first>", "      <second>\(feel.ratio.short)</second>",
                 "      <swing-type>eighth</swing-type>", "    </swing>", "  </sound>"]
@@ -170,10 +171,10 @@ public enum MusicXML {
             .joined(separator: "\n")
     }
 
-    private static func attributes(divisions: Int, fifths: Int = 0, beats: Int, clef: String, after: [String] = []) -> [String] {
+    private static func attributes(divisions: Int, fifths: Int = 0, beats: Int, beatType: Int = 4, clef: String, after: [String] = []) -> [String] {
         ["<attributes>"] + ([
             "<divisions>\(divisions)</divisions>", "<key><fifths>\(fifths)</fifths></key>",
-            "<time><beats>\(beats)</beats><beat-type>4</beat-type></time>", "<clef>\(clef)</clef>",
+            "<time><beats>\(beats)</beats><beat-type>\(beatType)</beat-type></time>", "<clef>\(clef)</clef>",
         ] + after).map { "  " + $0 } + ["</attributes>"]
     }
 
@@ -188,13 +189,19 @@ public enum MusicXML {
         // On a one-line staff the line is written as E4.
         let sounding = symbol.isRest ? ["<rest/>"] : ["<unpitched>", "  <display-step>E</display-step>",
                                                      "  <display-octave>4</display-octave>", "</unpitched>"]
-        var lines = sounding + ["<duration>\(symbol.length)</duration>"]
+        var lines = sounding + ["<duration>\(symbol.ticks)</duration>"]
         if !symbol.isRest { lines.append("<instrument id=\"P1-I1\"/>") }
         lines += ["<voice>1</voice>", "<type>\(typeName(symbol.value))</type>"]
         if symbol.isDotted { lines.append("<dot/>") }
+        if symbol.isTriplet {
+            lines += ["<time-modification>", "  <actual-notes>3</actual-notes>", "  <normal-notes>2</normal-notes>", "</time-modification>"]
+        }
         if !symbol.isRest {
             if symbol.value != .whole { lines.append("<stem>up</stem>") }
             lines += beamTags(figure.beams, at: index)
+            if symbol.isTriplet, index == 0 || index == figure.symbols.count - 1 {
+                lines += ["<notations>", "  <tuplet type=\"\(index == 0 ? "start" : "stop")\"/>", "</notations>"]
+            }
         }
         return ["<note>"] + lines.map { "  " + $0 } + ["</note>"]
     }

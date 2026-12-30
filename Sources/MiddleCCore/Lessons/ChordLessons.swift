@@ -1,7 +1,7 @@
 /// Lessons for Chord Identification, in order. Treble clef positions: -2 is C4 (middle C), 0 E4, 2 G4, 5 C5.
 public enum ChordLessons {
     public static let all: [Lesson] = [triads, majorAndMinor, diminishedAndAugmented, chordsInAKey, inversions, sevenths,
-                                       suspended, addedNotes, ninths, rarerSevenths, symbols]
+                                       suspended, addedNotes, cadences, borrowed, ninths, rarerSevenths, symbols]
 
     private typealias Note = StaffIllustration.Note
 
@@ -215,6 +215,83 @@ public enum ChordLessons {
                 "Minor keys": "**i ii° III iv v VI VII**. In A minor: Am B° C Dm Em F G.",
             ]
         )
+    )
+
+    /// A chord to play, its root labelled.
+    private static func playChord(_ text: String, _ keys: [Int], _ root: String) -> LessonStep {
+        LessonStep(text, keyboard: KeyboardIllustration(labels: [keys[0]: root]), sound: keys, task: .playEach(Set(keys)))
+    }
+
+    public static let cadences = Lesson(
+        id: "chords.cadences",
+        title: "Home and Away",
+        summary: "Cadences: how chords end a phrase, or keep it open.",
+        audiences: [.sheetMusic, .improvising, .production],
+        steps: [
+            LessonStep(
+                "In a key, the **I** chord is **home**. The others lead away from it or back. The strongest way back is from **V**: in C major, from G to C.",
+                staff: treble(triad([-2, 0, 2], "I") + triad([1, 3, 5], "IV") + triad([2, 4, 6], "V") + triad([-2, 0, 2], "I")),
+                sound: [60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67]
+            ),
+            playChord("Why V? Play **G7**. Its B lies a half step under C, and its F a half step above E. Both want to move.", [55, 59, 62, 65], "G"),
+            playChord("Now let them: play **C**. That’s a **perfect cadence**, V to I, the full stop of music.", [60, 64, 67], "C"),
+            LessonStep(
+                "A phrase that stops **on V** is a **half cadence**. It’s a comma or a question: the music has to go on. Many melodies have two halves, the first ending on V, the second on I.",
+                staff: treble(triad([-2, 0, 2], "I") + triad([1, 3, 5], "IV") + triad([-2, 0, 2], "I") + triad([2, 4, 6], "V")),
+                sound: [60, 64, 67, 65, 69, 72, 60, 64, 67, 67, 71, 74]
+            ),
+            playChord("From **IV** to I is softer: a **plagal cadence**, known from the Amen after a hymn. Play **F**, and let C follow in your mind.", [53, 57, 60], "F"),
+            playChord("After V the ear expects I. Give it **vi** instead and it’s a **deceptive cadence**: it shares two notes with I, but it isn’t home. Play **Am**.", [57, 60, 64], "A"),
+            playChord("In a **minor** key, V is usually made major so it pulls as strongly. In A minor that’s **E**, with a **G♯** from the harmonic minor scale. Play it.", [52, 56, 59], "E"),
+            LessonStep(
+                "When you improvise, aim for a note of I just as the chord arrives. When you **produce**: a loop that ends on V pulls back to its start, one without V floats and can go round for ever."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            staff: treble(triad([-2, 0, 2], "I") + triad([1, 3, 5], "IV") + triad([2, 4, 6], "V") + triad([3, 5, 7], "vi")),
+            [
+                "Perfect": "**V–I**. G to C: a full stop.",
+                "Half": "Stops on **V**: a comma or a question.",
+                "Plagal": "**IV–I**. F to C: a soft landing, as in Amen.",
+                "Deceptive": "**V–vi**. G to Am: a surprise, and a reason to go on.",
+                "In minor": "V is made **major**: E to Am, with G♯.",
+                "Loops": "Ending on V pulls back to the start. Without V they float.",
+            ]
+        )
+    )
+
+    public static let borrowed = Lesson(
+        id: "chords.borrowed",
+        title: "Chords from Outside the Key",
+        summary: "Sevenths that point at another chord: secondary dominants.",
+        audiences: [.sheetMusic, .improvising, .production],
+        steps: [
+            LessonStep(
+                "V7 pulls towards I. The same pull works on **any** chord: play the major chord with a 7th that lies a **5th above** it. For a moment that chord is treated as home. It’s called a **secondary dominant**."
+            ),
+            playChord("In C major, let’s point at **G**. A 5th above G is D, so play **D7**. It has an **F♯**, which isn’t in the key.", [62, 66, 69, 72], "D"),
+            playChord("The F♯ moves up a half step, to **G**. Play the chord it was leading to.", [55, 59, 62], "G"),
+            playChord("The same towards **Dm**: a 5th above D is A, so **A7**, with a **C♯** that leads up to D. Play it.", [57, 61, 64, 67], "A"),
+            playChord("And towards **Am**: **E7**, with a **G♯**. Play it.", [52, 56, 59, 62], "E"),
+            LessonStep(
+                "They can follow each other like dominoes, each pointing at the next: **E7 A7 D7 G7 C**. Listen for the roots, going down a 5th or up a 4th every time.",
+                sound: [52, 56, 62, 57, 61, 67, 50, 54, 60, 55, 59, 65, 48, 52, 55]
+            ),
+            LessonStep(
+                "In **sheet music** the clue is an accidental that moves by a half step to the next chord. In analysis D7 in C is written **V7/V**: the five of five."
+            ),
+            LessonStep(
+                "**Improvising** over D7 in C, keep the C major scale but play F♯ instead of F. **Producing** with the piano roll locked to a scale, you’ll have to unlock it to reach that note."
+            ),
+        ],
+        cheatSheet: CheatSheet([
+            "The idea": "A **major chord with a 7th**, a 5th above the chord it leads to.",
+            "In C major": "A7 → Dm, B7 → Em, C7 → F, D7 → G, E7 → Am.",
+            "The clue": "An accidental that goes on by a **half step**: F♯ up to G.",
+            "Its name": "Secondary dominant. D7 in C is **V7/V**.",
+            "A chain": "E7 A7 D7 G7 C: each points at the next.",
+            "Improvising": "The key’s scale, with the chord’s own note in it: F♯ over D7.",
+        ])
     )
 
     public static let inversions = Lesson(

@@ -49,8 +49,9 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
     case eighths, offbeatEighth
     case dottedQuarterEighth, eighthQuarterEighth
     case sixteenths, eighthTwoSixteenths, twoSixteenthsEighth, dottedEighthSixteenth, sixteenthEighthSixteenth
-    /// On no level of Rhythm Reading: it comes up in Endless.
-    case eighthTriplet
+    case eighthTriplet, quarterEighthTriplet, quarterTriplet
+    /// In compound time, where a beat is a dotted quarter: three eighths.
+    case compoundBeat, compoundHold, compoundRest, compoundEighths, compoundLongShort, compoundDotted
 
     public var symbols: [RhythmSymbol] {
         switch self {
@@ -69,17 +70,36 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
         case .dottedEighthSixteenth: [.init(.eighth, dotted: true), .init(.sixteenth)]
         case .sixteenthEighthSixteenth: [.init(.sixteenth), .init(.eighth), .init(.sixteenth)]
         case .eighthTriplet: Array(repeating: .init(.eighth, triplet: true), count: 3)
+        case .quarterEighthTriplet: [.init(.quarter, triplet: true), .init(.eighth, triplet: true)]
+        case .quarterTriplet: Array(repeating: .init(.quarter, triplet: true), count: 3)
+        case .compoundBeat: [.init(.quarter, dotted: true)]
+        case .compoundHold: [.init(.half, dotted: true)]
+        case .compoundRest: [.init(.quarter, dotted: true, rest: true)]
+        case .compoundEighths: Array(repeating: .init(.eighth), count: 3)
+        case .compoundLongShort: [.init(.quarter), .init(.eighth)]
+        case .compoundDotted: [.init(.eighth, dotted: true), .init(.sixteenth), .init(.eighth)]
         }
     }
 
-    public var beats: Int { symbols.reduce(0) { $0 + $1.ticks } / Score.ticksPerQuarter }
+    /// Its beat is a dotted quarter, so it only goes with others like it.
+    public var isCompound: Bool {
+        switch self {
+        case .compoundBeat, .compoundHold, .compoundRest, .compoundEighths, .compoundLongShort, .compoundDotted: true
+        default: false
+        }
+    }
+
+    /// The length of its beat: a quarter, or a dotted quarter.
+    public var ticksPerBeat: Int { isCompound ? Score.ticksPerQuarter * 3 / 2 : Score.ticksPerQuarter }
+
+    public var beats: Int { symbols.reduce(0) { $0 + $1.ticks } / ticksPerBeat }
 
     /// Where each symbol starts, in beats from the figure's own start.
     public var offsets: [Double] {
         var ticks = 0
         return symbols.map { symbol in
             defer { ticks += symbol.ticks }
-            return Double(ticks) / Double(Score.ticksPerQuarter)
+            return Double(ticks) / Double(ticksPerBeat)
         }
     }
 
@@ -103,6 +123,14 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
         case .dottedEighthSixteenth: "Dotted eighth, sixteenth"
         case .sixteenthEighthSixteenth: "Sixteenth, eighth, sixteenth"
         case .eighthTriplet: "Triplet"
+        case .quarterEighthTriplet: "Triplet, long-short"
+        case .quarterTriplet: "Quarter-note triplet"
+        case .compoundBeat: "Dotted quarter"
+        case .compoundHold: "Dotted half"
+        case .compoundRest: "Dotted quarter rest"
+        case .compoundEighths: "Three eighths"
+        case .compoundLongShort: "Quarter, eighth"
+        case .compoundDotted: "Dotted eighth, sixteenth, eighth"
         }
     }
 
@@ -122,14 +150,15 @@ public enum RhythmFigure: String, CaseIterable, Codable, Sendable {
 
     /// Notes shorter than a quarter that fall in the same beat are joined by beams.
     public var beams: [RhythmBeam] {
-        guard beats == 1, noteCount > 1 else { return [] }
+        guard beats == 1, noteCount > 1, symbols.allSatisfy({ $0.isRest || $0.value.flagCount > 0 }) else { return [] }
         return RhythmBeam.beams(for: symbols)
     }
 }
 
-/// How much is in the mix. Each level keeps the figures of the ones before.
+/// How much is in the mix. The first four each keep the figures of the ones before. Triplets go with quarters and eighths, which they're
+/// easily mixed up with; compound time has figures of its own.
 public enum RhythmLevel: String, CaseIterable, Codable, Sendable {
-    case quarters, eighths, offbeats, sixteenths
+    case quarters, eighths, offbeats, sixteenths, triplets, compound
 
     public var title: String {
         switch self {
@@ -137,6 +166,8 @@ public enum RhythmLevel: String, CaseIterable, Codable, Sendable {
         case .eighths: "Eighths"
         case .offbeats: "Dotted and Off-Beat"
         case .sixteenths: "Sixteenths"
+        case .triplets: "Triplets"
+        case .compound: "In 6/8"
         }
     }
 
@@ -147,10 +178,22 @@ public enum RhythmLevel: String, CaseIterable, Codable, Sendable {
         case .offbeats: [.dottedQuarterEighth, .eighthQuarterEighth]
         case .sixteenths: [.sixteenths, .eighthTwoSixteenths, .twoSixteenthsEighth, .dottedEighthSixteenth,
                            .sixteenthEighthSixteenth]
+        case .triplets: [.eighthTriplet, .quarterEighthTriplet, .quarterTriplet]
+        case .compound: [.compoundBeat, .compoundHold, .compoundRest, .compoundEighths, .compoundLongShort, .compoundDotted]
         }
     }
 
+    /// Its beats are dotted quarters.
+    public var isCompound: Bool { self == .compound }
+
+    /// "3/4", or "9/8" for as many beats in compound time.
+    public func meter(beats: Int) -> String { isCompound ? "\(beats * 3)/8" : "\(beats)/4" }
+
     public var figures: [RhythmFigure] {
-        Self.allCases.prefix(through: Self.allCases.firstIndex(of: self)!).flatMap(\.newFigures)
+        switch self {
+        case .triplets: Self.offbeats.figures + newFigures
+        case .compound: newFigures
+        default: Self.allCases.prefix(through: Self.allCases.firstIndex(of: self)!).flatMap(\.newFigures)
+        }
     }
 }
