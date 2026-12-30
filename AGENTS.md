@@ -103,8 +103,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
 - **Sustain pedal**: `InputEvent` is a note or a `PedalEvent`, in one stream, as their order matters. `InputHub` keeps `pedal` and
-  tells only the sound (`NoteSink.sustain`, as controller 64, so half-pedalling works); modes never hear of it, as answers are keys, and those are
-  let go as usual while it's down. It sounds where its keyboard's notes are echoed, and goes through `LoopbackGuard` too.
+  tells the sound (`NoteSink.sustain`, as controller 64, so half-pedalling works). Answers are keys, and those are let go as usual while it's down, so
+  only what's about the pedal listens (`addPedalHandler`). ⇧ is the pedal in Musical Typing. It sounds where its keyboard's notes are echoed, and goes through `LoopbackGuard` too.
 - **Timing** (`Sources/MiddleCCore/Timing/`, `Sound/Metronome.swift`): everything is on `ContinuousClock`; `HostClock`
   converts to and from host time. `NoteEvent` times are when the key went down, not when the event arrived. Judge
   playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in
@@ -192,6 +192,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
   a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
   snapshot sheet shows every shape and its signs.
+- **Legato and Pedal** (`Sources/MiddleCCore/Connection/`): `ConnectionRecorder` takes down when keys and pedal go down and come up, and
+  `ConnectionReading` judges that against how the line is meant to be joined (`Joining`), in words. `ConnectionItem.example` is how it could be played: the
+  chart, Listen and the tests use it. It has no time either. A lesson's `.pressPedal` never holds anyone back, as not everyone has one.
+  The `connection` snapshot sheet shows every way.
 - **Endless** (`Sources/MiddleCCore/Endless/`): one page with four `EndlessSkill`s, and a level for each `EndlessTrack` (reading has one per
   hand and one for both) in `StatsBook.endlessLevels`. Steps are data: an `EndlessPlan` per track, an ordered list of `EndlessChange`s that each
   make one thing harder, then longer and busier for ever. A step's demand is all that may come up, and what's new surely does:

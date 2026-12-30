@@ -45,6 +45,7 @@ extension LearningPath {
             PathStage("firstMelodies", "Your First Melodies", lessons: ["sightReading.shape", "sightReading.before"],
                       practice: .melodies("Short melodies in bass clef", clef: .bass, length: .short, maxAccidentals: 1)),
             .loudSoft,
+            .joined,
             PathStage("wideIntervals", "Wider Shapes", lessons: ["intervals.large"],
                       practice: .intervals("Sixths to octaves", numbers: [6, 7, 8])),
             PathStage("trebleMelodies", "How Melodies Move", lessons: ["sightReading.melodies"],
@@ -52,6 +53,7 @@ extension LearningPath {
             PathStage("writtenChords", "Chords on the Staff", lessons: ["chords.triads", "chords.majorMinor"],
                       practice: .writtenChords("Major and minor chords", qualities: [.major, .minor], inversions: false)),
             .shaping,
+            .pedal,
             PathStage("minorSignatures", "Minor Keys", lessons: ["scales.minor", "keySignatures.minor"],
                       practice: .keySignatures("Major and minor keys", qualities: [.major, .minor], tasks: [.name])),
             PathStage("writtenSixteenths", "Sixteenth Notes", lessons: ["rhythm.sixteenths"],
@@ -98,6 +100,7 @@ extension LearningPath {
             .sevenths,
             .smallMoves,
             .colours,
+            .pedal,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
                       practice: .scales("Blues, Dorian and Mixolydian", types: [.blues, .dorian, .mixolydian], maxAccidentals: 1)),
             .ninths,
@@ -158,6 +161,10 @@ extension PathStage {
         practice: .dynamics("Soft, strong and an echo", shapings: [.soft, .loud, .echo]))
     static let shaping = PathStage("shaping", "Shaping a Line", lessons: ["dynamics.shaping"],
         practice: .dynamics("Louder, softer and accents", shapings: [.louder, .softer, .swell, .accents]))
+    static let joined = PathStage("joined", "Legato and Staccato", lessons: ["connection.joining"],
+        practice: .connection("Joined, short, and two and two", joinings: [.legato, .staccato, .slurs, .mixed]))
+    static let pedal = PathStage("pedal", "The Sustain Pedal", lessons: ["connection.pedal", "connection.changing"],
+        practice: .connection("Pedal with each harmony", joinings: [.ring, .changes, .bass]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
         practice: .rhythm("Eighths, dots and off-beats", level: .offbeats))
     static let swing = PathStage("swing", "Playing with Swing", lessons: ["rhythm.swing", "rhythm.swingAmount"],
@@ -208,6 +215,10 @@ extension PathPractice {
     /// On the player's own touch.
     static func dynamics(_ title: String, shapings: Set<Shaping>) -> PathPractice {
         PathPractice(DynamicsItem.mode, title) { settings in settings.dynamics.shapings = shapings }
+    }
+
+    static func connection(_ title: String, joinings: Set<Joining>) -> PathPractice {
+        PathPractice(ConnectionItem.mode, title) { settings in settings.connection.joinings = joinings }
     }
 
     /// One octave up and down, over a drone as loud as the player has it.

@@ -32,6 +32,7 @@ final class InputHub {
     private(set) var isPracticePaused = false
 
     @ObservationIgnored private var eventHandlers: [(NoteEvent) -> Void] = []
+    @ObservationIgnored private var pedalHandlers: [(PedalEvent) -> Void] = []
     @ObservationIgnored private var pauseHandlers: [(Bool) -> Void] = []
     /// Screens where middle C goes on, the one in front last.
     @ObservationIgnored private var goOnHandlers: [(owner: UUID, handler: (NoteEvent) -> Bool)] = []
@@ -74,6 +75,11 @@ final class InputHub {
         eventHandlers.append(handler)
     }
 
+    /// The sustain pedal going down or coming up, for what's about the pedal. Other modes needn't care.
+    func addPedalHandler(_ handler: @escaping (PedalEvent) -> Void) {
+        pedalHandlers.append(handler)
+    }
+
     /// Called with true when practice is paused, and false when it goes on.
     func addPauseHandler(_ handler: @escaping (Bool) -> Void) {
         pauseHandlers.append(handler)
@@ -111,14 +117,19 @@ final class InputHub {
         if log.count > logLimit { log.removeLast(log.count - logLimit) }
     }
 
-    /// Practice modes don't hear of the pedal: answers are the keys, and those are let go as usual while it's down.
+    /// Answers are the keys, and those are let go as usual while the pedal is down, so few modes listen for it.
     private func receive(_ event: PedalEvent) {
         if shouldDropPedal?(event) == true { return }
         let wasDown = pedal.isDown
         guard pedal.update(event) else { return }
         // Only down and up: a pedal that sends every position would fill the log.
-        if pedal.isDown != wasDown { addToLog(.pedal(event)) }
+        let hasChanged = pedal.isDown != wasDown
+        if hasChanged { addToLog(.pedal(event)) }
         onPedal?(event, pedal.value)
+        if hasChanged, !isPracticePaused || !pedal.isDown {
+            let overall = PedalEvent(value: pedal.value, timestamp: event.timestamp, source: event.source)
+            pedalHandlers.forEach { $0(overall) }
+        }
     }
 
     private func receive(_ event: NoteEvent) {

@@ -13,7 +13,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("connection", AnyView(connectionSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -22,7 +22,7 @@ enum Snapshots {
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
                                                    + RhythmLessons.all))),
                                            ("cheatsheets-3", AnyView(cheatSheetSheet(
-                                               ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all))),
+                                               ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -846,6 +846,29 @@ enum Snapshots {
             }
         }
         .frame(width: 900)
+    }
+
+    /// Every way of joining notes: played well, and then with something wrong, or not yet.
+    private static var connectionSheet: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 30), count: 2), spacing: 24) {
+            ForEach(Array(Joining.allCases.enumerated()), id: \.offset) { index, joining in
+                let item = ConnectionItem(joining), take = index % 3 == 2 ? nil : index % 2 == 0 ? item.example : flawed(item)
+                VStack(spacing: 6) {
+                    Text(joining.title).font(.headline)
+                    ConnectionStaff(item: item, position: 2).frame(height: item.isOnTwoStaves ? 170 : 100)
+                    ConnectionChart(item: item, take: take, isRight: take.map { ConnectionReading(item, $0).isRight }).frame(height: 140)
+                    Text(take.map { ConnectionReading(item, $0).text } ?? " ").font(.callout)
+                }
+            }
+        }
+        .frame(width: 900)
+    }
+
+    private static func flawed(_ item: ConnectionItem) -> ConnectionTake {
+        var take = item.example
+        take.notes[1].off! += 0.5
+        if take.pedal.count > 1 { take.pedal[0].up! += 0.5 }
+        return take
     }
 
     /// Endless at some of its steps: each piece with what's new there.

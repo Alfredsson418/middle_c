@@ -41,7 +41,7 @@ To update later, run `git pull` and `make install` in the same folder. Your stat
 ## Getting started
 
 1. **Connect a MIDI keyboard**, if you have one. It's found by itself. Without one, use the Mac's keyboard:
-   `A S D F G H J K L ;` are the white keys from C, `W E T Y U O P` the black keys, and `Z` and `X` change octave.
+   `A S D F G H J K L ;` are the white keys from C, `W E T Y U O P` the black keys, `Z` and `X` change octave, and `⇧` is the sustain pedal.
 2. **New to reading music?** Open Learning Path and start with First Steps.
 3. **Already know the basics?** Pick a mode and practise, or press Start under Today. Use Choose Modes… to leave out what
    you're not ready for.
@@ -153,6 +153,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
   hesitate.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
+- **Legato and Pedal**: join the notes of a line, keep them short, or change the pedal with the chords, and see where there was a gap
+  or a blur. The pedal exercises take a sustain pedal, or ⇧ on the Mac's keyboard.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming

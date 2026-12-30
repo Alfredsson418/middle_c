@@ -39,15 +39,18 @@ final class LessonStore {
 @Observable
 final class LessonInput {
     @ObservationIgnored private var handler: ((NoteEvent) -> Void)?
+    @ObservationIgnored private var onPedalUp: (() -> Void)?
+    @ObservationIgnored private var pedalWasDown = false
     @ObservationIgnored private var owner: UUID?
     /// Plays and judges the rhythms in lessons.
     let rhythm = RhythmSession()
     /// Plays the drum beats in lessons.
     let groove = KeySession()
 
-    func begin(_ owner: UUID, onFinish: @escaping (RhythmRun) -> Void, handler: @escaping (NoteEvent) -> Void) {
+    func begin(_ owner: UUID, onFinish: @escaping (RhythmRun) -> Void, onPedalUp: @escaping () -> Void, handler: @escaping (NoteEvent) -> Void) {
         self.owner = owner
         self.handler = handler
+        self.onPedalUp = onPedalUp
         rhythm.onFinish = onFinish
     }
 
@@ -56,6 +59,7 @@ final class LessonInput {
         guard owner == self.owner else { return }
         self.owner = nil
         handler = nil
+        onPedalUp = nil
         rhythm.onFinish = nil
         rhythm.cancel()
         groove.cancel()
@@ -63,6 +67,11 @@ final class LessonInput {
 
     init(input: InputHub) {
         input.addEventHandler { [weak self] event in if event.isNoteOn { self?.handler?(event) } }
+        input.addPedalHandler { [weak self] event in
+            guard let self else { return }
+            if !event.isDown, pedalWasDown { onPedalUp?() }
+            pedalWasDown = event.isDown
+        }
         input.addPauseHandler { [weak self] paused in
             if paused, let rhythm = self?.rhythm, rhythm.isRunning { rhythm.cancel() }
             if paused { self?.groove.cancel() }
