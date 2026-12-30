@@ -311,8 +311,38 @@ import Testing
         settings.form = .aaba
         settings.playsChords = false
         #expect(try JSONDecoder().decode(BandSettings.self, from: JSONEncoder().encode(settings)) == settings)
-        let odd = try JSONDecoder().decode(ScalePracticeSettings.self, from: Data(#"{"band":{"style":"polka","bpm":900}}"#.utf8))
+        let odd = try JSONDecoder().decode(JamSettings.self, from: Data(#"{"band":{"style":"polka","bpm":900}}"#.utf8))
         #expect(odd.band.style == .pop && odd.band.bpm == 160)
-        #expect(try JSONDecoder().decode(ScalePracticeSettings.self, from: Data("{}".utf8)).band == BandSettings())
+        #expect(try JSONDecoder().decode(JamSettings.self, from: Data("{}".utf8)) == JamSettings())
+    }
+
+    @Test func jamScale() throws {
+        var jam = JamSettings(), rng = SeededRandomNumberGenerator(seed: 3)
+        jam.choose(Scale(tonic: PitchName("Db")!, type: .major))
+        jam.choose(.naturalMinor)
+        // No D♭ minor is written: it's C♯ minor.
+        #expect(jam.scale.name == "C♯ natural minor")
+        #expect(try JSONDecoder().decode(JamSettings.self, from: JSONEncoder().encode(jam)) == jam)
+        for type in ScaleType.allCases {
+            jam.choose(type)
+            #expect(jam.tonics.contains(jam.scale.tonic) && jam.tonics.map(\.pitchClass) == jam.tonics.map(\.pitchClass).sorted())
+            for _ in 0..<20 {
+                let before = jam.scale
+                jam.chooseAnotherKey(using: &rng)
+                #expect(jam.scale.type == type && jam.scale.tonic != before.tonic && jam.scale.notes != nil)
+            }
+        }
+        let odd = try JSONDecoder().decode(JamSettings.self, from: Data(#"{"tonic":"H","type":"major"}"#.utf8))
+        #expect(odd == JamSettings())
+    }
+
+    /// The band used to be a part of Scale Practice's settings.
+    @Test func bandComesAlongToJam() throws {
+        let old = Data(#"{"scalePractice":{"octaves":2,"band":{"style":"lofi","bpm":80,"form":"own","ownChords":[2,5,1]}}}"#.utf8)
+        var settings = try JSONDecoder().decode(PracticeSettings.self, from: old)
+        #expect(settings.scalePractice.octaves == 2 && settings.jam.band.style == .lofi && settings.jam.band.bpm == 80)
+        #expect(settings.jam.band.form == .own && settings.jam.band.ownChords == [2, 5, 1])
+        settings.jam.band.choose(.waltz)
+        #expect(try JSONDecoder().decode(PracticeSettings.self, from: JSONEncoder().encode(settings)).jam == settings.jam)
     }
 }

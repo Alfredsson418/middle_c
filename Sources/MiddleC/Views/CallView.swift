@@ -3,8 +3,6 @@ import SwiftUI
 
 /// Call and response: whose turn it is, the phrase as it's found, and the band's chords.
 struct CallContent: View {
-    let scale: Scale?
-    let start: () -> Void
     @Environment(CallController.self) private var calls
     @Environment(Band.self) private var band
 
@@ -13,17 +11,11 @@ struct CallContent: View {
             if band.isRunning, let game = calls.game {
                 CallReadout(game: game, phase: calls.phase, answered: calls.answered)
                 if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
-                BandControl(start: start).fixedSize()
             } else {
-                Text(scale?.name ?? " ").font(.system(size: 48, weight: .semibold, design: .rounded))
                 Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes, and the first key is marked.")
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button("Start the Band", systemImage: "play.fill", action: start)
-                    .controlSize(.extraLarge)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(band.isRunning)
             }
             if let problem = band.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)

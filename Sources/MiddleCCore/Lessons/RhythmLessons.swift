@@ -216,7 +216,7 @@ public enum RhythmLessons {
                 rhythm([.dottedQuarterEighth, .half], [.dottedQuarterEighth, .half], bpm: 66, feel: .swing)
             ),
             LessonStep(
-                "To **improvise** with it, choose the **Swing** band in Scale Practice. Begin with one note on every beat, then slip a short one in before the next beat now and then."
+                "To **improvise** with it, choose the **Swing** band on the Jam page. Begin with one note on every beat, then slip a short one in before the next beat now and then."
             ),
         ],
         cheatSheet: CheatSheet(

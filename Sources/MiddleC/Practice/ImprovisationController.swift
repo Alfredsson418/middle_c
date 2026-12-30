@@ -1,7 +1,7 @@
 import MiddleCCore
 import Observation
 
-/// Playing freely in a scale, on the Scale Practice page. Only listens while it's on screen; nothing goes into the statistics.
+/// Playing freely in a scale, on the Jam page. Only listens while it's on screen; nothing goes into the statistics.
 @MainActor
 @Observable
 final class ImprovisationController {
@@ -30,11 +30,10 @@ final class ImprovisationController {
         }
     }
 
-    /// Goes on with the scale it had, if it may still be asked.
-    func activate(with scale: Scale?, among scales: [Scale]) {
+    /// Goes on with what was played if it's still the same scale.
+    func activate(with scale: Scale) {
         isActive = true
-        if let scale, scale != play?.scale { play = ScaleImprovisation(scale: scale) }
-        if play == nil { next(among: scales) }
+        if scale != play?.scale { choose(scale) }
     }
 
     func deactivate() {
@@ -44,10 +43,4 @@ final class ImprovisationController {
     }
 
     func choose(_ scale: Scale) { play = ScaleImprovisation(scale: scale) }
-
-    /// Another scale at random.
-    func next(among scales: [Scale]) {
-        guard let scale = scales.filter({ $0 != play?.scale }).randomElement() ?? scales.first else { return }
-        choose(scale)
-    }
 }

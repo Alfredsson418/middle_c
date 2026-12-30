@@ -772,7 +772,7 @@ enum Snapshots {
         }
     }
 
-    /// Scale Practice: on the way up, on the way down after a wrong key, finished with a wait, improvising, statistics.
+    /// Scale Practice: on the way up, on the way down after a wrong key, finished with a wait, statistics; and what the Jam page shows.
     private static var scaleRunSheet: some View {
         let one = ScaleRunItem(scale: Scale(tonic: PitchName("D")!, type: .major))
         let two = ScaleRunItem(scale: Scale(tonic: PitchName("Eb")!, type: .harmonicMinor), octaves: 2)

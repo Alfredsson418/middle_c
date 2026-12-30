@@ -1,67 +1,6 @@
 import MiddleCCore
 import SwiftUI
 
-/// Toolbar items for the band: start/stop, and a popover with style, form, chords, tempo and volume.
-struct BandControl: View {
-    /// What the chords are chosen from. Nil in call and response, where form and chords are always the same.
-    var scale: MiddleCCore.Scale?
-    let start: () -> Void
-    @Environment(Band.self) private var band
-    @Environment(SettingsStore.self) private var settings
-    @State private var showsOptions = false
-
-    var body: some View {
-        ControlGroup {
-            Button(band.isRunning ? "Stop Band" : "Start Band", systemImage: band.isRunning ? "stop.fill" : "music.quarternote.3") {
-                if band.isRunning { band.stop() } else { start() }
-            }
-            .keyboardShortcut("b", modifiers: .command)
-            .help(band.isRunning ? "Stop the band (⌘B)" : "Play with drums, bass and chords (⌘B)")
-            Button(settings.value.scalePractice.band.style.title) { showsOptions = true }
-                .help("The band’s style, tempo and volume")
-                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions(scale: scale) }
-        }
-    }
-}
-
-private struct BandOptions: View {
-    let scale: MiddleCCore.Scale?
-    @Environment(SettingsStore.self) private var settings
-
-    var body: some View {
-        @Bindable var settings = settings
-        Form {
-            Picker("Style", selection: Binding { settings.value.scalePractice.band.style } set: { settings.value.scalePractice.band.choose($0) }) {
-                ForEach(BandStyle.allCases, id: \.self) { Text($0.title) }
-            }
-            .pickerStyle(.segmented)
-            if let scale {
-                Picker(selection: $settings.value.scalePractice.band.form) {
-                    ForEach(BandForm.choices(for: settings.value.scalePractice.band.style), id: \.self) { Text($0.title) }
-                } label: {
-                    Text("Form")
-                    Text(settings.value.scalePractice.band.form.explanation)
-                }
-                if settings.value.scalePractice.band.form == .own {
-                    OwnChordsEditor(band: $settings.value.scalePractice.band, scale: scale)
-                }
-                if settings.value.scalePractice.band.form != .follow {
-                    Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
-                        Text("Band plays the chords")
-                        Text("Turn this off to play them yourself, over drums and bass.")
-                    }
-                }
-            }
-            TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
-            LabeledContent("Volume") { Slider(value: $settings.value.scalePractice.band.volume, in: 0...1).labelsHidden() }
-        }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
-        .frame(width: 470)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 /// The player's own chord, while the band goes along with it.
 struct FollowedChord: View {
     let chord: Chord?
@@ -78,7 +17,7 @@ struct FollowedChord: View {
 }
 
 /// A menu for each bar, with the scale's chords.
-private struct OwnChordsEditor: View {
+struct OwnChordsEditor: View {
     @Binding var band: BandSettings
     let scale: MiddleCCore.Scale
 
@@ -114,7 +53,8 @@ private struct OwnChordsEditor: View {
 struct BandTempoMenu: View {
     @Binding var bpm: Int
     let range: ClosedRange<Int>
-    @Binding var follows: Bool
+    /// Nil where it can't.
+    let follows: Binding<Bool>?
     @Binding var volume: Double
     @Environment(Band.self) private var band
     @State private var isShown = false
@@ -126,9 +66,11 @@ struct BandTempoMenu: View {
             .popover(isPresented: $isShown, arrowEdge: .bottom) {
                 Form {
                     TempoRow(bpm: $bpm, range: range)
-                    Toggle(isOn: $follows) {
-                        Text("Follow my playing")
-                        Text("Starts at this tempo. A little faster after each round with nothing missing, and slower if it gets hard.")
+                    if let follows {
+                        Toggle(isOn: follows) {
+                            Text("Follow my playing")
+                            Text("Starts at this tempo. A little faster after each round with nothing missing, and slower if it gets hard.")
+                        }
                     }
                     LabeledContent("Volume") { Slider(value: $volume, in: 0...1).labelsHidden() }
                 }

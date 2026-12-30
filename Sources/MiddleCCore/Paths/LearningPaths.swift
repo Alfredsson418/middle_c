@@ -217,7 +217,6 @@ extension PathPractice {
             settings.scalePractice = ScalePracticeSettings()
             settings.scalePractice.droneIsOn = own.droneIsOn
             settings.scalePractice.droneVolume = own.droneVolume
-            settings.scalePractice.band = own.band
         }
     }
 

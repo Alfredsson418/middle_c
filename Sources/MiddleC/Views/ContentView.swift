@@ -114,7 +114,7 @@ enum SidebarItem: Hashable, RawRepresentable {
 
     case today
     case path, progress
-    case piano, songs
+    case piano, jam, songs
     case mode(String, Page)
 
     static let defaultItem = SidebarItem.mode("noteID", .practice)
@@ -128,7 +128,7 @@ enum SidebarItem: Hashable, RawRepresentable {
     var instrument: Instrument? {
         switch self {
         case .today, .progress: nil
-        case .path, .piano, .songs: .piano
+        case .path, .piano, .jam, .songs: .piano
         case .mode(let id, _): Instrument(mode: id)
         }
     }
@@ -138,6 +138,7 @@ enum SidebarItem: Hashable, RawRepresentable {
         switch self {
         case .mode(let id, let page): "\(id).\(page.rawValue)"
         case .piano: "piano"
+        case .jam: "jam"
         case .songs: "songs"
         case .today: "today"
         case .path: "path"
@@ -148,6 +149,7 @@ enum SidebarItem: Hashable, RawRepresentable {
     init?(rawValue: String) {
         switch rawValue {
         case "piano": self = .piano
+        case "jam": self = .jam
         case "songs": self = .songs
         case "today": self = .today
         case "path": self = .path
@@ -220,8 +222,8 @@ struct ContentView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var columns = NavigationSplitViewVisibility.automatic
 
-    /// A row is Today, Learning Path, Progress, Piano, Songs or a mode, whichever of its pages is showing.
-    private enum Row: Hashable { case today, path, progress, piano, songs, mode(String) }
+    /// A row is Today, Learning Path, Progress, Piano, Jam, Songs or a mode, whichever of its pages is showing.
+    private enum Row: Hashable { case today, path, progress, piano, jam, songs, mode(String) }
 
     private var row: Binding<Row?> {
         Binding {
@@ -230,6 +232,7 @@ struct ContentView: View {
             case .path: .path
             case .progress: .progress
             case .piano: .piano
+            case .jam: .jam
             case .songs: .songs
             case .mode(let id, _): .mode(id)
             }
@@ -239,6 +242,7 @@ struct ContentView: View {
             case .path: selection = .path
             case .progress: selection = .progress
             case .piano: selection = .piano
+            case .jam: selection = .jam
             case .songs: selection = .songs
             case .mode(let id): selection = .mode(id, lastPages[id])
             case nil: break
@@ -252,7 +256,7 @@ struct ContentView: View {
         case .mode(_, let page): page != .statistics
         case .today: daily.isRunning
         case .path: !path.route.isEmpty
-        case .songs: true
+        case .jam, .songs: true
         case .piano, .progress: false
         }
     }
@@ -284,6 +288,7 @@ struct ContentView: View {
                 Label("Progress", systemImage: "chart.bar.xaxis").tag(Row.progress)
                 if instrument == .piano {
                     Label("Play Freely", systemImage: "pianokeys").tag(Row.piano)
+                    Label("Jam", systemImage: "guitars").tag(Row.jam)
                     Label("Songs", systemImage: "music.pages").tag(Row.songs)
                 }
                 ForEach(PracticeMode.Group.allCases.filter { group in modes.contains { $0.group == group } }, id: \.self) { group in
@@ -335,17 +340,30 @@ struct ContentView: View {
                 case .lessons:
                     LessonsView(section: mode.title, lessons: mode.lessons) { selection = .mode(id, .practice) }
                         .id(id)
-                case .practice: mode.practice()
+                case .practice: mode.practice().environment(\.openPage) { selection = $0 }
                 case .statistics: mode.statistics?()
                 }
             }
         case .piano: PianoView()
+        case .jam: JamView()
         case .songs: SongsView()
         case .path: PathView { selection = $0 }
         case .progress: ProgressPage()
         case .today:
             if daily.isRunning, let session = daily.session { DailySessionView(session: session) } else { TodayView { selection = $0 } }
         }
+    }
+}
+
+/// Opens another page. Nil where leaving would interrupt something: a daily session, a learning path.
+private struct OpenPageKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (SidebarItem) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var openPage: (@MainActor @Sendable (SidebarItem) -> Void)? {
+        get { self[OpenPageKey.self] }
+        set { self[OpenPageKey.self] = newValue }
     }
 }
 
