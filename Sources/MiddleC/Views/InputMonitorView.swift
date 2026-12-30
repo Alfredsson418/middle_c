@@ -36,6 +36,10 @@ struct InputMonitorView: View {
     }
 
     private var heldSummary: String {
+        input.pedal.isDown ? "\(keysSummary) · Pedal down" : keysSummary
+    }
+
+    private var keysSummary: String {
         guard !input.heldNotes.isEmpty else { return "Nothing held" }
         let naming = settings.value.octaveNaming
         let names = input.heldNotes.sorted().map { SpelledPitch.display(midi: $0, naming: naming) }.joined(separator: " ")
@@ -53,18 +57,19 @@ struct InputMonitorView: View {
             }
             .width(min: 90, ideal: 100)
             TableColumn("Event") { entry in
-                Label(entry.event.isNoteOn ? "Note On" : "Note Off",
-                      systemImage: entry.event.isNoteOn ? "arrow.down.circle.fill" : "arrow.up.circle")
-                    .foregroundStyle(entry.event.isNoteOn ? .primary : .secondary)
+                Label(entry.event.title, systemImage: entry.event.isPress ? "arrow.down.circle.fill" : "arrow.up.circle")
+                    .foregroundStyle(entry.event.isPress ? .primary : .secondary)
             }
-            .width(min: 90, ideal: 100)
+            .width(min: 90, ideal: 110)
             TableColumn("Note") { entry in
-                Text("\(SpelledPitch.display(midi: entry.event.midiNote, naming: settings.value.octaveNaming))  (\(entry.event.midiNote))")
-                    .monospacedDigit()
+                if let note = entry.event.note {
+                    Text("\(SpelledPitch.display(midi: note.midiNote, naming: settings.value.octaveNaming))  (\(note.midiNote))")
+                        .monospacedDigit()
+                }
             }
             .width(min: 80, ideal: 100)
             TableColumn("Velocity") { entry in
-                Text("\(entry.event.velocity)").monospacedDigit()
+                if let note = entry.event.note { Text("\(note.velocity)").monospacedDigit() }
             }
             .width(min: 60, ideal: 70)
             TableColumn("Source") { entry in
@@ -76,6 +81,30 @@ struct InputMonitorView: View {
                 ContentUnavailableView("No Notes Yet", systemImage: "pianokeys",
                                        description: Text("Play your MIDI keyboard, or use Musical Typing: A S D F G H J K L ;"))
             }
+        }
+    }
+}
+
+private extension InputEvent {
+    var title: String {
+        switch self {
+        case .note(let note): note.isNoteOn ? "Note On" : "Note Off"
+        case .pedal(let pedal): pedal.isDown ? "Pedal Down" : "Pedal Up"
+        }
+    }
+
+    /// A key or the pedal going down, rather than up.
+    var isPress: Bool {
+        switch self {
+        case .note(let note): note.isNoteOn
+        case .pedal(let pedal): pedal.isDown
+        }
+    }
+
+    var source: NoteSource {
+        switch self {
+        case .note(let note): note.source
+        case .pedal(let pedal): pedal.source
         }
     }
 }
@@ -142,6 +171,7 @@ private struct InputStatusInspector: View {
             if let fake = input.fake {
                 Section("Debug Input") {
                     Button("Play Middle C") { fake.tap(60) }
+                    Button(input.pedal.isDown ? "Release Pedal" : "Press Pedal") { fake.pedal(input.pedal.isDown ? 0 : 127) }
                     Button("Play Random Note") { fake.tap(UInt8.random(in: 36...84)) }
                 }
             }

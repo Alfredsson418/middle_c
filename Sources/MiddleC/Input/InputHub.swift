@@ -11,7 +11,7 @@ import Observation
 final class InputHub {
     struct LogEntry: Identifiable {
         let id: Int
-        let event: NoteEvent
+        let event: InputEvent
         let receivedAt: Date
     }
 
@@ -22,6 +22,7 @@ final class InputHub {
     let fake: FakeInputSource?
 
     private(set) var heldNotes: Set<UInt8> = []
+    private(set) var pedal = PedalState()
     /// The most recent note-on from any source.
     private(set) var lastNoteOn: NoteEvent?
     private(set) var log: [LogEntry] = []
@@ -36,6 +37,9 @@ final class InputHub {
     @ObservationIgnored private var goOnHandlers: [(owner: UUID, handler: (NoteEvent) -> Bool)] = []
     /// Every event that gets through, note-offs included (for echoing input as sound).
     @ObservationIgnored var onEvent: ((NoteEvent) -> Void)?
+    /// The sustain pedal moved, with how far down it is now over all keyboards.
+    @ObservationIgnored var onPedal: ((PedalEvent, UInt8) -> Void)?
+    @ObservationIgnored var shouldDropPedal: ((PedalEvent) -> Bool)?
     /// Drops an event before anything sees it: our own MIDI output looping back in.
     @ObservationIgnored var shouldDrop: ((NoteEvent) -> Bool)?
     @ObservationIgnored private var consumer: Task<Void, Never>?
@@ -54,10 +58,13 @@ final class InputHub {
         for source in sources {
             do { try source.start() } catch { startError = String(describing: error) }
         }
-        let merged = mergeNoteStreams(sources.map(\.events))
+        let merged = mergeInputStreams(sources.map(\.events))
         consumer = Task { [weak self] in
             for await event in merged {
-                self?.receive(event)
+                switch event {
+                case .note(let note): self?.receive(note)
+                case .pedal(let pedal): self?.receive(pedal)
+                }
             }
         }
     }
@@ -98,6 +105,22 @@ final class InputHub {
         }
     }
 
+    private func addToLog(_ event: InputEvent) {
+        log.insert(LogEntry(id: nextLogID, event: event, receivedAt: .now), at: 0)
+        nextLogID += 1
+        if log.count > logLimit { log.removeLast(log.count - logLimit) }
+    }
+
+    /// Practice modes don't hear of the pedal: answers are the keys, and those are let go as usual while it's down.
+    private func receive(_ event: PedalEvent) {
+        if shouldDropPedal?(event) == true { return }
+        let wasDown = pedal.isDown
+        guard pedal.update(event) else { return }
+        // Only down and up: a pedal that sends every position would fill the log.
+        if pedal.isDown != wasDown { addToLog(.pedal(event)) }
+        onPedal?(event, pedal.value)
+    }
+
     private func receive(_ event: NoteEvent) {
         if shouldDrop?(event) == true { return }
         switch event.kind {
@@ -107,9 +130,7 @@ final class InputHub {
             screenWake.notePlayed()
         case .off: heldNotes.remove(event.midiNote)
         }
-        log.insert(LogEntry(id: nextLogID, event: event, receivedAt: .now), at: 0)
-        nextLogID += 1
-        if log.count > logLimit { log.removeLast(log.count - logLimit) }
+        addToLog(.note(event))
         onEvent?(event)
         // Releases still get through, for keys that were held down when it paused.
         if isPracticePaused, event.isNoteOn { return }

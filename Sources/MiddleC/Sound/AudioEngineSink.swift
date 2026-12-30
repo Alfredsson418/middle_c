@@ -9,6 +9,9 @@ import MiddleCCore
 protocol NoteSink: AnyObject {
     func noteOn(_ note: UInt8, velocity: UInt8)
     func noteOff(_ note: UInt8)
+    /// The sustain pedal, 0 (up) to 127. The instrument decides what it does, so half-pedalling works where it's supported.
+    func sustain(_ value: UInt8)
+    /// The pedal comes up too.
     func allNotesOff()
 }
 
@@ -37,6 +40,7 @@ final class AudioEngineSink: NoteSink {
     private let engine = AVAudioEngine()
     private var node: AVAudioUnitMIDIInstrument?
     private var sounding: Set<UInt8> = []
+    private var pedal: UInt8 = 0
     private var pluginWindow: NSWindow?
     private var configObserver: NSObjectProtocol?
 
@@ -62,11 +66,44 @@ final class AudioEngineSink: NoteSink {
         guard loaded != .builtInPiano else { return startEngine() }
         let sampler = AVAudioUnitSampler()
         install(sampler)
+        try Self.loadPiano(into: sampler)
+        loaded = .builtInPiano
+    }
+
+    private static func loadPiano(into sampler: AVAudioUnitSampler) throws {
         try sampler.loadSoundBankInstrument(
-            at: Self.generalMIDIBank, program: 0,  // GM program 0: Acoustic Grand Piano
+            at: generalMIDIBank, program: 0,  // GM program 0: Acoustic Grand Piano
             bankMSB: UInt8(kAUSampler_DefaultMelodicBankMSB), bankLSB: UInt8(kAUSampler_DefaultBankLSB)
         )
-        loaded = .builtInPiano
+    }
+
+    /// How loud a short note on the built-in piano still is a second after its key was let go: without the pedal, with it, and
+    /// once it has come up. Rendered without playing it, for the sound check.
+    static func pedalLevels() throws -> (without: Float, held: Float, released: Float) {
+        func levels(pedal: Bool) throws -> (Float, Float) {
+            let sink = AudioEngineSink()
+            let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!
+            try sink.engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4410)
+            let sampler = AVAudioUnitSampler()
+            sink.install(sampler)
+            try loadPiano(into: sampler)
+            defer { sink.engine.stop() }
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4410)!
+            /// Tenths of a second; the level of the last one.
+            func render(_ tenths: Int) throws -> Float {
+                for _ in 0..<tenths { _ = try sink.engine.renderOffline(4410, to: buffer) }
+                return (0..<Int(buffer.frameLength)).map { abs(buffer.floatChannelData![0][$0]) }.max() ?? 0
+            }
+            if pedal { sink.sustain(127) }
+            sink.noteOn(60, velocity: 90)
+            _ = try render(3)
+            sink.noteOff(60)
+            let held = try render(10)
+            sink.allNotesOff()
+            return (held, try render(5))
+        }
+        let with = try levels(pedal: true)
+        return (try levels(pedal: false).0, with.0, with.1)
     }
 
     func loadAudioUnit(_ id: AudioUnitID) async throws {
@@ -101,7 +138,13 @@ final class AudioEngineSink: NoteSink {
         sounding.remove(note)
     }
 
+    func sustain(_ value: UInt8) {
+        node?.sendController(UMPEncoder.sustainController, withValue: value, onChannel: 0)
+        pedal = value
+    }
+
     func allNotesOff() {
+        if pedal > 0 { sustain(0) }
         for note in sounding { node?.stopNote(note, onChannel: 0) }
         sounding.removeAll()
     }

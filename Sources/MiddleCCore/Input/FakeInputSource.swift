@@ -1,11 +1,11 @@
 /// Fake input for debug mode and tests: lets you drive the app without hardware.
 @MainActor
 public final class FakeInputSource: NoteInputSource {
-    public let events: AsyncStream<NoteEvent>
-    private let continuation: AsyncStream<NoteEvent>.Continuation
+    public let events: AsyncStream<InputEvent>
+    private let continuation: AsyncStream<InputEvent>.Continuation
 
     public init() {
-        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+        (events, continuation) = AsyncStream.makeStream(of: InputEvent.self)
     }
 
     public func start() {}
@@ -15,7 +15,11 @@ public final class FakeInputSource: NoteInputSource {
     }
 
     public func send(_ event: NoteEvent) {
-        continuation.yield(event)
+        continuation.yield(.note(event))
+    }
+
+    public func pedal(_ value: UInt8) {
+        continuation.yield(.pedal(PedalEvent(value: value, source: .debug)))
     }
 
     /// A note-on immediately followed by its note-off.

@@ -123,7 +123,7 @@ struct QuizSessionTests {
         fake.tap(57)
         fake.stop()
         var attempt: QuizSession.Attempt?
-        for await event in fake.events {
+        for await event in fake.events.compactMap(\.note) {
             attempt = quiz.handle(event, acceptAnyOctave: false) ?? attempt
         }
         #expect(try #require(attempt).isCorrect)

@@ -13,9 +13,13 @@ final class MIDIOutputSink: NoteSink {
 
     var target: MIDIOutputTarget = .virtualPort
     /// 0-based MIDI channel.
-    var channel: UInt8 = 0
+    var channel: UInt8 = 0 {
+        // The old channel would never hear the pedal come up.
+        willSet { if newValue != channel, pedal > 0 { sustain(0) } }
+    }
     /// Every note sent, so the input side can recognise it if it loops back.
     var onSent: ((NoteEvent.Kind, UInt8) -> Void)?
+    var onSentPedal: ((UInt8) -> Void)?
     /// The virtual source was created: input must never listen to it.
     var onVirtualSourceCreated: ((MIDIEndpointRef) -> Void)?
     private(set) var problem: String?
@@ -24,6 +28,7 @@ final class MIDIOutputSink: NoteSink {
     private var port = MIDIPortRef()
     private var virtualSource = MIDIEndpointRef()
     private var sounding: Set<UInt8> = []
+    private var pedal: UInt8 = 0
 
     static let virtualSourceName = "Middle C"
 
@@ -78,7 +83,14 @@ final class MIDIOutputSink: NoteSink {
         send(kind == .on ? UMPEncoder.noteOn(note: note, velocity: velocity, channel: channel) : UMPEncoder.noteOff(note: note, channel: channel))
     }
 
+    func sustain(_ value: UInt8) {
+        onSentPedal?(value)
+        send(UMPEncoder.sustain(value, channel: channel))
+        pedal = value
+    }
+
     func allNotesOff() {
+        if pedal > 0 { sustain(0) }
         for note in sounding { noteOff(note) }
         send(UMPEncoder.allNotesOff(channel: channel))
     }

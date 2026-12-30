@@ -1,9 +1,9 @@
-/// Fans several note streams into one, in arrival order.
+/// Fans several input streams into one, in arrival order.
 ///
 /// A small task group instead of swift-async-algorithms' `merge`, to avoid a dependency for one function.
 /// The merged stream finishes once every input has finished. Cancelling its consumer cancels the inputs.
-public func mergeNoteStreams(_ streams: [AsyncStream<NoteEvent>]) -> AsyncStream<NoteEvent> {
-    let (merged, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+public func mergeInputStreams(_ streams: [AsyncStream<InputEvent>]) -> AsyncStream<InputEvent> {
+    let (merged, continuation) = AsyncStream.makeStream(of: InputEvent.self)
     let task = Task {
         await withTaskGroup(of: Void.self) { group in
             for stream in streams {

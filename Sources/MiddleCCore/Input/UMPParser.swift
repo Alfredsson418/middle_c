@@ -10,6 +10,13 @@ public enum UMPParser {
         public let velocity: UInt8
     }
 
+    /// What the app listens to.
+    public enum Message: Sendable, Hashable {
+        case note(NoteMessage)
+        /// The sustain pedal, 0…127.
+        case sustain(UInt8)
+    }
+
     /// Number of 32-bit words in a UMP, from its message type (top nibble of the first word).
     public static func wordCount(forFirstWord word: UInt32) -> Int {
         switch word >> 28 {
@@ -37,13 +44,23 @@ public enum UMPParser {
         }
     }
 
-    /// Note messages in a packet's words, skipping other message types by their size.
-    public static func noteMessages(in words: some Collection<UInt32>) -> [NoteMessage] {
-        var result: [NoteMessage] = []
+    /// How far down the sustain pedal is, from a MIDI 1.0 control change 64.
+    public static func sustainValue(from word: UInt32) -> UInt8? {
+        guard word >> 28 == 0x2, (word >> 20) & 0xF == 0xB, (word >> 8) & 0x7F == UInt32(UMPEncoder.sustainController) else { return nil }
+        return UInt8(word & 0x7F)
+    }
+
+    /// Notes and pedal in a packet's words, in order, skipping other message types by their size.
+    public static func messages(in words: some Collection<UInt32>) -> [Message] {
+        var result: [Message] = []
         var index = words.startIndex
         while index != words.endIndex {
             let word = words[index]
-            if let message = noteMessage(from: word) { result.append(message) }
+            if let message = noteMessage(from: word) {
+                result.append(.note(message))
+            } else if let value = sustainValue(from: word) {
+                result.append(.sustain(value))
+            }
             let size = wordCount(forFirstWord: word)
             index = words.index(index, offsetBy: size, limitedBy: words.endIndex) ?? words.endIndex
         }

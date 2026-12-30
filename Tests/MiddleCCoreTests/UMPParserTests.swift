@@ -22,7 +22,7 @@ struct UMPParserTests {
         #expect(UMPParser.noteMessage(from: word(status: 0x8, data1: 64, data2: 40))?.kind == .off)
     }
 
-    @Test("Other channel voice messages are ignored")
+    @Test("A pedal is not a note")
     func ignoresControlChange() {
         #expect(UMPParser.noteMessage(from: word(status: 0xB, data1: 64, data2: 127)) == nil)  // sustain pedal
     }
@@ -33,11 +33,11 @@ struct UMPParserTests {
         let sysex: UInt32 = 0x3000_0000
         let fakeNote = word(status: 0x9, data1: 1, data2: 1)
         let realNote = word(status: 0x9, data1: 67, data2: 80)
-        let messages = UMPParser.noteMessages(in: [sysex, fakeNote, realNote])
-        #expect(messages.map(\.note) == [67])
+        let messages = UMPParser.messages(in: [sysex, fakeNote, realNote])
+        #expect(messages == [.note(.init(kind: .on, channel: 0, note: 67, velocity: 80))])
     }
 
     @Test func truncatedPacketDoesNotCrash() {
-        #expect(UMPParser.noteMessages(in: [UInt32(0x5000_0000)]).isEmpty)
+        #expect(UMPParser.messages(in: [UInt32(0x5000_0000)]).isEmpty)
     }
 }

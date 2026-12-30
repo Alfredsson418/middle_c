@@ -17,6 +17,13 @@ enum SoundCheck {
         } catch {
             print("✘ Built-in piano: \(error)")
         }
+        do {
+            let (without, held, released) = try AudioEngineSink.pedalLevels()
+            print("\(held > 0.005 && without < 0.001 && released < 0.001 ? "✔" : "✘") Sustain pedal: a second after the key, "
+                  + String(format: "%.4f without it, %.4f with it, %.4f once it's up", without, held, released))
+        } catch {
+            print("✘ Sustain pedal: \(error)")
+        }
         for id in AudioUnitID.installedInstruments() {
             do {
                 try await sink.loadAudioUnit(id)

@@ -50,9 +50,9 @@ To update later, run `git pull` and `make install` in the same folder. Your stat
 
 **No sound from your MIDI keyboard?** Middle C expects it to make its own sound. If it doesn't, turn on Echo MIDI keyboard
 in Settings → Sound. There you can also change the instrument: the built-in piano, any Audio Unit you have installed, or
-MIDI output to Logic or a digital piano.
+MIDI output to Logic or a digital piano. The sustain pedal works with all of them.
 
-**Not sure your keyboard works?** Window → Input Monitor (⌥⌘I) shows every note that comes in.
+**Not sure your keyboard works?** Window → Input Monitor (⌥⌘I) shows every note that comes in, and the sustain pedal.
 
 ## Features
 

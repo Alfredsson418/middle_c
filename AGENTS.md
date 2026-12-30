@@ -102,6 +102,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   state persisted per plugin) and `MIDIOutputSink` (virtual source "Middle C" or a destination, MIDI 1.0
   `MIDIEventList`). MIDI output must never loop back as input: the virtual source is excluded from input and
   `LoopbackGuard` drops matching MIDI input within 150 ms. Logic's own instruments can't be hosted outside Logic.
+- **Sustain pedal**: `InputEvent` is a note or a `PedalEvent`, in one stream, as their order matters. `InputHub` keeps `pedal` and
+  tells only the sound (`NoteSink.sustain`, as controller 64, so half-pedalling works); modes never hear of it, as answers are keys, and those are
+  let go as usual while it's down. It sounds where its keyboard's notes are echoed, and goes through `LoopbackGuard` too.
 - **Timing** (`Sources/MiddleCCore/Timing/`, `Sound/Metronome.swift`): everything is on `ContinuousClock`; `HostClock`
   converts to and from host time. `NoteEvent` times are when the key went down, not when the event arrived. Judge
   playing against `Metronome.grid` (when each beat is *heard*), never against timers. Clicks are scheduled ahead in

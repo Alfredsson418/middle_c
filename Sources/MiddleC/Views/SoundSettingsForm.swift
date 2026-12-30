@@ -62,7 +62,7 @@ struct SoundSettingsForm: View {
             } header: {
                 Text("Playback")
             } footer: {
-                Text("MIDI echo is off by default because your piano already makes a sound. Turn it on to hear a plugin while you play, with the piano's local sound turned down.")
+                Text("MIDI echo is off by default because your piano already makes a sound. Turn it on to hear a plugin while you play, with the piano's local sound turned down. The sustain pedal then works too.")
             }
             .disabled(output == .off)
         }
