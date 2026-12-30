@@ -3,7 +3,7 @@
 ///
 /// Notes are separated by spaces and bars by `|`. A note is its name and octave (`F#4`; without an octave, that of the note
 /// before), then how long it lasts: nothing for a quarter, `'` an eighth, `''` a sixteenth, `-` a half, `=` a whole, and `.`
-/// after it for a dot, or `t` for one of a triplet. `C3+E+G-` is a chord, `~` at the end ties it to the next, and `r` is a rest.
+/// after it for a dot, or `t` for one of a triplet. `C3+E+G-` is a chord, `~` at the end ties it to the next (a chord’s notes that come again), and `r` is a rest.
 /// `s` is a gap where nothing is written, for a second voice that comes and goes. A bar with only `r` rests throughout, and with
 /// only `s` stays empty. Every sign is written out, whatever the key: a B♭ in F major is `Bb`.
 /// `:tr`, `:m`, `:i` and `:s` after the length are a trill, a mordent, one upside down, and a turn. Small notes stand in front:
@@ -79,12 +79,25 @@ public struct IncludedSong: Identifiable, Sendable {
         var lower = try Self.events(try Self.read(left, hand: "left"), staff: 1, voice: 0, barLines: barLines, hand: "left")
         if let leftLower { lower += try Self.events(try Self.read(leftLower, hand: "lower"), staff: 1, voice: 1, barLines: barLines, hand: "lower") }
         events += Score.Event.withSigns(lower, key: key, barLines: barLines)
+        events = Self.tied(events)
         var score = Score(clefs: [.treble, .bass], key: key, beatsPerBar: meter.beats, beatUnit: meter.unit, barLines: barLines, events: events)
         guard let marks = Score.dynamics(from: dynamics, barLines: barLines, ticksPerBeat: score.ticksPerBeat, hasPickup: score.hasPickup) else {
             throw NotationError(hand: "dynamics", bar: 0, text: dynamics)
         }
         score.dynamics = marks
         return Song(title: title, composer: composer, score: score, bpm: bpm, omissions: omissions)
+    }
+
+    /// A chord's tie is for the notes that are there again; for none of them it's a mistake, and stays.
+    private static func tied(_ events: [Score.Event]) -> [Score.Event] {
+        events.map { event in
+            guard event.notes.contains(where: \.isTiedToNext) else { return event }
+            let next = events.filter { $0.staff == event.staff && $0.start == event.start + event.symbol.ticks }.flatMap { $0.notes.map(\.pitch) }
+            guard event.notes.contains(where: { next.contains($0.pitch) }) else { return event }
+            var event = event
+            for index in event.notes.indices where !next.contains(event.notes[index].pitch) { event.notes[index].isTiedToNext = false }
+            return event
+        }
     }
 
     private struct Token { var symbol: RhythmSymbol, notes: [Score.Note], isGap = false, ornament: Ornament?, graces: [Score.Note] = [], isCrushed = true }

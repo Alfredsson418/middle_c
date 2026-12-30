@@ -234,7 +234,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   them. `SongPassage` turns bars and hands into keys to press (ties and doubled notes are one key), `SongWalk` judges at the player's own
   pace and `KeyRun` in time. A `Score` counts in its time signature's beats (`beatUnit`), its bars can differ in length, and a staff can
   have two voices. Songs are drawn a line at a time (`ScoreLineView`). The `song` snapshot sheet shows all that.
-  46 come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`), in a file per level and kind. Only tunes that are
+  55 come with the app: `IncludedSong.all` is data, a text per hand (the notation is described on `IncludedSong`), in a file per level and kind. Only tunes that are
   traditional or whose composers died long enough ago, with left hands of our own or the notes as the composer wrote them, never another
   arranger's. Check notes against a public edition (Mutopia, for one). `IncludedSongTests` checks bars and reach; the `songs-easy-1`, `-medium-1`, `-hard-1` … sheets draw them.
   Write the notes where the composer did, over all 88 keys: `Score.fitted(to:)` (`KeyboardSize.swift`) makes a song fit the player's keyboard

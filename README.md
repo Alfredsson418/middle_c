@@ -86,7 +86,7 @@ MIDI output to Logic or a digital piano. The sustain pedal works with all of the
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/songs-dark.png">
         <img src="docs/images/songs-light.png" alt="Songs: Ode to Joy on the grand staff, with a cursor on the first notes and buttons for the left hand, both hands or the right.">
       </picture>
-      <br><b>Songs</b>: 46 well-known pieces, and your own from MusicXML files
+      <br><b>Songs</b>: 55 well-known pieces, and your own from MusicXML files
     </td>
   </tr>
   <tr>
@@ -173,7 +173,7 @@ the rows from `1`, `Q`, `A` and `Z`.
 
 ### Real pieces
 
-- **Songs**: 46 come with the app, from Twinkle, Twinkle to The Entertainer, all free of copyright. Or import a piece as MusicXML, which
+- **Songs**: 55 come with the app, from Twinkle, Twinkle to The Entertainer, all free of copyright. Or import a piece as MusicXML, which
   MuseScore and other notation programs export, and see it on the grand staff. Listen to it, then play it at your own pace, with the app waiting for every note, or in time with a click. Practise one hand
   or both, a few bars at a time or all of it, and beat your best run. With a MIDI keyboard you also see how strong you played: whether
   the melody stood out, and whether the composer's louds and softs could be heard. Show suggested fingers, or the ones in your file. Say how many keys your keyboard has (88, 76, 61, 49 or 37), and
