@@ -55,28 +55,28 @@ enum SoundCheck {
 
     /// Renders each style, and each part of it alone: all must sound, without clipping, and quickly enough to wait for.
     private static func checkBand() async {
-        for style in BandStyle.allCases {
-            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style)
+        for (style, form) in BandStyle.allCases.flatMap({ style in [BandForm.loop, .verseChorus].map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style, form: form)
             do {
                 let start = ContinuousClock.now
-                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo))
+                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style))
                 let took = start.duration(to: .now).seconds
                 var parts: [Float] = []
                 for part in BandPart.accompaniment {
-                    parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, parts: [part])))
+                    parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, parts: [part])))
                 }
                 let ok = full < 1 && parts.allSatisfy { $0 > 0.02 }
-                print("\(ok ? "✔" : "✘") Band, \(style.title): peak \(String(format: "%.2f", full)), drums, bass and chords "
+                print("\(ok ? "✔" : "✘") Band, \(style.title), \(form.title): peak \(String(format: "%.2f", full)), drums, bass, chords and pad "
                       + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", rendered in \(String(format: "%.2f", took)) s")
             } catch {
-                print("✘ Band, \(style.title): \(error)")
+                print("✘ Band, \(style.title), \(form.title): \(error)")
             }
         }
         do {
             var rng = SystemRandomNumberGenerator()
             let phrase = CallPhrase.make(in: Scale(tonic: PitchName("C")!, type: .major), length: 6, style: .pop, using: &rng)
             let start = ContinuousClock.now
-            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: 100, parts: [.lead]))
+            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: 100, style: .pop, parts: [.lead]))
             print("\(level > 0.02 && level < 1 ? "✔" : "✘") Call and response: peak \(String(format: "%.2f", level)), "
                   + "rendered in \(String(format: "%.2f", start.duration(to: .now).seconds)) s")
         } catch {
@@ -85,8 +85,8 @@ enum SoundCheck {
         for id in ["twelveBars", "cuckoo"] {
             let tune = Backing.backing(id: id)!.bandTune
             do {
-                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: tune.parts))
-                let lead = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: [.lead]))
+                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, style: tune.style, parts: tune.parts))
+                let lead = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, style: tune.style, parts: [.lead]))
                 print("\(full < 1 && lead > 0.05 ? "✔" : "✘") Backing, \(id): peak \(String(format: "%.2f", full)), melody \(String(format: "%.2f", lead))")
             } catch {
                 print("✘ Backing, \(id): \(error)")

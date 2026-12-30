@@ -45,11 +45,13 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
 
 public enum BandPart: CaseIterable, Sendable {
     case drums, bass, chords
+    /// Soft held notes behind the chords.
+    case pad
     /// Phrases to play back, in call and response.
     case lead
 
     /// What plays all the time.
-    public static let accompaniment: [BandPart] = [.drums, .bass, .chords]
+    public static let accompaniment: [BandPart] = [.drums, .bass, .chords, .pad]
 }
 
 /// One note of the band's, in quarter-note beats from the start of the form.
@@ -70,17 +72,23 @@ public struct BandTune: Sendable, Equatable {
     public let style: BandStyle
     /// One for each bar.
     public let chords: [SpelledChord]
+    /// In order, over all the bars.
+    public let sections: [BandSection]
     /// Played on top, by a part of its own.
     public var melody: [BandNote] = []
     /// Off when the player has the chords.
     public var hasChords = true
 
-    public init(scale: Scale, style: BandStyle) {
+    public init(scale: Scale, style: BandStyle, form: BandForm = .loop) {
         self.scale = scale
         self.style = style
-        chords = Self.degrees(scale.type, style).map { degree in
-            Self.chord(on: degree, of: scale, style: style)
+        var chords: [SpelledChord] = [], sections: [BandSection] = []
+        for part in form.plan(scale.type, style) {
+            sections.append(BandSection(title: part.title, bars: chords.count..<chords.count + part.degrees.count, energy: part.energy))
+            chords += part.degrees.map { Self.chord(on: $0, of: scale, style: style) }
         }
+        self.chords = chords
+        self.sections = sections
     }
 
     /// Chords of your own: for a melody that has some already.
@@ -89,6 +97,7 @@ public struct BandTune: Sendable, Equatable {
         self.scale = scale
         self.style = style
         self.chords = chords
+        sections = [BandSection(title: nil, bars: chords.indices, energy: .normal)]
     }
 
     public var beatsPerBar: Int { style.beatsPerBar }
@@ -100,25 +109,9 @@ public struct BandTune: Sendable, Equatable {
         return bar < 0 ? bar + chords.count : bar
     }
 
-    // MARK: Chords
+    public func section(ofBar bar: Int) -> Int { sections.firstIndex { $0.bars.contains(bar) } ?? 0 }
 
-    /// Scale degrees from 1, one for each bar.
-    private static func degrees(_ type: ScaleType, _ style: BandStyle) -> [Int] {
-        if style == .blues {
-            // Twelve bars. Phrygian's 5 and Lydian's 4 are diminished chords, so a neighbour stands in.
-            let four = type == .lydian ? 2 : 4, five = type == .phrygian ? 2 : 5
-            return [1, 1, 1, 1, four, four, 1, 1, five, four, 1, five]
-        }
-        return switch type {
-        case .major, .majorPentatonic: style.usesTriads ? [1, 5, 6, 4] : [1, 6, 2, 5]
-        case .naturalMinor, .minorPentatonic, .blues: style.usesTriads ? [1, 6, 3, 7] : [1, 4, 6, 5]
-        case .harmonicMinor: style.usesTriads ? [1, 6, 4, 5] : [1, 6, 2, 5]
-        case .dorian: style.usesTriads ? [1, 7, 4, 1] : [1, 4, 1, 4]
-        case .phrygian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .lydian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .mixolydian: style.usesTriads ? [1, 7, 4, 1] : [1, 5, 7, 4]
-        }
-    }
+    // MARK: Chords
 
     /// The seven-note scale its chords are stacked from.
     private static func parent(_ type: ScaleType) -> ScaleType {
@@ -158,32 +151,87 @@ public struct BandTune: Sendable, Equatable {
     // MARK: What each part plays
 
     public var parts: [BandPart] {
-        BandPart.accompaniment.filter { $0 != .chords || hasChords } + (melody.isEmpty ? [] : [.lead])
+        BandPart.accompaniment.filter { hasChords || ($0 != .chords && $0 != .pad) } + (melody.isEmpty ? [] : [.lead])
     }
 
     /// Every note of the form, in order.
     public var notes: [BandNote] {
-        let patterns = Patterns(style)
+        let patterns = BandPatterns(style)
         var all = melody
-        for (bar, chord) in chords.enumerated() {
-            let start = Double(bar * beatsPerBar)
-            let isLast = bar == chords.count - 1
-            for (piece, row) in isLast ? patterns.lastBarDrums : patterns.drums[bar % patterns.drums.count] {
-                for (step, velocity) in Self.hits(row) {
-                    all.append(BandNote(part: .drums, beat: start + beat(ofStep: step), length: 0.25, note: piece.note, velocity: velocity))
-                }
-            }
-            for (step, length, tone) in patterns.bass {
-                all.append(BandNote(part: .bass, beat: start + beat(ofStep: step), length: length, note: Self.bassNote(tone, of: chord),
-                                    velocity: step == 0 ? 96 : 84))
-            }
-            for (step, length) in hasChords ? patterns.comping : [] {
-                for note in Self.voicing(of: chord) {
-                    all.append(BandNote(part: .chords, beat: start + beat(ofStep: step), length: length, note: note, velocity: step == 0 ? 72 : 62))
-                }
+        for (index, section) in sections.enumerated() {
+            for bar in section.bars {
+                all += drums(patterns, bar: bar, section: index) + bass(patterns, bar: bar, energy: section.energy)
+                if hasChords { all += comping(patterns, bar: bar, energy: section.energy) + pad(bar: bar, energy: section.energy) }
             }
         }
         return all.sorted { $0.beat < $1.beat }
+    }
+
+    private func drums(_ patterns: BandPatterns, bar: Int, section index: Int) -> [BandNote] {
+        let section = sections[index], start = Double(bar * beatsPerBar), place = bar - section.bars.lowerBound
+        let isLast = bar == section.bars.upperBound - 1
+        let pattern = if isLast { sections.count > 1 ? patterns.fills[index % patterns.fills.count] : patterns.turn }
+            // Halfway there's a small sign of it.
+            else if sections.count > 1, place % 4 == 3 { patterns.turn }
+            else { patterns.drums[place % patterns.drums.count] }
+        var notes = BandPatterns.drums(pattern, style: style, energy: section.energy).flatMap { piece, row in
+            Self.hits(row).map { step, velocity in
+                BandNote(part: .drums, beat: start + beat(ofStep: step), length: 0.25, note: piece.note,
+                         velocity: Self.touch(velocity, energy: section.energy, bar, step, piece.note))
+            }
+        }
+        // What a fill leads up to.
+        if sections.count > 1, place == 0, section.energy > .light {
+            notes.append(BandNote(part: .drums, beat: start, length: 0.25, note: DrumPiece.crash.note, velocity: section.energy == .full ? 88 : 64))
+        }
+        return notes
+    }
+
+    private func bass(_ patterns: BandPatterns, bar: Int, energy: BandSection.Energy) -> [BandNote] {
+        let chord = chords[bar], next = chords[(bar + 1) % chords.count], start = Double(bar * beatsPerBar)
+        return patterns.bass[bar % patterns.bass.count].map { step, length, tone in
+            let leads = patterns.bassLeads && step / 4 == beatsPerBar - 1 && next.root.pitchClass != chord.root.pitchClass
+            return BandNote(part: .bass, beat: start + beat(ofStep: step), length: length, note: leads ? leadingNote(to: next) : Self.bassNote(tone, of: chord),
+                            velocity: Self.touch(step == 0 ? 96 : 84, energy: energy, bar, step, 1))
+        }
+    }
+
+    /// The scale's note just below the next root, or a half step below where the scale has none that near.
+    private func leadingNote(to chord: SpelledChord) -> Int {
+        let root = Self.bassNote(.root, of: chord)
+        return [root - 1, root - 2].first { scale.degree(of: $0) != nil } ?? root - 1
+    }
+
+    private func comping(_ patterns: BandPatterns, bar: Int, energy: BandSection.Energy) -> [BandNote] {
+        let start = Double(bar * beatsPerBar)
+        var voicing = Self.voicing(of: chords[bar])
+        if energy == .full { voicing.append(voicing[0] + 12) }
+        let hits = patterns.comping[bar % patterns.comping.count]
+        // Held back, it leaves out every other one.
+        let played = energy == .light ? hits.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element) : hits
+        return played.flatMap { step, length in
+            voicing.enumerated().map { index, note in
+                let delay = Double(index) * patterns.strum
+                return BandNote(part: .chords, beat: start + beat(ofStep: step) + delay, length: length - delay, note: note,
+                                velocity: Self.touch(step == 0 ? 72 : 62, energy: energy, bar, step, note))
+            }
+        }
+    }
+
+    /// The two notes that say most about the chord, held above it.
+    private func pad(bar: Int, energy: BandSection.Energy) -> [BandNote] {
+        guard energy > .light else { return [] }
+        return chords[bar].pitchClasses[1...2].map {
+            BandNote(part: .pad, beat: Double(bar * beatsPerBar), length: Double(beatsPerBar) - 0.05, note: 64 + ($0 - 4 + 12) % 12,
+                     velocity: energy == .full ? 66 : 50)
+        }
+    }
+
+    /// Nobody plays two notes equally strong. Worked out from where the note is, so a tune is always played the same.
+    private static func touch(_ velocity: Int, energy: BandSection.Energy, _ places: Int...) -> Int {
+        let mixed = places.reduce(17) { ($0 * 31 + $1 * 13 + 7) % 1009 }
+        let level = switch energy { case .light: -14; case .normal: 0; case .full: 8 }
+        return (velocity + level + mixed % 13 - 6).clamped(to: 20...120)
     }
 
     /// A bar of stick clicks to come in on.
@@ -211,10 +259,8 @@ public struct BandTune: Sendable, Equatable {
         }
     }
 
-    enum BassTone { case root, third, fifth, octave }
-
     /// From F1 up: below the chords and the player's hands.
-    private static func bassNote(_ tone: BassTone, of chord: SpelledChord) -> Int {
+    private static func bassNote(_ tone: BandPatterns.BassTone, of chord: SpelledChord) -> Int {
         let root = 29 + (chord.root.pitchClass - 5 + 12) % 12
         let tones = chord.quality.template.tones.map(\.semitones)
         return switch tone {
@@ -229,55 +275,6 @@ public struct BandTune: Sendable, Equatable {
     static func voicing(of chord: SpelledChord) -> [Int] {
         chord.pitchClasses.map { 52 + ($0 - 4 + 12) % 12 }.sorted()
     }
-
-    /// A bar of sixteenths for each part. Lengths are in beats.
-    private struct Patterns {
-        /// One or two bars that take turns.
-        var drums: [[(DrumPiece, String)]]
-        var lastBarDrums: [(DrumPiece, String)]
-        var bass: [(Int, Double, BassTone)]
-        var comping: [(Int, Double)]
-
-        init(_ style: BandStyle) {
-            switch style {
-            case .pop:
-                drums = [[(.closedHat, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... ..x. x... ....")]]
-                lastBarDrums = [(.closedHat, "x.o. x.o. x.o. ...."), (.snare, ".... X... .... X.xx"), (.kick, "X... ..x. x... ....")]
-                bass = [(0, 1.4, .root), (6, 0.4, .root), (8, 1.4, .root), (14, 0.4, .fifth)]
-                comping = [(0, 1.4), (6, 0.9), (10, 1.3)]
-            case .blues:
-                drums = [[(.ride, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... .... X... ....")]]
-                lastBarDrums = [(.ride, "x.o. x.o. x... ...."), (.snare, ".... X... ..x. X.x."), (.kick, "X... .... X... ....")]
-                bass = [(0, 0.9, .root), (4, 0.9, .third), (8, 0.9, .fifth), (12, 0.9, .octave)]
-                comping = [(0, 0.6), (6, 0.3), (8, 0.6), (14, 0.3)]
-            case .swing:
-                // Long, long-short on the ride, the foot's hi-hat on 2 and 4, and a bass that walks.
-                drums = [[(.ride, "x... X.o. x... X.o."), (.closedHat, ".... x... .... x..."), (.kick, "o... o... o... o...")]]
-                lastBarDrums = [(.ride, "x... X.o. x... X..."), (.closedHat, ".... x... .... x..."), (.snare, ".... .... ..o. ..x."),
-                                (.kick, "o... o... o... o...")]
-                bass = [(0, 0.9, .root), (4, 0.9, .third), (8, 0.9, .fifth), (12, 0.9, .third)]
-                comping = [(0, 1.2), (6, 0.4)]
-            case .lofi:
-                drums = [[(.closedHat, "o.o. o.oo o.o. o.o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")]]
-                lastBarDrums = [(.closedHat, "o.o. o.oo o.o. ...."), (.openHat, ".... .... .... ..o."), (.sideStick, ".... x... .... x..."),
-                                (.kick, "x... ...x ..x. ....")]
-                bass = [(0, 1.6, .root), (7, 0.4, .root), (10, 1.2, .fifth)]
-                comping = [(0, 2.3), (10, 1.3)]
-            case .waltz:
-                drums = [[(.kick, "X... .... ...."), (.closedHat, ".... x... x..."), (.snare, ".... o... o...")]]
-                lastBarDrums = [(.kick, "X... .... ...."), (.closedHat, ".... x... ...."), (.snare, ".... o... x.x.")]
-                bass = [(0, 1.8, .root)]
-                comping = [(4, 0.7), (8, 0.7)]
-            case .bossa:
-                // The stick's pattern takes two bars; bass and kick go in the same rhythm under it.
-                let hat = (DrumPiece.closedHat, "x.o. x.o. x.o. x.o."), kick = (DrumPiece.kick, "x... ..o. x... ..o.")
-                drums = [[hat, kick, (.sideStick, "x... ..x. .... x...")], [hat, kick, (.sideStick, ".... x... ..x. ....")]]
-                lastBarDrums = [hat, kick, (.sideStick, ".... x... ..x. ..x.")]
-                bass = [(0, 1.4, .root), (6, 0.4, .fifth), (8, 1.4, .fifth), (14, 0.4, .root)]
-                comping = [(0, 0.9), (4, 0.4), (10, 0.9), (14, 0.4)]
-            }
-        }
-    }
 }
 
 extension SpelledChord {
@@ -290,6 +287,8 @@ extension SpelledChord {
 /// The band's settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct BandSettings: Codable, Sendable, Equatable {
     public private(set) var style: BandStyle = .pop
+    /// What was chosen; `form` is what's played.
+    private var chosenForm = BandForm.loop
     public var bpm = BandStyle.pop.usualTempo
     /// 0…1.
     public var volume = 0.6
@@ -298,6 +297,12 @@ public struct BandSettings: Codable, Sendable, Equatable {
 
     public init() {}
 
+    /// Only what the style has: a blues is never shorter than its twelve bars.
+    public var form: BandForm {
+        get { BandForm.choices(for: style).contains(chosenForm) ? chosenForm : .twelveBars }
+        set { chosenForm = newValue }
+    }
+
     /// Another style, at the tempo that suits it.
     public mutating func choose(_ new: BandStyle) {
         guard new != style else { return }
@@ -305,12 +310,13 @@ public struct BandSettings: Codable, Sendable, Equatable {
         bpm = new.usualTempo
     }
 
-    private enum CodingKeys: String, CodingKey { case style, bpm, volume }
+    private enum CodingKeys: String, CodingKey { case style, bpm, volume, chosenForm = "form" }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = BandSettings()
         style = (try? c.decodeIfPresent(BandStyle.self, forKey: .style)) ?? d.style
+        chosenForm = (try? c.decodeIfPresent(BandForm.self, forKey: .chosenForm)) ?? d.chosenForm
         bpm = ((try? c.decodeIfPresent(Int.self, forKey: .bpm)) ?? style.usualTempo).clamped(to: Self.tempoRange)
         volume = ((try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? d.volume).clamped(to: 0...1)
     }

@@ -1,7 +1,7 @@
 import MiddleCCore
 import SwiftUI
 
-/// Toolbar items for the band: start/stop, and a popover with style, tempo and volume.
+/// Toolbar items for the band: start/stop, and a popover with style, form, tempo and volume.
 struct BandControl: View {
     let start: () -> Void
     @Environment(Band.self) private var band
@@ -16,7 +16,7 @@ struct BandControl: View {
             .keyboardShortcut("b", modifiers: .command)
             .help(band.isRunning ? "Stop the band (⌘B)" : "Play with drums, bass and chords (⌘B)")
             Button(settings.value.scalePractice.band.style.title) { showsOptions = true }
-                .help("The band’s style, tempo and volume")
+                .help("The band’s style, form, tempo and volume")
                 .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions() }
         }
     }
@@ -32,6 +32,12 @@ private struct BandOptions: View {
                 ForEach(BandStyle.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
+            Picker(selection: $settings.value.scalePractice.band.form) {
+                ForEach(BandForm.choices(for: settings.value.scalePractice.band.style), id: \.self) { Text($0.title) }
+            } label: {
+                Text("Form")
+                Text(settings.value.scalePractice.band.form.explanation)
+            }
             TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
             LabeledContent("Volume") { Slider(value: $settings.value.scalePractice.band.volume, in: 0...1).labelsHidden() }
         }
@@ -72,24 +78,42 @@ struct BandTempoMenu: View {
     }
 }
 
-/// The band's chords, four bars to a line, with the one being heard lit.
+/// The band's chords, four bars to a line, with the one being heard lit. A form with sections shows the one being played.
 struct BandChart: View {
     let tune: BandTune
     let bar: Int?
 
+    private var current: Int { bar.map(tune.section) ?? 0 }
+
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(104), spacing: 6), count: 4), spacing: 6) {
-            ForEach(tune.chords.indices, id: \.self) { index in
-                Text(tune.chords[index].symbol)
-                    .font(.title3.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 34)
-                    .foregroundStyle(index == bar ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    .background(index == bar ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .rect(cornerRadius: 6))
+        VStack(spacing: 10) {
+            if tune.sections.count > 1 {
+                HStack(spacing: 16) {
+                    ForEach(tune.sections.indices, id: \.self) { index in
+                        Text(tune.sections[index].title ?? "")
+                            .fontWeight(index == current ? .semibold : .regular)
+                            .foregroundStyle(index == current ? .primary : .tertiary)
+                    }
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(104), spacing: 6), count: 4), spacing: 6) {
+                ForEach(Array(tune.sections[current].bars), id: \.self) { index in
+                    Text(tune.chords[index].symbol)
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .foregroundStyle(index == bar ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                        .background(index == bar ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .rect(cornerRadius: 6))
+                }
             }
         }
         .fixedSize()
         .accessibilityElement()
         .accessibilityLabel("The band’s chords")
-        .accessibilityValue(bar.map { "\(tune.chords[$0].name), bar \($0 + 1) of \(tune.chords.count)" } ?? "Counting in")
+        .accessibilityValue(bar.map(description) ?? "Counting in")
+    }
+
+    private func description(_ bar: Int) -> String {
+        let section = tune.sections[current]
+        return (section.title.map { "\($0), " } ?? "") + "\(tune.chords[bar].name), bar \(bar - section.bars.lowerBound + 1) of \(section.bars.count)"
     }
 }

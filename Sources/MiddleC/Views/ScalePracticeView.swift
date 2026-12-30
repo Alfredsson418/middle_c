@@ -124,7 +124,10 @@ struct ScaleRunView: View {
     private var scale: Scale? { exercise == .run ? quiz.session.currentItem?.scale : improvisation.play?.scale }
 
     private var bandTune: BandTune? {
-        exercise == .run ? nil : scale.map { BandTune(scale: $0, style: settings.value.scalePractice.band.style) }
+        guard exercise != .run, let scale else { return nil }
+        let own = settings.value.scalePractice.band
+        // In call and response, fills would play over the player's turn.
+        return BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop)
     }
 
     private func startBand() {

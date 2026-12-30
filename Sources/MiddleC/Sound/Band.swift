@@ -118,7 +118,7 @@ final class Band {
         getsReady?.cancel()
         getsReady = Task { [weak self] in
             for bpm in missing {
-                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts), !Task.isCancelled,
+                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, parts: tune.parts), !Task.isCancelled,
                       let self, self.take == take else { return }
                 self.ready[bpm] = form
             }
@@ -153,8 +153,8 @@ final class Band {
         preparation = Task { [weak self] in
             do {
                 try await Task.sleep(for: delay)
-                let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm) : nil
-                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts)
+                let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm, style: tune.style, parts: [.drums]) : nil
+                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, parts: tune.parts)
                 try Task.checkCancellation()
                 try self?.play(form, after: countIn, tune: tune, bpm: bpm)
             } catch is CancellationError {
@@ -229,13 +229,23 @@ final class Band {
 enum BandRenderer {
     static var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)! }
 
-    /// General MIDI programs, counted from 0: "Electric Bass (finger)", "Electric Piano 1" and "Vibraphone".
-    private static func program(_ part: BandPart) -> UInt8 {
-        switch part {
-        case .drums: 0
-        case .bass: 33
-        case .chords: 4
-        case .lead: 11
+    /// General MIDI programs, counted from 0. For drums, the kit.
+    private static func program(_ part: BandPart, _ style: BandStyle) -> UInt8 {
+        switch (part, style) {
+        case (.drums, .lofi): 25 // the drum machine
+        case (.drums, .swing), (.drums, .waltz): 40 // brushes
+        case (.drums, _): 0
+        case (.bass, .swing), (.bass, .waltz), (.bass, .bossa): 32 // "Acoustic Bass"
+        case (.bass, .lofi): 35 // "Fretless Bass"
+        case (.bass, _): 33 // "Electric Bass (finger)"
+        case (.chords, .waltz), (.chords, .bossa): 24 // "Acoustic Guitar (nylon)"
+        case (.chords, .swing): 26 // "Electric Guitar (jazz)"
+        case (.chords, .blues): 27 // "Electric Guitar (clean)"
+        case (.chords, _): 4 // "Electric Piano 1"
+        case (.pad, .blues), (.pad, .swing): 16 // "Drawbar Organ"
+        case (.pad, .waltz), (.pad, .bossa): 48 // "String Ensemble 1"
+        case (.pad, _): 89 // "Pad 2 (warm)"
+        case (.lead, _): 11 // "Vibraphone"
         }
     }
 
@@ -244,25 +254,45 @@ enum BandRenderer {
         case .drums: 0.7
         case .bass: 0.9
         case .chords: 0.6
+        case .pad: 0.35
         case .lead: 1
         }
     }
 
+    /// Where it stands, from -100 (left) to 100. What's low or leads is in the middle.
+    private static func pan(_ part: BandPart) -> Float {
+        switch part {
+        case .drums, .bass, .lead: 0
+        case .chords: -30
+        case .pad: 35
+        }
+    }
+
     /// A buffer of exactly `beats`, to be looped: what still rings at the end is mixed into the start.
-    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
+    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, style: BandStyle, parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
         let engine = AVAudioEngine()
         let chunk: AVAudioFrameCount = 4096
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: chunk)
+        // One room for all of them but the bass, which would get muddy. It adds no delay, so notes still start on their own sample.
+        let room = AVAudioUnitReverb()
+        room.loadFactoryPreset(.mediumRoom)
+        room.wetDryMix = 16
+        let hall = AVAudioMixerNode()
+        engine.attach(room)
+        engine.attach(hall)
+        engine.connect(hall, to: room, format: format)
+        engine.connect(room, to: engine.mainMixerNode, format: format)
         var samplers: [BandPart: AVAudioUnitSampler] = [:]
         for part in parts {
             let sampler = AVAudioUnitSampler()
             engine.attach(sampler)
-            engine.connect(sampler, to: engine.mainMixerNode, format: nil)
+            engine.connect(sampler, to: part == .bass ? engine.mainMixerNode : hall, format: format)
             try sampler.loadSoundBankInstrument(
-                at: AudioEngineSink.generalMIDIBank, program: program(part),
+                at: AudioEngineSink.generalMIDIBank, program: program(part, style),
                 bankMSB: UInt8(part == .drums ? kAUSampler_DefaultPercussionBankMSB : kAUSampler_DefaultMelodicBankMSB),
                 bankLSB: UInt8(kAUSampler_DefaultBankLSB))
             sampler.volume = level(part)
+            sampler.stereoPan = pan(part)
             samplers[part] = sampler
         }
         try engine.start()

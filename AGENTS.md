@@ -151,6 +151,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   own. Improvising is never scored or recorded.
   The band there is a `BandTune` (Core: a chord for each bar, built from the scale, and what each part plays) that `Band` renders to a
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
+  `BandForm` (Core) is how long it goes on: a short loop, 12-bar blues twice, AABA, or verse and chorus, as `BandSection`s with an `Energy` that
+  decides how full the band plays. `BandPatterns` is data: bars that take turns, and fills that end sections. Everything else (First Tunes, Chord
+  Backing, call and response) uses the loop, without fills. A style's instruments are in `BandRenderer.program`; velocities vary by place, never
+  at random, so a tune always renders the same.
   The style decides the beats in a bar (`beatsPerBar`: a waltz has three) and how long a turn is in call and response (`phraseBeats`).
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
   next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).

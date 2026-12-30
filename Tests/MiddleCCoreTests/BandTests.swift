@@ -11,9 +11,14 @@ import Testing
         tune(tonic, type, style).chords.map(\.symbol)
     }
 
-    private var everyTune: [BandTune] {
+    private var everyTune: [BandTune] { BandStyle.allCases.flatMap(tunes) }
+
+    /// In every scale and form.
+    private func tunes(_ style: BandStyle) -> [BandTune] {
         ScaleType.allCases.flatMap { type in
-            Scale.tonics(for: type).flatMap { tonic in BandStyle.allCases.map { BandTune(scale: Scale(tonic: tonic, type: type), style: $0) } }
+            Scale.tonics(for: type).flatMap { tonic in
+                BandForm.allCases.map { BandTune(scale: Scale(tonic: tonic, type: type), style: style, form: $0) }
+            }
         }
     }
 
@@ -30,34 +35,86 @@ import Testing
             let type = tune.scale.type
             let parent: MiddleCCore.ScaleType = type == .majorPentatonic ? .major : type == .minorPentatonic || type == .blues ? .naturalMinor : type
             let scale = Scale(tonic: tune.scale.tonic, type: parent)
-            for chord in tune.chords {
-                #expect(chord.pitchClasses.allSatisfy { scale.degree(of: $0) != nil }, "\(chord.symbol) in \(scale.name)")
-            }
+            let strange = tune.chords.filter { !$0.pitchClasses.allSatisfy { scale.degree(of: $0) != nil } }
+            #expect(strange.isEmpty, "\(strange.map(\.symbol)) in \(scale.name)")
         }
     }
 
-    @Test func partsPlayTheBarsChord() {
-        for tune in everyTune {
-            for note in tune.notes where note.part != .drums {
-                #expect(tune.chords[tune.bar(atBeat: note.beat)].contains(note.note))
+    @Test(arguments: BandStyle.allCases) func partsPlayTheBarsChord(style: BandStyle) {
+        let leads = style == .blues || style == .swing
+        for tune in tunes(style) {
+            let roots = tune.chords.map(\.root.pitchClass), tones = tune.chords.map { Set($0.pitchClasses) }
+            let strange = tune.notes.filter { note in
+                guard note.part != .drums else { return false }
+                let bar = tune.bar(atBeat: note.beat), key = note.note % 12
+                if tones[bar].contains(key) { return false }
+                // Only a walking bass steps outside, on the last beat, to just below the next root.
+                let isLastBeat = Int(note.beat) % tune.beatsPerBar == tune.beatsPerBar - 1
+                return !(leads && note.part == .bass && isLastBeat && [1, 2].contains((roots[(bar + 1) % roots.count] - key + 12) % 12))
             }
+            #expect(strange.isEmpty, "\(tune.scale.name)")
         }
     }
 
     /// A note must be let go before the same key is played again, and before the form comes round.
-    @Test func notesDontOverlap() {
-        for tune in everyTune {
-            var ends: [Int: Double] = [:]
-            #expect(tune.notes.allSatisfy { $0.beat >= 0 && $0.beat < Double(tune.beats) && (1...127).contains($0.velocity) })
-            for part in [BandPart.bass, .chords] {
-                ends = [:]
-                for note in tune.notes where note.part == part {
-                    #expect(note.beat >= ends[note.note] ?? 0)
+    @Test(arguments: BandStyle.allCases) func notesDontOverlap(style: BandStyle) {
+        for tune in tunes(style) {
+            let notes = tune.notes, end = Double(tune.beats)
+            #expect(notes.allSatisfy { $0.beat >= 0 && $0.beat < end && (1...127).contains($0.velocity) })
+            for part in [BandPart.bass, .chords, .pad] {
+                var ends: [Int: Double] = [:]
+                var wrong: [BandNote] = []
+                for note in notes where note.part == part {
+                    if note.beat < ends[note.note] ?? 0 || note.length <= 0 || note.beat + note.length > end { wrong.append(note) }
                     ends[note.note] = note.beat + note.length
-                    #expect(note.beat + note.length <= Double(tune.beats))
                 }
+                #expect(wrong.isEmpty, "\(tune.scale.name), \(part)")
             }
         }
+    }
+
+    @Test func sectionsCoverTheForm() {
+        for tune in everyTune {
+            #expect(tune.sections.flatMap(\.bars) == Array(tune.chords.indices))
+        }
+        let scale = Scale(tonic: PitchName("A")!, type: .blues)
+        let blues = BandTune(scale: scale, style: .blues, form: .twelveBars)
+        #expect(blues.chords.count == 24 && blues.sections.map(\.title) == ["First Time", "Second Time"])
+        #expect(blues.section(ofBar: 11) == 0 && blues.section(ofBar: 12) == 1)
+        #expect(blues.chords[13].symbol == "D7" && blues.chords[1].symbol == "A7")
+        #expect(BandTune(scale: scale, style: .pop, form: .aaba).sections.map(\.title) == ["A", "A", "B", "A"])
+        #expect(BandTune(scale: scale, style: .pop, form: .verseChorus).chords.count == 32)
+    }
+
+    /// Every section ends with a bar of its own on the drums, and all rows have the bar's length.
+    @Test func fillsEndSections() {
+        let scale = Scale(tonic: PitchName("C")!, type: .major)
+        for style in BandStyle.allCases {
+            let patterns = BandPatterns(style)
+            for (_, row) in (patterns.drums + patterns.fills + [patterns.turn]).joined() {
+                #expect(row.filter { $0 != " " }.count == style.beatsPerBar * 4, "\(style): \(row)")
+            }
+            let tune = BandTune(scale: scale, style: style, form: .verseChorus)
+            func drums(_ bar: Int) -> [String] {
+                let start = Double(bar * tune.beatsPerBar)
+                return tune.notes.filter { $0.part == .drums && $0.beat >= start && $0.beat < start + Double(tune.beatsPerBar) }
+                    .map { "\($0.note) \(Int((($0.beat - start) * 100).rounded()))" }.sorted()
+            }
+            for section in tune.sections {
+                let last = section.bars.upperBound - 1
+                #expect(drums(last) != drums(last - 1) && drums(last) != drums(last - 2) && drums(last) != drums(last - 4))
+            }
+        }
+    }
+
+    /// The chorus is fuller than the bridge: louder, and with the pad.
+    @Test func sectionsDiffer() {
+        let tune = tune("C", .major, .pop), form = BandTune(scale: tune.scale, style: .pop, form: .verseChorus)
+        func notes(_ section: Int) -> [BandNote] { form.notes.filter { form.section(ofBar: form.bar(atBeat: $0.beat)) == section } }
+        #expect(notes(1).contains { $0.part == .pad } && !notes(2).contains { $0.part == .pad })
+        #expect(notes(1).count > notes(2).count)
+        #expect(form.notes == form.notes)
+        #expect(Set(tune.notes.filter { $0.note == DrumPiece.closedHat.note }.map(\.velocity)).count > 3)
     }
 
     @Test func barsGoRound() {
@@ -95,6 +152,10 @@ import Testing
         settings.bpm = 80
         settings.choose(.lofi)
         #expect(settings.bpm == 80)
+        #expect(settings.form == .loop)
+        settings.choose(.blues)
+        #expect(settings.form == .twelveBars)
+        settings.form = .aaba
         #expect(try JSONDecoder().decode(BandSettings.self, from: JSONEncoder().encode(settings)) == settings)
         let odd = try JSONDecoder().decode(ScalePracticeSettings.self, from: Data(#"{"band":{"style":"polka","bpm":900}}"#.utf8))
         #expect(odd.band.style == .pop && odd.band.bpm == 160)

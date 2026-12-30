@@ -144,7 +144,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Keyboard Geography**: a note is named; find its key.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
   hesitate. Or improvise in the scale with a band (pop, blues, swing, lo-fi, waltz or bossa nova), whose chords follow the scale you
-  choose, with the notes that fit marked on the keyboard. In Call & Response the band plays you a short phrase and you play it
+  choose, with the notes that fit marked on the keyboard. It plays a short loop or a longer form: a 12-bar blues, AABA, or verse and
+  chorus, with drum fills between the sections. In Call & Response the band plays you a short phrase and you play it
   back when it's your turn; it starts with two notes and grows as you go.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.

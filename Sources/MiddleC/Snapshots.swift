@@ -808,6 +808,8 @@ enum Snapshots {
             ImproviseReadout(play: outside)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
+            BandChart(tune: BandTune(scale: play.scale, style: .blues, form: .twelveBars), bar: 13)
+            BandChart(tune: BandTune(scale: Scale(tonic: PitchName("G")!, type: .major), style: .pop, form: .verseChorus), bar: 10)
             ScaleRunHeatmap(settings: settings, book: book)
         }
     }
