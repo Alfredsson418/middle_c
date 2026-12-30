@@ -208,8 +208,7 @@ struct ScoreEngraver {
         return layout
     }
 
-    /// As printed: a pickup is bar 0.
-    func number(ofBar bar: Int) -> Int { bar + (score.hasPickup ? 0 : 1) }
+    func number(ofBar bar: Int) -> Int { score.number(ofBar: bar) }
 
     /// From the top of one line of music to the next.
     var systemHeight: CGFloat { (score.clefs.count == 1 ? 12 : 13 + StaffGap.grand) + extraAbove + max(extraBelow, roomBelow) }
@@ -351,10 +350,55 @@ private struct ScoreRenderer {
             context.fill(NotationDrawing.bracePath(in: CGRect(x: left - 1.45 * s, y: barTop, width: 1.05 * s, height: barBottom - barTop)), with: ink)
         }
 
+        drawDynamics(bars, layout: layout, staves: staves, in: &context)
+
         func middle(_ bar: Int) -> CGFloat { (layout.starts[bar - bars.lowerBound] + lines[bar - bars.lowerBound]) / 2 }
         for (index, event) in score.events.enumerated() where bars.contains(score.bar(of: event)) {
             guard let x = event.isBarRest ? middle(score.bar(of: event)) : xs[event.start] else { continue }
             places[index] = Place(x: x, system: system, geometry: staves[event.staff])
+        }
+    }
+
+    /// Between the staves, or under a single one. A wedge that goes over the end of the line goes on in the next.
+    private func drawDynamics(_ bars: Range<Int>, layout: ScoreEngraver.SystemLayout, staves: [StaffGeometry], in context: inout GraphicsContext) {
+        guard !score.dynamics.isEmpty else { return }
+        let from = score.barLines[bars.lowerBound], to = score.barLines[bars.upperBound]
+        let y = staves.count > 1 ? (staves[0].bottomLineY + staves[1].topLineY) / 2 : staves[0].bottomLineY + 3.4 * s
+        func x(_ tick: Int) -> CGFloat {
+            if tick >= to { return layout.lines[layout.lines.count - 1] - 0.4 * s }
+            if let x = layout.xs[tick] { return x }
+            // Between two notes: as far along as it is in time.
+            let before = layout.xs.filter { $0.key < tick }.max { $0.key < $1.key }, after = layout.xs.filter { $0.key > tick }.min { $0.key < $1.key }
+            guard let before else { return after?.value ?? layout.starts[0] }
+            let end = after.map { ($0.key, $0.value) } ?? (to, layout.right)
+            return before.value + (end.1 - before.value) * CGFloat(tick - before.key) / CGFloat(max(1, end.0 - before.key))
+        }
+        let letters = Set(score.dynamics.filter { $0.end == nil }.map(\.tick))
+        for mark in score.dynamics {
+            switch mark.kind {
+            case .level(let level):
+                guard (from..<to).contains(mark.tick) else { continue }
+                context.draw(Text(verbatim: level.rawValue).font(.system(size: 2.3 * s, weight: .bold, design: .serif).italic()).foregroundStyle(.primary),
+                             at: CGPoint(x: x(mark.tick), y: y))
+            case .louder(let end), .softer(let end):
+                guard mark.tick < to, end > from else { continue }
+                let left = x(max(mark.tick, from)) + (letters.contains(mark.tick) ? 1.7 : 0) * s
+                let right = x(min(end, to)) - (letters.contains(end) ? 1.7 : 0.3) * s
+                guard right > left + s else { continue }
+                // How far open it is where this line's part of it begins and ends.
+                let isLouder = if case .louder = mark.kind { true } else { false }
+                func opening(_ tick: Int) -> CGFloat {
+                    let along = CGFloat(tick - mark.tick) / CGFloat(end - mark.tick)
+                    return (isLouder ? along : 1 - along) * 0.75 * s
+                }
+                let first = opening(max(mark.tick, from)), last = opening(min(end, to))
+                context.stroke(Path { path in
+                    for side: CGFloat in [-1, 1] {
+                        path.move(to: CGPoint(x: left, y: y + side * first))
+                        path.addLine(to: CGPoint(x: right, y: y + side * last))
+                    }
+                }, with: .color(.primary), lineWidth: max(1, 0.13 * s))
+            }
         }
     }
 

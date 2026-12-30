@@ -231,6 +231,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (`SongSettings.keyboard`), whole bars by octaves first, then single notes. It works on imported songs too, and never changes what's stored:
   `SongController` fits on opening. The `songs-fitted` sheet shows a piece before and after. What's left out goes in `omissions`. An id names its best runs: a song that gets longer gets a new one
   (`twinkle-2`), as a best run of the short one says nothing about it. Take sources only from public-domain editions, not Creative Commons ones that ask for more.
+  `Score.dynamics` are the letters and wedges on the page, read from MusicXML or a piece's `dynamics` text (the composer's own, from a public-domain
+  edition; none where it has none). `SongTouch` says after a run how strong it was, on the player's `TouchRange`: the top line against the rest, the signs, or
+  where it led to. It describes and never lowers the score. The `song-touch` sheet shows it.
   `SongFingering` suggests fingers: the least effort for each hand, keeping what a file has written (`Score.Note.finger`). It shows only where the hand
   moves, is off until chosen, and is always called a suggestion. The `songs-fingers` sheet shows it.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.

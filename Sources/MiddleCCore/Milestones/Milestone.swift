@@ -112,6 +112,8 @@ public struct Milestone: Identifiable, Sendable {
         case answeredBand
         /// Every chord of a backing, under the band's melody.
         case backedBand
+        /// A whole song with every dynamic sign heard.
+        case songSigns
     }
 
     /// Kept in the stats file: don't rename.
@@ -288,6 +290,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstBalance", "Singer and Band", "Bring out a melody over what goes with it", symbol: "person.wave.2") {
             !$0.found(DynamicsItem.mode, suffixes: Shaping.balances.map(\.rawValue)).isEmpty
+        },
+        Milestone("songSigns", "As the Composer Wrote It", "Play a whole song with every loud and soft on the page heard", symbol: "music.quarternote.3", level: .mastery) {
+            $0.book.milestoneEvents.contains(Event.songSigns.rawValue)
         },
         Milestone("firstPedal", "Foot and Hand", "Change the pedal cleanly from chord to chord", symbol: "link") {
             !$0.found(ConnectionItem.mode, suffixes: [Joining.changes.rawValue]).isEmpty

@@ -97,7 +97,8 @@ extension IncludedSong {
                 G3' B' C4' D' G3' B' C4' D' | G3' A' B' C4' D' C' E' C' | G3' B' C4' D' G3' B' C4' D' | G3' A' B' C4' D' C' E' C' |
                 A3- A+C4- | G3+C4+E= | G3+F4- G3+F4- | C4+E- r- | C4+F+Ab- C+F+Ab- | C4+E+G= | C4+F+Ab- C+F+Ab- |
                 C4+E+G r C3' E' F' G' | C3- C' E' F' G'~ | C3+G=
-                """),
+                """,
+            dynamics: "1p 2>2:2 5<7:3 9p 10>10:2.5 13<15:3 17p 20<21 21>22:3 25p 28<29 29>30:3 36:3p 37>38 38pp"),
         IncludedSong("arabesque", "Arabesque, Op. 100 No. 2", "Friedrich Burgmüller", .medium, 2, 4, bpm: 100,
             right: """
                 r | r | A4'' B'' C5'' B4'' A' r' | A4'' B'' C5'' D'' E' r' | D5'' E'' F'' G'' A' r' | A5'' B'' C6'' D'' E' r' |
@@ -122,6 +123,7 @@ extension IncludedSong {
                 A3+C4+E A3+C4+E | A3+C4+E A3+C4+E | A3+D4+F A3+D4+F | A3+C4+E A3+C4+E | A3+D4+E A3+D4+E | A3+C4+E A3+C4+E |
                 A3+D4+E A3+D4+E | A3+C4+E A3+C4+E | A3+D4+F A3+D4+F | A3+C4+E A3+C4+E | A3+D4+F A3+D4+F | E3'' D'' C'' B2'' A' r' |
                 A3+E4-
-                """),
+                """,
+            dynamics: "1p 5<7 11p 13<15 19f 25>27 27p 29<31 31p 35f 41>43 43p 45<47 47p 51<54 54f"),
     ]
 }

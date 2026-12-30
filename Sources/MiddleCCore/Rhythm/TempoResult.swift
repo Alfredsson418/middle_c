@@ -73,6 +73,13 @@ public struct KeyRun: TimedRun {
     public private(set) var offsets: [[Duration?]]
     /// Keys no note asked for.
     public private(set) var extras = 0
+    /// A note that was found: which one, and when its key went down.
+    public struct Found: Sendable, Hashable {
+        public let moment: Int, key: Int, time: ContinuousClock.Instant
+    }
+
+    /// Every right key, on time or not, in order.
+    public private(set) var found: [Found] = []
     /// Every key that counted, in order.
     public private(set) var played: [Int] = []
     /// Only for which moment a key belongs to; what happens there is in `marks`.
@@ -103,6 +110,7 @@ public struct KeyRun: TimedRun {
         if let note = open.first(where: { AnswerJudge.matches(key, notes[$0], anyOctave: anyOctave) }) {
             let offset = times.due[index].duration(to: time)
             offsets[index][note] = offset
+            found.append(Found(moment: index, key: notes[note], time: time))
             marks[index][note] = switch times.timing(offset) {
             case .onTime: .right
             case .early: .early

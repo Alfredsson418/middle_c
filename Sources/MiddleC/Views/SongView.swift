@@ -331,6 +331,7 @@ private struct SongControls: View {
     @Environment(SongController.self) private var songs
     @Environment(SettingsStore.self) private var settings
     @Environment(SoundController.self) private var sound
+    @State private var showsTouch = false
 
     var body: some View {
         @Bindable var songs = songs
@@ -362,6 +363,11 @@ private struct SongControls: View {
             HStack(spacing: 8) {
                 if result.isNewBest { Label("New best", systemImage: "star.fill").foregroundStyle(.yellow) }
                 Text(result.summary).fontWeight(.semibold).foregroundStyle(result.isClean ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
+                if let touch = result.touch, let score = songs.passage?.score {
+                    Button("Loud and Soft", systemImage: "speaker.wave.3") { showsTouch = true }
+                        .help("How strong the notes were")
+                        .popover(isPresented: $showsTouch, arrowEdge: .top) { SongTouchView(touch: touch, score: score).frame(width: 440).padding() }
+                }
             }
         } else if let problem = songs.session.metronome.problem {
             Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
