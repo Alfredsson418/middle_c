@@ -321,8 +321,8 @@ import Testing
         jam.choose(Scale(tonic: PitchName("Db")!, type: .major))
         jam.choose(.naturalMinor)
         // No D♭ minor is written: it's C♯ minor.
-        #expect(jam.scale.name == "C♯ natural minor" && jam.showsHints)
-        jam.showsHints = false
+        #expect(jam.scale.name == "C♯ natural minor" && jam.hints.count == JamHint.allCases.count)
+        jam.hints = []
         #expect(try JSONDecoder().decode(JamSettings.self, from: JSONEncoder().encode(jam)) == jam)
         for type in ScaleType.allCases {
             jam.choose(type)
@@ -335,6 +335,9 @@ import Testing
         }
         let odd = try JSONDecoder().decode(JamSettings.self, from: Data(#"{"tonic":"H","type":"major"}"#.utf8))
         #expect(odd == JamSettings())
+        // A hint from another version leaves the others alone.
+        let hints = try JSONDecoder().decode(JamSettings.self, from: Data(#"{"hints":["chart","fireworks"]}"#.utf8)).hints
+        #expect(hints == [.chart])
     }
 
     /// The band used to be a part of Scale Practice's settings.

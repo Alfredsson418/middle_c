@@ -13,7 +13,7 @@ struct CallContent: View {
                 CallReadout(game: game, phase: calls.phase, answered: calls.answered, showsHints: showsHints)
                 if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
             } else {
-                Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes" + (showsHints ? ", and the first key is marked." : ". Nothing is marked while hints are off."))
+                Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes" + (showsHints ? ", and the first key is marked." : "."))
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

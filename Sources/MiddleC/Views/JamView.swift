@@ -18,6 +18,7 @@ struct JamView: View {
     @AppStorage("jam.part") private var part = Part.improvise
     /// Another one each time the band starts.
     @State private var variation: BandVariation?
+    @State private var choosesHints = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -28,8 +29,8 @@ struct JamView: View {
 
             Group {
                 switch part {
-                case .improvise: ImproviseContent(showsHints: jam.showsHints, vary: { variation = nextVariation() })
-                case .answer: CallContent(showsHints: jam.showsHints)
+                case .improvise: ImproviseContent(hints: jam.hints, vary: { variation = nextVariation() })
+                case .answer: CallContent(showsHints: jam.hints.contains(.phraseKeys))
                 }
             }
             .padding(.horizontal, 24)
@@ -37,7 +38,7 @@ struct JamView: View {
 
             Divider()
 
-            JamKeyboard(part: part, showsHints: jam.showsHints)
+            JamKeyboard(part: part, hints: jam.hints)
                 .frame(height: 130)
                 .padding(12)
         }
@@ -45,8 +46,9 @@ struct JamView: View {
         .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItem {
-                Toggle("Hints", systemImage: "lightbulb", isOn: $settings.value.jam.showsHints)
-                    .help(jam.showsHints ? "Hide the notes that fit, and play by ear" : "Show the notes that fit")
+                Button("Hints", systemImage: jam.hints.isEmpty ? "lightbulb.slash" : "lightbulb") { choosesHints = true }
+                    .help("Choose what helps you while you play")
+                    .popover(isPresented: $choosesHints, arrowEdge: .bottom) { HintList(hints: $settings.value.jam.hints) }
             }
             // Call and response always has the band instead.
             if part == .improvise {
@@ -198,8 +200,35 @@ private struct JamControls: View {
     }
 }
 
+/// Every kind of help, to switch on and off by itself.
+private struct HintList: View {
+    @Binding var hints: Set<JamHint>
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(JamHint.allCases, id: \.self) { hint in
+                    Toggle(isOn: Binding { hints.contains(hint) } set: { if $0 { hints.insert(hint) } else { hints.remove(hint) } }) {
+                        Text(hint.title)
+                        Text(hint.explanation)
+                    }
+                }
+            } footer: {
+                HStack {
+                    Button("Show All") { hints = Set(JamHint.allCases) }.disabled(hints.count == JamHint.allCases.count)
+                    Button("Hide All") { hints = [] }.disabled(hints.isEmpty)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(width: 400)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 private struct ImproviseContent: View {
-    let showsHints: Bool
+    let hints: Set<JamHint>
     let vary: () -> Void
     @Environment(ImprovisationController.self) private var improvisation
     @Environment(Band.self) private var band
@@ -207,21 +236,21 @@ private struct ImproviseContent: View {
     var body: some View {
         VStack(spacing: band.tune == nil ? 20 : 14) {
             if let play = improvisation.play {
-                if showsHints {
-                    ImproviseReadout(play: play, chord: band.chord, isCompact: band.tune != nil)
+                if hints.contains(.scaleNotes) {
+                    ImproviseReadout(play: play, chord: band.chord, isCompact: band.tune != nil, flagsOutside: hints.contains(.outsideNotes))
                 } else {
                     Text(play.scale.name).font(.system(size: 40, weight: .semibold, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
-                    if band.tune == nil { Text("Play by ear. Nothing is marked while hints are off.").font(.title3).foregroundStyle(.secondary) }
+                    if band.tune == nil { Text("Play anything.").font(.title3).foregroundStyle(.secondary) }
                 }
             }
             if let tune = band.tune {
-                if tune.followsPlayer { FollowedChord(chord: band.playersChord, showsNotes: showsHints) } else { BandChart(tune: tune, bar: band.bar) }
+                if tune.followsPlayer { FollowedChord(chord: band.playersChord, showsNotes: hints.contains(.chordNotes)) } else if hints.contains(.chart) { BandChart(tune: tune, bar: band.bar) }
                 // On one line: with a long chart there's no room for two.
                 HStack(spacing: 24) {
                     if !tune.hasChords, !tune.followsPlayer {
                         // From the count-in on, so the first chord can be found in time.
                         let chord = band.chord ?? tune.chords[0]
-                        Text("Your chord: \(chord.symbol)" + (showsHints ? ", \(chord.noteNames)" : "")).font(.title3)
+                        Text("Your chord: \(chord.symbol)" + (hints.contains(.chordNotes) ? ", \(chord.noteNames)" : "")).font(.title3)
                     }
                     Button("Another Variation", systemImage: "shuffle", action: vary)
                         .keyboardShortcut("b", modifiers: [.command, .shift])
@@ -242,6 +271,8 @@ struct ImproviseReadout: View {
     var chord: SpelledChord?
     /// Leaves room for the band's chart.
     var isCompact = false
+    /// Says so when a note is outside the scale.
+    var flagsOutside = true
 
     var body: some View {
         let names = play.scale.notes ?? []
@@ -266,7 +297,7 @@ struct ImproviseReadout: View {
             }
             Text(summary)
                 .font(.title3)
-                .foregroundStyle(play.last != nil && current == nil && !isInChord ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(flagsOutside && play.last != nil && current == nil && !isInChord ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .contentTransition(.numericText())
         }
     }
@@ -275,8 +306,9 @@ struct ImproviseReadout: View {
 
     private var summary: String {
         guard let share = play.shareInScale, let last = play.last else { return "Play anything. These are the notes that fit." }
-        if play.scale.degree(of: last) == nil, isInChord, let chord { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale, but part of \(chord.symbol)" }
-        if play.scale.degree(of: last) == nil { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale: step to a note beside it" }
+        let isOutside = flagsOutside && play.scale.degree(of: last) == nil
+        if isOutside, isInChord, let chord { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale, but part of \(chord.symbol)" }
+        if isOutside { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale: step to a note beside it" }
         return "\(play.noteCount) \(play.noteCount == 1 ? "note" : "notes"), \(share.formatted(.percent.precision(.fractionLength(0)))) in the scale"
     }
 }
@@ -285,7 +317,7 @@ struct ImproviseReadout: View {
 /// response: the phrase's first key, and all of them when it's been hard.
 private struct JamKeyboard: View {
     let part: JamView.Part
-    let showsHints: Bool
+    let hints: Set<JamHint>
     @Environment(CallController.self) private var calls
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -295,9 +327,16 @@ private struct JamKeyboard: View {
     var body: some View {
         let typing = input.musicalTyping
         let range = PianoLayout.displayRange(covering: [48...83] + (typing.isEnabled ? [typing.keyboard.playableRange] : []), minimumOctaves: 3)
-        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: !showsHints ? [:] : part == .improvise ? outsideKeys : phraseKeys,
-                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: showsHints && part == .improvise ? scaleKeys(in: range) : [:],
+        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: marks,
+                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: part == .improvise && hints.contains(.keyMarks) ? scaleKeys(in: range) : [:],
                           naming: settings.value.octaveNaming, noteNames: .none, input: input.onScreen)
+    }
+
+    private var marks: [UInt8: Color] {
+        switch part {
+        case .improvise: hints.contains(.outsideNotes) ? outsideKeys : [:]
+        case .answer: hints.contains(.phraseKeys) ? phraseKeys : [:]
+        }
     }
 
     private var phraseKeys: [UInt8: Color] {

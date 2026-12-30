@@ -147,7 +147,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
   longer form (a 12-bar blues, AABA, or verse and chorus) with drum fills between the sections, and other rhythms and instruments each time
   it starts. Or let it play drums and bass alone, and play the chords yourself. With Follow Me nothing is decided beforehand: play any
   chords you like, and the bass goes along. In Call & Response the band plays you a short phrase and you play it back when it's your turn;
-  it starts with two notes and grows as you go. Turn off Hints to play by ear, with nothing marked. Nothing is scored.
+  it starts with two notes and grows as you go. Choose which hints
+  help you, from the notes that fit to the band's chords, or play by ear without any. Nothing is scored.
 - **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
   hesitate.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.

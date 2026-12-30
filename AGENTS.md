@@ -151,7 +151,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
   own.
 - **Jam** (`Views/JamView.swift`; Core in `ScalePractice/`): improvising with a band, and call and response. A page of its own like Songs, not a
-  `PracticeMode`: nothing there is scored or recorded. Its scale and band are `JamSettings`. A mode's practice page can go there with
+  `PracticeMode`: nothing there is scored or recorded. Its scale and band are `JamSettings`, and each kind of help is a
+  `JamHint` the player can switch off: new help there needs one. A mode's practice page can go there with
   `\.openPage`, which is nil in a daily session and on a path.
   The band there is a `BandTune` (Core: a chord for each bar, built from the scale, and what each part plays) that `Band` renders to a
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
