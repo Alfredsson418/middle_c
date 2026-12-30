@@ -70,7 +70,8 @@ struct DailyPathTests {
         for stage in Self.stages {
             for step in stage.lessons.map({ PathStep.lesson($0, stage: stage.id) }) + [.practice(stage: stage.id)] {
                 let block = DailyBlock(step: step, minutes: 3)
-                #expect(Self.modes.contains(block.mode) && block.stage == stage.id)
+                // Technique has only lessons.
+                #expect((Self.modes.contains(block.mode) || block.isLesson && block.mode == TechniqueLessons.mode) && block.stage == stage.id)
                 #expect(try JSONDecoder().decode(DailyBlock.self, from: JSONEncoder().encode(block)) == block)
             }
         }

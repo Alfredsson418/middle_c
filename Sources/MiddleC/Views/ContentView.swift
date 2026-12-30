@@ -16,7 +16,8 @@ struct PracticeMode: Identifiable {
     let group: Group?
     let symbol: String
     let lessons: [Lesson]
-    let practice: @MainActor () -> AnyView
+    /// Nil for one with only lessons, about what the app can't judge.
+    let practice: (@MainActor () -> AnyView)?
     /// Nil while the mode has no statistics page yet.
     let statistics: (@MainActor () -> AnyView)?
 
@@ -27,11 +28,14 @@ struct PracticeMode: Identifiable {
         SidebarItem.Page.allCases.filter { page in
             switch page {
             case .lessons: !lessons.isEmpty
-            case .practice: true
+            case .practice: practice != nil
             case .statistics: statistics != nil
             }
         }
     }
+
+    /// The page to open first.
+    var firstPage: SidebarItem.Page { practice == nil ? .lessons : .practice }
 
     /// In sidebar order.
     static let all: [PracticeMode] = [
@@ -91,6 +95,8 @@ struct PracticeMode: Identifiable {
                      symbol: "ear",
                      lessons: PlayBackLessons.all,
                      practice: { AnyView(PlayBackPracticeView()) }, statistics: { AnyView(PlayBackStatisticsView()) }),
+        PracticeMode(id: TechniqueLessons.mode, title: "Technique", group: .keyboard, symbol: "figure.seated.side.right",
+                     lessons: TechniqueLessons.all, practice: nil, statistics: nil),
         // Its results also show under Sight-Reading Phrases, and its level on the page itself.
         PracticeMode(id: EndlessSettings.mode, title: "Endless", group: nil, symbol: "infinity", lessons: [],
                      practice: { AnyView(EndlessView()) }, statistics: nil),
@@ -105,6 +111,8 @@ struct PracticeMode: Identifiable {
     ]
 
     static func modes(of instrument: Instrument) -> [PracticeMode] { all.filter { $0.instrument == instrument } }
+    /// Those that can be practised: for daily sessions and statistics.
+    static func practised(on instrument: Instrument) -> [PracticeMode] { modes(of: instrument).filter { $0.practice != nil } }
     static func mode(id: String) -> PracticeMode? { all.first { $0.id == id } }
     static func title(of id: String) -> String { mode(id: id)?.title ?? (id == SongSettings.mode ? "Songs" : id) }
 }
@@ -125,7 +133,7 @@ enum SidebarItem: Hashable, RawRepresentable {
 
     /// Where an instrument starts.
     static func first(of instrument: Instrument) -> SidebarItem {
-        PracticeMode.modes(of: instrument).first.map { .mode($0.id, .practice) } ?? .today
+        PracticeMode.modes(of: instrument).first.map { .mode($0.id, $0.firstPage) } ?? .today
     }
 
     /// The instrument it belongs to; nil for pages every instrument has.
@@ -185,7 +193,7 @@ struct LastPages: RawRepresentable {
     }
 
     subscript(id: String) -> SidebarItem.Page {
-        get { pages[id] ?? .practice }
+        get { pages[id] ?? PracticeMode.mode(id: id)?.firstPage ?? .practice }
         set { pages[id] = newValue }
     }
 }
@@ -342,9 +350,10 @@ struct ContentView: View {
             if let mode = PracticeMode.mode(id: id) {
                 switch page {
                 case .lessons:
-                    LessonsView(section: mode.title, lessons: mode.lessons) { selection = .mode(id, .practice) }
+                    LessonsView(section: mode.title, lessons: mode.lessons,
+                                onPractise: mode.practice == nil ? nil : { selection = .mode(id, .practice) })
                         .id(id)
-                case .practice: mode.practice().environment(\.openPage) { selection = $0 }
+                case .practice: mode.practice?().environment(\.openPage) { selection = $0 }
                 case .statistics: mode.statistics?()
                 }
             }

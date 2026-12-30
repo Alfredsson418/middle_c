@@ -144,7 +144,7 @@ struct LearningPathTests {
         #expect(progress.isDone(stages[0], lessons: lessons) && progress.reached == ["keys"])
         // A later slip doesn't undo it.
         progress.update(stages, book: StatsBook())
-        #expect(progress.next(in: stages, lessons: lessons) == .lesson("firstTunes.hand", stage: "firstTunes"))
+        #expect(progress.next(in: stages, lessons: lessons) == .lesson("technique.sitting", stage: "firstTunes"))
         progress.setKnown(true, stages[1])
         #expect(progress.next(in: stages, lessons: lessons) == .lesson("noteID.staff", stage: "bassClef"))
         progress.setKnown(false, stages[1])
@@ -156,8 +156,8 @@ struct LearningPathTests {
     @Test("The percentage counts lessons, practice on its way and known stages, and is 100 only at the end")
     func percent() {
         let path = LearningPath.firstSteps
-        // 14 lessons and 9 practices.
-        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 23)
+        // 15 lessons and 9 practices.
+        #expect(path.stages.reduce(0) { $0 + $1.lessons.count + 1 } == 24)
         var progress = PathProgress()
         #expect(progress.percent(of: path, lessons: [], book: StatsBook()) == 0)
         #expect(progress.percent(of: path, lessons: ["geography.groups"], book: StatsBook()) == 4)

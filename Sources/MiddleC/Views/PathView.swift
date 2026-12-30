@@ -284,7 +284,7 @@ struct PathPracticeScreen: View {
         Group {
             // Only once the settings are in place, so the first question fits them.
             if isReady, let mode = PracticeMode.mode(id: practice.mode) {
-                mode.practice().practising(on: path)
+                mode.practice?().practising(on: path)
             } else {
                 Color.clear
             }

@@ -232,7 +232,7 @@ struct LessonPlayerView: View {
             StaffView(kind: .grand, note: grand.note.map { PracticeItem(pitch: $0, clef: grand.clef) })
                 .frame(maxHeight: 320)
         } else if !showsKeyboard {
-            Image(systemName: "ear")
+            Image(systemName: step.symbol ?? "ear")
                 .font(.system(size: 72, weight: .light))
                 .foregroundStyle(.secondary)
                 .frame(maxHeight: .infinity)

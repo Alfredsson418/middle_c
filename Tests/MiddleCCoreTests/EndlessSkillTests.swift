@@ -231,8 +231,8 @@ struct EndlessSkillTests {
     }
 
     @Test("Ten steps in all four skills")
-    func allRounder() throws {
-        let milestone = try #require(Milestone.all.first { $0.id == "endlessAll" })
+    func allRounder() {
+        #expect(Milestone.all.contains { $0.id == "endlessAll" })
         var book = StatsBook()
         func furthest(_ track: EndlessTrack) { while book.level(track).furthest < 10 { book.recordEndless(track, step: book.level(track).step, share: 1) } }
         for track in [EndlessTrack.right, .left, .rhythm, .ear] { furthest(track) }

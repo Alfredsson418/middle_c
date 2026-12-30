@@ -22,7 +22,7 @@ enum Snapshots {
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
                                                    + RhythmLessons.all))),
                                            ("cheatsheets-3", AnyView(cheatSheetSheet(
-                                               ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all))),
+                                               ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all + TechniqueLessons.all))),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -102,7 +102,7 @@ enum Snapshots {
         let calendar = Calendar.current, today = Date.now
         var days: [String: [String: PracticeActivity]] = [:]
         var book = StatsBook()
-        for (index, mode) in PracticeMode.modes(of: .piano).dropLast(2).enumerated() {
+        for (index, mode) in PracticeMode.practised(on: .piano).dropLast(2).enumerated() {
             for back in 0..<(max(30, 330 - index * 40)) where Double.random(in: 0..<1, using: &rng) < 0.3 {
                 var activity = PracticeActivity()
                 activity.answers = Int.random(in: 5...60, using: &rng)

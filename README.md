@@ -155,6 +155,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
 - **Legato and Pedal**: join the notes of a line, keep them short, or change the pedal with the chords, and see where there was a gap
   or a blur. The pedal exercises take a sustain pedal, or ⇧ on the Mac's keyboard.
+- **Technique**: lessons on what an app can't hear: how to sit, loose hands, choosing fingers, how to practise a piece, phrasing and style, and
+  playing from memory and for others. They tell you what to look, feel and listen for yourself.
 - **Play It Back**: hear a note, an interval, a chord or a short melody, and find it on the keyboard by ear.
 
 ### Finger drumming

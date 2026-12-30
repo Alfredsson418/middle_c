@@ -509,7 +509,7 @@ private struct DailySettingsForm: View {
             ReminderSettingsSection()
             ForEach(Instrument.allCases) { instrument in
                 Section {
-                    ForEach(PracticeMode.modes(of: instrument)) { mode in
+                    ForEach(PracticeMode.practised(on: instrument)) { mode in
                         Toggle(isOn: Binding { settings.value.daily.includes(mode.id) }
                                set: { settings.value.daily.setIncluded($0, mode.id) }) {
                             Label(mode.title, systemImage: mode.symbol)
