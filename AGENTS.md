@@ -224,6 +224,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   (`SongSettings.keyboard`), whole bars by octaves first, then single notes. It works on imported songs too, and never changes what's stored:
   `SongController` fits on opening. The `songs-fitted` sheet shows a piece before and after. What's left out goes in `omissions`. An id names its best runs: a song that gets longer gets a new one
   (`twinkle-2`), as a best run of the short one says nothing about it. Take sources only from public-domain editions, not Creative Commons ones that ask for more.
+  `SongFingering` suggests fingers: the least effort for each hand, keeping what a file has written (`Score.Note.finger`). It shows only where the hand
+  moves, is off until chosen, and is always called a suggestion. The `songs-fingers` sheet shows it.
   It isn't a `PracticeMode`: its history is under `songs`, its best runs in `StatsBook.songBests`.
 - **Finger Drumming** (`Sources/MiddleCCore/Drums/`): everything is judged as a `DrumPiece`, never as the note that came in: `PadLayout`
   (the player's own, set up on the practice screen) turns one into the other, and `piece.note` stands for the piece from there on.

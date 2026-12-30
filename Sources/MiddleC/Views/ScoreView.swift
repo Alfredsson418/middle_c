@@ -82,6 +82,9 @@ struct ScoreEngraver {
     let beams: [Score.BeamGroup]
     /// Room for notes far from the staff, beyond what every line has.
     let extraAbove: CGFloat, extraBelow: CGFloat
+    /// Fingers for what each staff plays at a moment, the lowest note's first: over the upper staff and under the lower.
+    let fingers: [FingerPlace: [Int]]
+    let showsFingers: Bool
     /// Columns per bar: one for every moment something starts.
     let bars: [[Column]]
 
@@ -90,8 +93,20 @@ struct ScoreEngraver {
     static let timeSignatureWidth: CGFloat = 2.4
     static let trail: CGFloat = 0.8
 
-    init(score: Score) {
+    struct FingerPlace: Hashable {
+        var staff: Int, tick: Int
+    }
+
+    static let fingerHeight: CGFloat = 1.25
+
+    /// Nil for no fingers.
+    init(score: Score, fingers: [SongPassage.NoteRef: Int]? = nil) {
         self.score = score
+        showsFingers = fingers != nil
+        self.fingers = Dictionary(grouping: fingers ?? [:]) { FingerPlace(staff: score.events[$0.key.event].staff, tick: score.events[$0.key.event].start) }
+            .mapValues { places in
+                places.sorted { score.events[$0.key.event].notes[$0.key.note].pitch.midiNumber < score.events[$1.key.event].notes[$1.key.note].pitch.midiNumber }.map(\.value)
+            }
         let stems = score.stems()
         let beams = score.beamGroups
         let beamed = Set(beams.flatMap(\.events))
@@ -114,8 +129,12 @@ struct ScoreEngraver {
             let positions = layouts[index].heads.map(\.position)
             guard let low = positions.min(), let high = positions.max() else { continue }
             let stem: CGFloat = event.symbol.value == .whole ? 0.6 : beamed.contains(index) ? 4.5 : 3.6
-            if event.staff == score.clefs.count - 1 { below = max(below, (stems[index] == .down ? stem : 0.6) - CGFloat(low) / 2) }
-            if event.staff == 0 { above = max(above, CGFloat(high) / 2 - 4 + (stems[index] == .up ? stem : 0.6)) }
+            let numbers = CGFloat(self.fingers[FingerPlace(staff: event.staff, tick: event.start)]?.count ?? 0) * Self.fingerHeight
+            let isLower = event.staff > 0
+            if event.staff == score.clefs.count - 1 {
+                below = max(below, max(0, (stems[index] == .down ? stem : 0.6) - CGFloat(low) / 2) + (isLower ? numbers + 0.3 : 0))
+            }
+            if event.staff == 0 { above = max(above, max(0, CGFloat(high) / 2 - 4 + (stems[index] == .up ? stem : 0.6)) + numbers + 0.3) }
         }
         extraBelow = max(0, below - (score.clefs.count == 1 ? 4 : 1))
         extraAbove = max(0, above - 4)
@@ -383,6 +402,7 @@ private struct ScoreRenderer {
             }
             if let symbol = symbols[index] { drawSymbol(symbol, event: index, place: place, in: &context) }
         }
+        drawFingers(places, tips: tips, in: &context)
         // Ties that come in from a line that isn't drawn here.
         guard let first = places.keys.min(), first > 0 else { return }
         for index in 0..<first where places[index] == nil {
@@ -393,13 +413,46 @@ private struct ScoreRenderer {
         }
     }
 
+    /// Clear of the notes, their stems and beams.
+    private func drawFingers(_ places: [Int: Place], tips: [Int: CGFloat], in context: inout GraphicsContext) {
+        guard !engraver.fingers.isEmpty else { return }
+        for (at, together) in Dictionary(grouping: places.keys.filter { !score.events[$0].isRest }, by: {
+            ScoreEngraver.FingerPlace(staff: score.events[$0].staff, tick: score.events[$0].start)
+        }) {
+            guard let fingers = engraver.fingers[at], let place = places[together[0]] else { continue }
+            let isBelow = at.staff > 0, geometry = place.geometry
+            var edge = isBelow ? geometry.bottomLineY : geometry.topLineY
+            for index in together {
+                guard let heads = Optional(engraver.layouts[index].heads.map(\.position)), let low = heads.min(), let high = heads.max() else { continue }
+                let up = engraver.stems[index] == .up
+                let stem = score.events[index].symbol.value == .whole ? nil
+                    : tips[index] ?? NotationDrawing.stemTip(up: up, end: engraver.layouts[index].stemEnd?.position ?? 4, geometry: geometry)
+                if isBelow {
+                    edge = max(edge, geometry.y(forPosition: low) + 0.5 * s, up ? edge : stem ?? edge)
+                } else {
+                    edge = min(edge, geometry.y(forPosition: high) - 0.5 * s, up ? stem ?? edge : edge)
+                }
+            }
+            // The highest note's number on top, on either side of the staff.
+            let height = ScoreEngraver.fingerHeight * s
+            for (row, finger) in (isBelow ? fingers.reversed() : fingers).enumerated() {
+                let y = edge + (isBelow ? 1 : -1) * (0.65 * s + CGFloat(row) * height)
+                context.draw(Text(verbatim: "\(finger)").font(.system(size: 1.25 * s, weight: .medium, design: .rounded)).foregroundStyle(.secondary),
+                             at: CGPoint(x: place.x, y: y))
+            }
+        }
+    }
+
     /// Under the staff, clear of low notes and stems.
     private func drawSymbol(_ name: String, event: Int, place: Place, in context: inout GraphicsContext) {
         var mark = context.resolve(Image(systemName: name))
         mark.shading = .color(color(event))
         let height = 1.1 * s, width = height * mark.size.width / max(1, mark.size.height)
         let lowest = min(engraver.layouts[event].heads.first?.position ?? 0, engraver.stems[event] == .down && score.events[event].symbol.value != .whole ? -3 : 0)
-        let y = place.geometry.y(forPosition: min(-4, lowest - 3))
+        // The lower staff's fingers are there already.
+        let at = ScoreEngraver.FingerPlace(staff: score.events[event].staff, tick: score.events[event].start)
+        let numbers = at.staff > 0 ? CGFloat(engraver.fingers[at]?.count ?? 0) * ScoreEngraver.fingerHeight : 0
+        let y = place.geometry.y(forPosition: min(-4, lowest - 3)) + numbers * s
         context.draw(mark, in: CGRect(x: place.x - width / 2, y: y - height / 2, width: width, height: height))
     }
 

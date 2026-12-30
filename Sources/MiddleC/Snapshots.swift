@@ -27,7 +27,7 @@ enum Snapshots {
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
-                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs + [("songs-fitted", AnyView(fittedSong))]
+                                           ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs + [("songs-fitted", AnyView(fittedSong)), ("songs-fingers", AnyView(fingeredSongs))]
         // The printed page, US Letter, for checking the print layout.
         if let pdf = CheatSheetPrinter.pdf(for: NoteIdentificationLessons.bassClef, paper: CGSize(width: 612, height: 792)) {
             let url = directory.appendingPathComponent("cheatsheet-print.pdf")
@@ -367,10 +367,17 @@ enum Snapshots {
         return songSheet([item, SongLibrary.Item(id: "fitted", url: nil, song: song)], spacing: 5)
     }
 
-    private static func songSheet(_ items: [SongLibrary.Item], spacing: CGFloat) -> some View {
+    /// Suggested fingers: an easy one, chords, and something fast.
+    private static var fingeredSongs: some View {
+        let ids = ["twinkle-2", "minuet", "elise-2"]
+        let items = SongLibrary.included.flatMap(\.items)
+        return songSheet(ids.compactMap { id in items.first { $0.id == "included:\(id)" } }, spacing: 7, showsFingers: true)
+    }
+
+    private static func songSheet(_ items: [SongLibrary.Item], spacing: CGFloat, showsFingers: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             ForEach(items) { item in
-                let engraver = ScoreEngraver(score: item.song.score)
+                let engraver = ScoreEngraver(score: item.song.score, fingers: showsFingers ? SongFingering(item.song.score).shown : nil)
                 let systems = engraver.systems(width: 860 / spacing - 1)
                 SongRow(item: item, best: nil)
                 VStack(spacing: 0) {

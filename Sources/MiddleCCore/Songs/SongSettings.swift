@@ -8,11 +8,14 @@ public struct SongSettings: Codable, Sendable, Equatable {
     /// Songs are fitted to it.
     public var keyboard: KeyboardSize = .keys88
 
+    /// Suggested ones, over and under the notes.
+    public var showsFingers = false
+
     public static let mode = "songs"
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case inTime, loops, hands, keyboard }
+    private enum CodingKeys: String, CodingKey { case inTime, loops, hands, keyboard, showsFingers }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -21,5 +24,6 @@ public struct SongSettings: Codable, Sendable, Equatable {
         loops = (try? c.decodeIfPresent(Bool.self, forKey: .loops)) ?? d.loops
         hands = (try? c.decodeIfPresent(SongHands.self, forKey: .hands)) ?? d.hands
         keyboard = (try? c.decodeIfPresent(KeyboardSize.self, forKey: .keyboard)) ?? d.keyboard
+        showsFingers = (try? c.decodeIfPresent(Bool.self, forKey: .showsFingers)) ?? d.showsFingers
     }
 }

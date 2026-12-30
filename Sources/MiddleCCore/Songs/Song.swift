@@ -188,7 +188,8 @@ private struct MusicXMLReader {
                         raw.append(RawNote(staff: staff, voice: voice, start: barStart + (try ticks(start)),
                                            symbol: fills ? nil : try symbol(node, rest: true, bar: bar), notes: []))
                     } else if let pitch = Self.pitch(node["pitch"]) {
-                        let note = Score.Note(pitch, isTiedToNext: node.all("tie").contains { $0.attributes["type"] == "start" })
+                        let note = Score.Note(pitch, isTiedToNext: node.all("tie").contains { $0.attributes["type"] == "start" },
+                                              finger: Self.finger(node))
                         let at = barStart + (try ticks(start))
                         let symbol = try symbol(node, rest: false, bar: bar)
                         guard try ticks(duration) == symbol.ticks else {
@@ -236,6 +237,11 @@ private struct MusicXMLReader {
             isTriplet = true
         }
         return RhythmSymbol(value, dotted: dots == 1, rest: rest, triplet: isTriplet)
+    }
+
+    /// The first one, where there's a change on the held key.
+    private static func finger(_ node: XMLNode) -> Int? {
+        node.all("notations").flatMap { $0.all("technical") }.flatMap { $0.all("fingering") }.compactMap(\.int).first { (1...5).contains($0) }
     }
 
     /// Double sharps and flats are written as the note they sound as.

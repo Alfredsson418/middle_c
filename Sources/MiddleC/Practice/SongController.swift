@@ -66,9 +66,13 @@ final class SongController {
 
     /// Fits the music to the player's keyboard.
     private func fit() {
-        guard let score = item?.song.score.fitted(to: own.keyboard.range), score != engraver?.score else { return }
-        engraver = ScoreEngraver(score: score)
+        guard let score = item?.song.score.fitted(to: own.keyboard.range) else { return }
+        guard score != engraver?.score || own.showsFingers != engraver?.showsFingers else { return }
+        engraver = ScoreEngraver(score: score, fingers: own.showsFingers ? SongFingering(score).shown : nil)
     }
+
+    /// Only the drawing changes, so whatever is being played goes on.
+    func fingersChanged() { fit() }
 
     /// Some notes aren't where they were written.
     var isFitted: Bool { item.map { $0.song.score != engraver?.score } ?? false }

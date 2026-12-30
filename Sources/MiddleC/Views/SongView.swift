@@ -202,6 +202,10 @@ private struct SongPracticeView: View {
                         }
                 }
             }
+            ToolbarItem {
+                Toggle("Fingers", systemImage: "hand.raised.fingers.spread", isOn: $settings.value.songs.showsFingers)
+                    .help("Show suggested fingers: 1 is the thumb. Change what doesn’t suit your hand.")
+            }
             ToolbarItem { KeyboardSizeMenu() }
             ToolbarItem {
                 ControlGroup {
@@ -224,6 +228,7 @@ private struct SongPracticeView: View {
         .onDisappear { songs.deactivate() }
         .onChange(of: settings.value.songs.hands) { songs.settingsChanged() }
         .onChange(of: settings.value.songs.keyboard) { songs.settingsChanged() }
+        .onChange(of: settings.value.songs.showsFingers) { songs.fingersChanged() }
         .onChange(of: settings.value.songs.inTime) { songs.settingsChanged() }
         .onChange(of: songs.tempo.bpm) { songs.stop() }
         .onChange(of: settings.value.metronome.volume) { songs.session.setClickVolume(settings.value.metronome.volume) }

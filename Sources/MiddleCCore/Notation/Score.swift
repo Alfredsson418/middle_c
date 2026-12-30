@@ -10,11 +10,14 @@ public struct Score: Sendable, Hashable {
         public var sign: AccidentalSign?
         /// Held into the next event on its staff with this pitch, which isn't played again.
         public var isTiedToNext: Bool
+        /// The one written in the piece, 1 for the thumb.
+        public var finger: Int?
 
-        public init(_ pitch: SpelledPitch, sign: AccidentalSign? = nil, isTiedToNext: Bool = false) {
+        public init(_ pitch: SpelledPitch, sign: AccidentalSign? = nil, isTiedToNext: Bool = false, finger: Int? = nil) {
             self.pitch = pitch
             self.sign = sign
             self.isTiedToNext = isTiedToNext
+            self.finger = finger
         }
     }
 
