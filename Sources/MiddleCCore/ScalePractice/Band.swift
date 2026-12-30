@@ -306,6 +306,8 @@ public struct BandSettings: Codable, Sendable, Equatable {
     public private(set) var style: BandStyle = .pop
     /// What was chosen; `form` is what's played.
     private var chosenForm = BandForm.loop
+    /// Off: drums and bass alone, and the chords are the player's.
+    public var playsChords = true
     public var bpm = BandStyle.pop.usualTempo
     /// 0…1.
     public var volume = 0.6
@@ -327,13 +329,14 @@ public struct BandSettings: Codable, Sendable, Equatable {
         bpm = new.usualTempo
     }
 
-    private enum CodingKeys: String, CodingKey { case style, bpm, volume, chosenForm = "form" }
+    private enum CodingKeys: String, CodingKey { case style, bpm, volume, playsChords, chosenForm = "form" }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = BandSettings()
         style = (try? c.decodeIfPresent(BandStyle.self, forKey: .style)) ?? d.style
         chosenForm = (try? c.decodeIfPresent(BandForm.self, forKey: .chosenForm)) ?? d.chosenForm
+        playsChords = (try? c.decodeIfPresent(Bool.self, forKey: .playsChords)) ?? d.playsChords
         bpm = ((try? c.decodeIfPresent(Int.self, forKey: .bpm)) ?? style.usualTempo).clamped(to: Self.tempoRange)
         volume = ((try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? d.volume).clamped(to: 0...1)
     }

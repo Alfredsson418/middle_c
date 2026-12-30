@@ -189,6 +189,16 @@ import Testing
         #expect(seen.count > 100 && Set(seen.map(\.progression)).count == BandVariation.progressions)
     }
 
+    /// Without chords, the rest is played just the same.
+    @Test func drumsAndBassAlone() {
+        for style in BandStyle.allCases {
+            var tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: .verseChorus)
+            let rest = tune.notes.filter { $0.part == .drums || $0.part == .bass }
+            tune.hasChords = false
+            #expect(tune.parts == [.drums, .bass] && tune.notes == rest)
+        }
+    }
+
     @Test func popHasTheKickOnEveryBeat() {
         let kicks = tune("C", .major, .pop).notes.filter { $0.part == .drums && $0.note == DrumPiece.kick.note && $0.beat < 4 }.map(\.beat)
         #expect(kicks == [0, 1, 2, 3])
@@ -205,6 +215,7 @@ import Testing
         settings.choose(.blues)
         #expect(settings.form == .twelveBars)
         settings.form = .aaba
+        settings.playsChords = false
         #expect(try JSONDecoder().decode(BandSettings.self, from: JSONEncoder().encode(settings)) == settings)
         let odd = try JSONDecoder().decode(ScalePracticeSettings.self, from: Data(#"{"band":{"style":"polka","bpm":900}}"#.utf8))
         #expect(odd.band.style == .pop && odd.band.bpm == 160)

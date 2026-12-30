@@ -174,7 +174,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened (`DailyPlanner.waitToBeOpened`). The `first-tunes` snapshot sheet shows it.
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
-  chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`). By yourself it's `ExpectedAnswer.chords`, any
+  chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`), as it can on the Improvise page (`BandSettings.playsChords`). By yourself it's `ExpectedAnswer.chords`, any
   voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
 - **Kinds of chords**: `ChordQuality.Group` sorts them, and decides their lesson and where they stand in menus and settings. Use a quality's
   `tones`, not its template's: a 9th belongs on top, an octave up. Chords with one have fewer inversions (`inversionCount`). A new kind needs

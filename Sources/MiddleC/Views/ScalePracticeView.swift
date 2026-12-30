@@ -131,7 +131,9 @@ struct ScaleRunView: View {
         guard exercise != .run, let scale else { return nil }
         let own = settings.value.scalePractice.band
         // In call and response, fills would play over the player's turn.
-        return BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop, variation: variation)
+        var tune = BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop, variation: variation)
+        tune.hasChords = exercise != .improvise || own.playsChords
+        return tune
     }
 
     private func nextVariation() -> BandVariation {
@@ -345,6 +347,11 @@ private struct ImproviseContent: View {
             if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
             if let tune = band.tune {
                 BandChart(tune: tune, bar: band.bar)
+                if !tune.hasChords {
+                    // From the count-in on, so the first chord can be found in time.
+                    let chord = band.chord ?? tune.chords[0]
+                    Text("Your chord: \(chord.symbol), \(chord.noteNames)").font(.title3)
+                }
                 Button("Another Variation", systemImage: "shuffle", action: vary)
                     .keyboardShortcut("b", modifiers: [.command, .shift])
                     .help("Other chords, rhythms and instruments in the same style (⇧⌘B)")

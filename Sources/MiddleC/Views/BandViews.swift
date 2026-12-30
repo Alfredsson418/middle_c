@@ -1,7 +1,7 @@
 import MiddleCCore
 import SwiftUI
 
-/// Toolbar items for the band: start/stop, and a popover with style, form, tempo and volume.
+/// Toolbar items for the band: start/stop, and a popover with style, form, chords, tempo and volume.
 struct BandControl: View {
     let start: () -> Void
     @Environment(Band.self) private var band
@@ -16,7 +16,7 @@ struct BandControl: View {
             .keyboardShortcut("b", modifiers: .command)
             .help(band.isRunning ? "Stop the band (⌘B)" : "Play with drums, bass and chords (⌘B)")
             Button(settings.value.scalePractice.band.style.title) { showsOptions = true }
-                .help("The band’s style, form, tempo and volume")
+                .help("The band’s style, form, chords, tempo and volume")
                 .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions() }
         }
     }
@@ -37,6 +37,10 @@ private struct BandOptions: View {
             } label: {
                 Text("Form")
                 Text(settings.value.scalePractice.band.form.explanation)
+            }
+            Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
+                Text("Band plays the chords")
+                Text("Turn this off to play them yourself, over drums and bass.")
             }
             TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
             LabeledContent("Volume") { Slider(value: $settings.value.scalePractice.band.volume, in: 0...1).labelsHidden() }
