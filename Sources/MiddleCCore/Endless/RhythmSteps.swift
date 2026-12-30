@@ -61,6 +61,9 @@ public enum RhythmChange: EndlessChange {
         case .dottedEighthSixteenth: "Long and very short: 1 … a. The short one leans on the beat that follows."
         case .sixteenthEighthSixteenth: "Quick, longer, quick: 1 e … a. Nothing falls on the &."
         case .eighthTriplet: "Three notes with a small 3 share one beat evenly: say 1-trip-let."
+        case .quarterEighthTriplet: "Long and short, two parts and one: 1 … let."
+        case .quarterTriplet: "Three even notes over two beats."
+        case .compoundBeat, .compoundHold, .compoundRest, .compoundEighths, .compoundLongShort, .compoundDotted: "Each beat has three eighths."
         }
     }
 

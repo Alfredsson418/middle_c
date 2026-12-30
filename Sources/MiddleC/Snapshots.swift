@@ -19,10 +19,11 @@ enum Snapshots {
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
                                                    + PlayBackLessons.all + IntervalLessons.all + ScaleLessons.all))),
                                            ("cheatsheets-2", AnyView(cheatSheetSheet(
-                                               ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-                                                   + RhythmLessons.all))),
+                                               ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
                                            ("cheatsheets-3", AnyView(cheatSheetSheet(
                                                ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all + TechniqueLessons.all))),
+                                           ("cheatsheets-4", AnyView(cheatSheetSheet(RhythmLessons.all))),
+                                           ("lesson-scores", AnyView(lessonScoreSheet)),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
                                            ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
@@ -39,6 +40,8 @@ enum Snapshots {
             [.quarter, .quarterRest, .half], [.dottedHalf, .quarter], [.whole], [.eighths, .offbeatEighth, .dottedQuarterEighth],
             [.eighthQuarterEighth, .sixteenths, .eighthTwoSixteenths],
             [.twoSixteenthsEighth, .dottedEighthSixteenth, .sixteenthEighthSixteenth, .quarter]])!, bpm: 70)),
+            ("rhythm-triplets", ExportableScore(RhythmPattern(beatsPerBar: 4, bars: [[.eighthTriplet, .quarterEighthTriplet, .quarterTriplet]])!, bpm: 70)),
+            ("rhythm-6-8", ExportableScore(RhythmPattern(beatsPerBar: 2, bars: [[.compoundEighths, .compoundLongShort], [.compoundDotted, .compoundRest]])!, bpm: 55)),
             ("rhythm-3-4", ExportableScore(RhythmGenerator(level: .sixteenths, beatsPerBar: 3, barCount: 4)
                 .pattern(stats: StatsBook(), excluding: nil, using: &rng), bpm: 90)),
             ("phrase", ExportableScore(PhraseItem(clef: .bass, key: KeySignature(fifths: 1)!,
@@ -181,6 +184,9 @@ enum Snapshots {
             ("Light swing", RhythmPattern(beatsPerBar: 4, bars: [[.eighths, .eighths, .eighths, .quarter]], feel: .light)!),
             ("2/4", RhythmPattern(beatsPerBar: 2, bars: [[.quarter, .eighths], [.half]])!),
             ("Densest: sixteenths throughout", RhythmPattern(beatsPerBar: 4, bars: Array(repeating: Array(repeating: .sixteenths, count: 4), count: 2))!),
+            ("Triplets", RhythmPattern(beatsPerBar: 4, bars: [[.eighthTriplet, .quarterEighthTriplet, .quarterTriplet], [.eighths, .eighthTriplet, .half]])!),
+            ("6/8", RhythmPattern(beatsPerBar: 2, bars: [[.compoundEighths, .compoundLongShort], [.compoundDotted, .compoundRest]])!),
+            ("12/8", RhythmPattern(beatsPerBar: 4, bars: [[.compoundHold, .compoundBeat, .compoundEighths]])!),
             ("Four bars", RhythmPattern(beatsPerBar: 4, bars: [[.quarter, .eighths, .half], [.sixteenths, .quarter, .quarterRest, .quarter],
                                                                 [.dottedQuarterEighth, .half], [.eighths, .eighths, .half]])!),
         ]
@@ -545,6 +551,19 @@ enum Snapshots {
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .background(.background, in: .rect(cornerRadius: 8))
+            }
+        }
+    }
+
+    /// Lesson steps with music for both hands.
+    private static var lessonScoreSheet: some View {
+        let steps = SightReadingLessons.all.flatMap { lesson in
+            lesson.steps.enumerated().compactMap { index, step in step.score.map { ("\(lesson.title) \(index + 1)", $0) } }
+        }
+        return VStack(spacing: 12) {
+            ForEach(steps.indices, id: \.self) { i in
+                Text(steps[i].0).font(.caption2).foregroundStyle(.secondary)
+                ScoreView(score: steps[i].1.score).frame(height: 220)
             }
         }
     }

@@ -24,7 +24,7 @@ struct PathView: View {
                 PathNextSection(step: next, open: open)
                 Section(path.chosen.title) {
                     ForEach(path.chosen.stages) { stage in
-                        PathStageRow(stage: stage, isNext: next?.stage == stage.id)
+                        PathStageRow(stage: stage, isNext: next?.stage == stage.id, open: open)
                     }
                 }
             }
@@ -166,7 +166,9 @@ private struct PathNextSection: View {
 private struct PathStageRow: View {
     let stage: PathStage
     let isNext: Bool
+    let open: (SidebarItem) -> Void
     @Environment(PathController.self) private var path
+    @Environment(SongController.self) private var songs
     @Environment(LessonStore.self) private var lessons
     /// Nil until the player folds it in or out.
     @State private var isOpen: Bool?
@@ -181,6 +183,9 @@ private struct PathStageRow: View {
                     if let lesson = PathView.lesson(id) { lessonRow(lesson) }
                 }
                 practiceRow
+                ForEach(stage.songs, id: \.self) { id in
+                    if let song = IncludedSong.all.first(where: { $0.id == id }) { songRow(song) }
+                }
             }
             .padding(.leading, 36)
             HStack {
@@ -223,6 +228,24 @@ private struct PathStageRow: View {
             }
             Button(isCompleted ? "Read Again" : "Open") { path.open(.lesson(lesson.id, stage: stage.id)) }
                 .accessibilityLabel("\(isCompleted ? "Read again" : "Open"): \(lesson.title)")
+        }
+    }
+
+    /// A suggestion that isn't part of the goal, so it has no mark to fill.
+    private func songRow(_ song: IncludedSong) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "music.pages").foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(song.title)
+                Text("A piece to try: \(song.composer), \(song.level.title.lowercased())").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Open Song") {
+                guard let item = SongLibrary.included.lazy.flatMap(\.items).first(where: { $0.id == song.id }) else { return }
+                songs.open(item)
+                open(.songs)
+            }
+            .accessibilityLabel("Open song: \(song.title)")
         }
     }
 

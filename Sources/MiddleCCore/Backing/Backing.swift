@@ -1,12 +1,15 @@
 /// Which backings to play, from the fewest chords up.
 public enum BackingLevel: String, CaseIterable, Codable, Sendable {
-    case twoChords, fourChords, sevenths, tunes, all
+    case twoChords, fourChords, cadences, sevenths, borrowed, changingKey, tunes, all
 
     public var title: String {
         switch self {
         case .twoChords: "Two or Three Chords"
         case .fourChords: "Four Chords"
+        case .cadences: "Cadences"
         case .sevenths: "Seventh Chords"
+        case .borrowed: "Chords from Outside the Key"
+        case .changingKey: "Changing Key"
         case .tunes: "Behind a Tune"
         case .all: "All Backings"
         }
@@ -93,10 +96,21 @@ public struct Backing: Identifiable, Sendable, Hashable {
         Backing("inG", "Four Chords in G", .fourChords, chords: "G D Em C G D C G", in: "G", style: .pop),
         Backing("bossaTurn", "Bossa Turnaround", .fourChords, chords: "C Am Dm G C Am G C", in: "C", style: .bossa),
         Backing("inF", "Waltz in F", .fourChords, chords: "F Dm Bb C F Bb C F", in: "F", style: .waltz),
+        Backing("questionAnswer", "Question and Answer", .cadences, chords: "D G D A D G A D", in: "D", style: .pop),
+        Backing("surpriseEnding", "Surprise Ending", .cadences, chords: "C F G Am F C G C", in: "C", style: .waltz),
+        Backing("softLanding", "Soft Landing", .cadences, chords: "F Bb C F Dm Bb Bb F", in: "F", style: .lofi),
+        Backing("minorHome", "Home in Minor", .cadences, chords: "Am Dm E Am F Dm E Am", in: "Am", style: .bossa),
         Backing("twoFiveOne", "Two Five One", .sevenths, chords: "Dm7 G7 Cmaj7 Cmaj7 Dm7 G7 Cmaj7 Cmaj7", in: "C", style: .bossa),
         Backing("swingHome", "Swinging Home", .sevenths, chords: "Cmaj7 Am7 Dm7 G7 Em7 Am7 Dm7 Cmaj7", in: "C", style: .swing),
         Backing("slowCircle", "Slow Circle", .sevenths, chords: "Am7 Dm7 G7 Cmaj7 Fmaj7 Dm7 Em7 Am7", in: "Am", style: .lofi),
         Backing("twelveBars", "Twelve-Bar Blues", .sevenths, chords: "C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 C7", in: "C", style: .blues),
+        Backing("pushToFive", "A Push to Five", .borrowed, chords: "C Am D7 G7 C F G7 C", in: "C", style: .pop),
+        Backing("chainOfSevenths", "Chain of Sevenths", .borrowed, chords: "E7 A7 D7 G7 C A7 D7 G7 C F G7 C", in: "C", style: .swing),
+        Backing("minorDetour", "Minor Detour", .borrowed, chords: "G B7 Em Em C A7 D7 G", in: "G", style: .waltz),
+        Backing("detourToFour", "Detour to Four", .borrowed, chords: "F F7 Bb D7 Gm C7 F F", in: "F", style: .bossa),
+        Backing("upAFifth", "Up a Fifth", .changingKey, chords: "C F G C C Am D7 G Em C D7 G G7 F G7 C", in: "C", style: .pop),
+        Backing("minorAndBack", "To Minor and Back", .changingKey, chords: "C F G C E7 Am Dm E7 Am Am F C Dm G7 C C", in: "C", style: .waltz),
+        Backing("aStepUp", "A Step Up", .changingKey, chords: "C Am F G C Am F A7 D Bm G A7 D G A7 D", in: "C", style: .pop),
     ] + ["mary", "lightlyRow", "odeToJoy", "auntRhody", "saints", "cuckoo", "musicBox"].map { Backing(Tune.tune(id: $0)!) }
 }
 

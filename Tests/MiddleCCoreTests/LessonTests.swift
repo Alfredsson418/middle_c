@@ -89,6 +89,10 @@ struct LessonTests {
     func melodyMatchesStaff(_ lesson: Lesson) throws {
         for step in lesson.steps {
             guard case .playInOrder(let keys) = step.task else { continue }
+            if let score = step.score {
+                #expect(keys == score.moments.flatMap(\.keys), "\(lesson.id): \(step.text)")
+                continue
+            }
             // By ear, there's nothing drawn: what's asked is what's heard.
             guard let staff = step.staff else {
                 #expect(keys == step.sound, "\(lesson.id): \(step.text)")
@@ -101,6 +105,14 @@ struct LessonTests {
                 return pitch.midiNumber
             }
             #expect(keys == drawn, "\(lesson.id): \(step.text)")
+        }
+    }
+
+    @Test("Keys to play together stand above each other in the music", arguments: allLessons)
+    func togetherMatchesScore(_ lesson: Lesson) {
+        for step in lesson.steps {
+            guard case .playEach(let keys) = step.task, let score = step.score else { continue }
+            #expect(score.moments.contains { Set($0.keys) == keys }, "\(lesson.id): \(step.text)")
         }
     }
 

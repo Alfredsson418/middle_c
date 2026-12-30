@@ -132,6 +132,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   practice on a second set of mode controllers over an unsaved `SettingsStore`, so the player's settings never change; tempo,
   click volume and calibration are copied back. A new mode needs its controller there and its keys in `statsKeys(ofMode:)`.
   Practice screens leave out controls that change what's asked when `\.hasFixedSetup` is true.
+  A stage can suggest `songs` that come with the app (not part of its goal): choose pieces that really use what it's about, easier before harder.
 - **Reminders**: `ReminderController` brings either `MacReminders` (notifications) or `AppleReminders` (EventKit) in line with
   the settings; what to add, tick off or remove is decided in Core (`ReminderChanges`). Only touch reminders with our title
   in our own list. Off in `--debug`. Permission questions can stay unanswered for long, so never wait for them in an update.
@@ -145,6 +146,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   **Swing** is a pattern's `feel` (`RhythmFeel`): `onsets` are where notes are written, `heardOnsets` where they're played, so use those for anything
   in time. What swing moves has its own stats (`rhythm:swing:eighths`, `RhythmFigure.statsKey(_:)`). Only levels with eighths and nothing
   shorter swing (`RhythmSettings.heardFeel`).
+  **Compound time**: figures with `isCompound` fill beats of a dotted quarter, and a pattern has either those or the others. Use `ticksPerBeat`,
+  `timeSignature` and `count(atTick:)`, never 4 or a quarter; `beatsPerBar` is 2 in 6/8, and the tempo counts dotted quarters.
   Modes played with the beat give their `ModeController` a `pace`; it then runs a `KeySession` of its own and judges with
   `TempoResult` instead of `AnswerJudge`.
 - **Both hands**: a `PhraseItem` with `hands` has a two-staff `Score`; `HandsGenerator` makes it up. Notes that start together
@@ -185,6 +188,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   at the end of a round without a gap (`make sound-check` measures it).
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened (`DailyPlanner.waitToBeOpened`). The `first-tunes` snapshot sheet shows it.
+- **Music for both hands in a lesson** is a step's `score` (`ScoreIllustration`, a text per hand as in the included songs), with Listen; the
+  `lesson-scores` snapshot sheet shows them.
+- **Melodic minor** (`ScaleType.melodicMinor`) is the way up; down is natural minor, so Scale Practice only goes up in it.
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
   chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`), as it can on the Jam page (`BandSettings.playsChords`). By yourself it's `ExpectedAnswer.chords`, any
   voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
@@ -209,7 +215,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   rounds of five questions (ear, chords); `furthest` only grows, by playing well and never by choosing. It never changes other modes' settings.
   Results go into the history as `endless` (`QuizItem.historyMode`) and into the stats of the ordinary mode; only what that mode doesn't have
   gets a key with `endless:`. `ReadingComposer` makes the reading pieces. Rhythm has its own `EndlessRhythmController`; the others are
-  `ModeController`s. `RhythmFigure.eighthTriplet` is on no `RhythmLevel`, so it only comes up here, and rhythms from here have no MusicXML export.
+  `ModeController`s. Of the triplets only `eighthTriplet` comes up here, and nothing in compound time; rhythms from here have no MusicXML export.
   It's a `PracticeMode` without a group (its own row, no lessons or statistics page). The daily session leaves it out until it's been opened. The
   `endless` and `endless-more` snapshot sheets show it.
 - **Songs** (`Sources/MiddleCCore/Songs/`): `Song(data:name:)` reads MusicXML into a `Score`. What it can't show is either refused with

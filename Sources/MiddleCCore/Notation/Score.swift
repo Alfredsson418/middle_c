@@ -256,6 +256,7 @@ extension Score {
     /// A melody on one staff with a written rhythm. `pitches` are for its notes, in order.
     public init(clef: Clef, key: KeySignature, pitches: [SpelledPitch], rhythm: RhythmPattern) {
         precondition(rhythm.onsets.count == pitches.count, "a pitch for every note")
+        precondition(!rhythm.isCompound, "melodies are in quarter-note beats")
         var events: [Event] = []
         var note = 0
         for place in rhythm.placed {

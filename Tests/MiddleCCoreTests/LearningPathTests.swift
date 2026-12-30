@@ -62,6 +62,9 @@ struct LearningPathTests {
             odd.playBack.includeBlackKeys = true
             odd.rhythm.level = .sixteenths
             odd.rhythm.feel = .light
+            odd.sightReading.hands = .together
+            odd.sightReading.rhythm = .offbeats
+            odd.rhythm.beatsPerBar = 3
             odd.intervals.numbers = [8]
             odd.intervals.includeAccidentals = true
             odd.keySignatures.maxAccidentals = 7
@@ -89,6 +92,23 @@ struct LearningPathTests {
         }
     }
 
+    @Test("Songs suggested for a stage come with the app, once in a path, and have what the stage is about")
+    func songs() throws {
+        for path in LearningPath.all {
+            let ids = path.stages.flatMap(\.songs)
+            #expect(Set(ids).count == ids.count)
+            #expect(ids.allSatisfy { id in IncludedSong.all.contains { $0.id == id } }, "\(ids)")
+        }
+        func scores(_ stage: String) throws -> [Score] {
+            try LearningPath.stage(id: stage)!.songs.map { id in try IncludedSong.all.first { $0.id == id }!.song().score }
+        }
+        #expect(try scores("compound").allSatisfy { $0.beatUnit == 8 && $0.beatsPerBar == 6 })
+        #expect(try scores("triplets").allSatisfy { $0.events.contains { $0.symbol.isTriplet } })
+        // The path leads through all three levels.
+        let levels = LearningPath.goingFurther.stages.flatMap(\.songs).compactMap { id in IncludedSong.all.first { $0.id == id }?.level }
+        #expect(Set(levels) == Set(IncludedSong.Level.allCases) && levels.last == .hard)
+    }
+
     @Test("Each goal adds something to the ones before")
     func builds() {
         for path in LearningPath.all {
@@ -108,6 +128,7 @@ struct LearningPathTests {
         odd.keySignatures.maxAccidentals = 7
         for stage in Self.stages where stage.practice.mode == "sightReading" {
             let settings = stage.practice.settings(from: odd)
+            #expect(settings.sightReading.hands == (stage.id == "bothHandsReading" ? .turns : stage.id == "bothHandsTogether" ? .together : .one))
             for _ in 0..<30 {
                 let phrase = try #require(settings.nextPhrase(stats: StatsBook(), excluding: nil, using: &rng))
                 #expect(settings.allows(phrase) && stage.practice.statsKeys.contains(phrase.statsKey))

@@ -2,7 +2,7 @@
 public enum ScaleLessons {
     public static let all: [Lesson] = [
         steps, majorPattern, oneAccidental, twoAccidentals,
-        minor, pentatonic, blues, modes, improvising,
+        minor, melodicMinor, pentatonic, blues, modes, improvising,
     ]
 
     private static func every(_ pitchClass: Int) -> Set<Int> { LessonTask.allKeys(pitchClass: pitchClass) }
@@ -218,6 +218,49 @@ public enum ScaleLessons {
                 "Natural minor": "**W H W W H W W**. A B C D E F G.",
                 "Harmonic minor": "Natural minor with a **raised 7th**: A B C D E F **G♯**. The F–G♯ gap gives its exotic sound.",
                 "Where": "Natural minor in pop, film and electronic music; harmonic minor for drama or a classical touch.",
+            ]
+        )
+    )
+
+    public static let melodicMinor = Lesson(
+        id: "scales.melodicMinor",
+        title: "Melodic Minor",
+        summary: "Minor with a smooth way up, and another way down.",
+        audiences: [.sheetMusic, .improvising],
+        steps: [
+            LessonStep(
+                "Harmonic minor raises the 7th so that it leans into the tonic. That leaves a wide gap before it, from **F to G♯** in A minor, which is awkward to sing.",
+                keyboard: KeyboardIllustration(highlighted: [65, 68], labels: [65: "F", 68: "G♯"]),
+                sound: [64, 65, 68, 69]
+            ),
+            LessonStep(
+                "**Melodic minor** closes the gap by raising the **6th** as well. In A: A B C D E **F♯ G♯** A. The lower half is minor, the upper half is the same as in major.",
+                keyboard: scaleKeyboard("A", .melodicMinor, from: 57),
+                sound: scaleKeys(.melodicMinor, from: 57)
+            ),
+            playStep("Play **A melodic minor**, from A up to A.", "A", .melodicMinor, from: 57),
+            LessonStep(
+                "On the way **down** there’s nothing to lean into, so both notes usually go back: down is **natural minor**. Play it down from A.",
+                keyboard: KeyboardIllustration(labels: [69: "A"]),
+                sound: [69, 67, 65, 64, 62, 60, 59, 57],
+                task: .playInOrder([69, 67, 65, 64, 62, 60, 59, 57])
+            ),
+            playStep("The same in **E minor**: raise C and D, the 6th and the 7th. Play it up.", "E", .melodicMinor, from: 52),
+            LessonStep(
+                "In **sheet music** the raised notes are written as accidentals, never in the key signature. Two of them in a row, on the 6th and 7th and going up, are a sure sign of a minor key."
+            ),
+            LessonStep(
+                "**Jazz** players use the rising form in both directions. Try it over a minor chord on the first note: the F♯ and G♯ sound brighter and more restless than natural minor."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            keyboard: scaleKeyboard("A", .melodicMinor, from: 57),
+            [
+                "Up": "Minor with a raised **6th and 7th**: A B C D E F♯ G♯ A.",
+                "Down": "Usually **natural minor**: A G F E D C B A.",
+                "Why": "It closes the wide gap in harmonic minor.",
+                "On paper": "Accidentals, never in the key signature.",
+                "In jazz": "The rising form in **both** directions.",
             ]
         )
     )

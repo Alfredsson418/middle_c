@@ -39,14 +39,14 @@ public struct KeySignature: Hashable, Sendable, Codable {
     public static let none = KeySignature(fifths: 0)!
 
     /// The signature a scale is written with, derived from its spelled notes: major, natural minor and the
-    /// modes use their own notes (D dorian has none, like C major). Harmonic minor uses natural minor's, with
-    /// the raised 7th written as an accidental, as in printed music. Nil for scales that aren't written with a
+    /// modes use their own notes (D dorian has none, like C major). Harmonic and melodic minor use natural minor's, with
+    /// the raised notes written as accidentals, as in printed music. Nil for scales that aren't written with a
     /// signature of their own (pentatonic, blues) and for spellings beyond seven sharps or flats.
     public init?(_ scale: Scale) {
         let written: Scale
         switch scale.type {
         case .major, .naturalMinor, .dorian, .phrygian, .lydian, .mixolydian: written = scale
-        case .harmonicMinor: written = Scale(tonic: scale.tonic, type: .naturalMinor)
+        case .harmonicMinor, .melodicMinor: written = Scale(tonic: scale.tonic, type: .naturalMinor)
         case .majorPentatonic, .minorPentatonic, .blues: return nil
         }
         guard let notes = written.notes else { return nil }

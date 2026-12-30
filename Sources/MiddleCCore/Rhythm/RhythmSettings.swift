@@ -26,7 +26,7 @@ public struct RhythmSettings: Codable, Sendable, Equatable {
     public var level: RhythmLevel = .quarters
     /// Only for the levels that can swing: see `heardFeel`.
     public var feel: RhythmFeel = .straight
-    /// Quarter-note beats in a bar.
+    /// Beats in a bar: quarters, or dotted quarters in compound time.
     public var beatsPerBar = 4
     public var bars = 2
     /// Within `MetronomeSettings.tempoRange`. Separate from the Play Freely screen's metronome.
@@ -72,7 +72,7 @@ public struct RhythmSettings: Codable, Sendable, Equatable {
 
     /// Whether a rhythm on screen still matches after a change (the tempo doesn't matter).
     public func allows(_ pattern: RhythmPattern) -> Bool {
-        pattern.beatsPerBar == beatsPerBar && pattern.bars.count == bars && pattern.feel == heardFeel
+        pattern.beatsPerBar == beatsPerBar && pattern.isCompound == level.isCompound && pattern.bars.count == bars && pattern.feel == heardFeel
             && pattern.placed.allSatisfy { level.figures.contains($0.figure) }
     }
 }

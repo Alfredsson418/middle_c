@@ -21,6 +21,11 @@ public struct Milestone: Identifiable, Sendable {
             }.map(\.key)
         }
 
+        /// Whether one of these was played in time at least once.
+        func played(_ figures: [RhythmFigure]) -> Bool {
+            figures.contains { (book.entries[$0.statsKey]?.correct ?? 0) > 0 }
+        }
+
         func answers(_ mode: String) -> Int {
             book.entries.filter { PracticeHistory.modeID(ofKey: $0.key) == mode }.values.reduce(0) { $0 + $1.correct }
         }
@@ -183,6 +188,7 @@ public struct Milestone: Identifiable, Sendable {
         settings.clef = .grand
         return Set(settings.candidates().map(\.statsKey))
     }()
+    private static let outsideTheKey = Backing.all.filter { $0.level == .borrowed || $0.level == .changingKey }.map(BackingItem.init)
     private static let swungRhythms = Set(RhythmFigure.swung.map { $0.statsKey(.swing) })
 
     /// What the statistics rate and measure.
@@ -218,6 +224,9 @@ public struct Milestone: Identifiable, Sendable {
             $0.within(0.03, prefix: RhythmFigure.statsPrefix, total: 5)
         },
         Milestone("masteringSwing", "Master of Swing", "Have every kind of swung rhythm rated Mastered", symbol: "figure.dance", level: .mastery) { $0.mastered(of: swungRhythms) },
+        Milestone("masteringHarmony", "Home and Away", "Master every backing with cadences, borrowed chords or a change of key", symbol: "house", level: .mastery) {
+            $0.mastered(of: Set(outsideTheKey.map(\.statsKey) + Backing.all.filter { $0.level == .cadences }.map { BackingItem($0).statsKey }))
+        },
         Milestone("evenFingers", "Even Fingers", "Master three scales in Scale Practice, played evenly", symbol: "waveform.path", level: .mastery) { $0.mastered(ScaleRunItem.mode, total: 3) },
         Milestone("tightDrummer", "Tight Drummer", "Average within 20 milliseconds of the beat on three drums", symbol: "metronome.fill", level: .mastery, on: .drums) {
             $0.within(0.02, prefix: "\(DrumSettings.groovesMode):hit:", total: 3)
@@ -288,6 +297,11 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("firstSwing", "It Swings", "Play swung eighths in time, long-short", symbol: "metronome", level: .starting) { facts in
             swungRhythms.contains { facts.book.entries[$0].map { $0.correct > 0 } ?? false }
         },
+        Milestone("firstTriplet", "Three for Two", "Play a rhythm’s triplets in time", symbol: "3.circle", level: .starting) { $0.played(RhythmLevel.triplets.newFigures) },
+        Milestone("compoundTime", "Rocking Along", "Play in 6/8 with every note of a beat in time", symbol: "6.circle") { $0.played([.compoundEighths, .compoundLongShort]) },
+        Milestone("borrowedChord", "Outside the Key", "Play a backing with borrowed chords, or one that changes key, without a slip", symbol: "arrow.triangle.branch") { facts in
+            !facts.found(BackingItem.mode).filter { key in outsideTheKey.contains { $0.statsKey == key } }.isEmpty
+        },
         Milestone("firstPhrase", "From the Page", "Play a written melody without a slip", symbol: "doc.text", level: .starting) { !$0.found("sightReading").isEmpty },
         Milestone("fiveScales", "Five Scales", "Play five different scales", symbol: "stairs") {
             Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { key in
@@ -314,6 +328,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstSteps", "First Steps Finished", "Finish every stage of First Steps", symbol: "flag.checkered") { facts in
             !facts.path.reached.isEmpty && LearningPath.firstSteps.stages.allSatisfy { facts.path.isDone($0, lessons: facts.lessons) }
+        },
+        Milestone("goingFurther", "Going Further Finished", "Finish every stage of Going Further", symbol: "mountain.2", level: .mastery) { facts in
+            !facts.path.reached.isEmpty && LearningPath.goingFurther.stages.allSatisfy { facts.path.isDone($0, lessons: facts.lessons) }
         },
         Milestone("firstGroove", "First Groove", "Play a groove with every hit on the beat", symbol: "square.grid.3x3", level: .starting, on: .drums) {
             !$0.found(DrumSettings.groovesMode).filter { key in Groove.all.contains { $0.statsKey == key } }.isEmpty

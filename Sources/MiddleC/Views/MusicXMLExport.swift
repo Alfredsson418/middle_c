@@ -10,7 +10,7 @@ struct ExportableScore: Equatable {
     let xml: String
 
     init(_ pattern: RhythmPattern, bpm: Int) {
-        title = "Rhythm in \(pattern.beatsPerBar)-4"
+        title = "Rhythm in \(pattern.timeSignature.top)-\(pattern.timeSignature.bottom)"
         xml = MusicXML.document(for: pattern, bpm: bpm, title: title)
     }
 

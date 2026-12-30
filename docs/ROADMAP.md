@@ -46,21 +46,22 @@ place in the order are under [Future work](#future-work).
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs; fitted to keyboards with 88, 76, 61, 49 or 37 keys; 46 pieces that are free of copyright, in three levels | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 9 for Scale Identification, 11 for Chord Identification, 3 for Key Signatures, 3 for Sight-Reading Phrases, 6 for Rhythm Reading, 2 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
-| Rhythm Reading: made-up rhythms played against a click on any key; four levels, 2/4 to 4/4; calibration per sound output; stats per figure | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 10 for Scale Identification, 13 for Chord Identification, 4 for Key Signatures, 5 for Sight-Reading Phrases, 10 for Rhythm Reading, 5 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
+| Rhythm Reading: made-up rhythms played against a click on any key; six levels, 2/4 to 4/4 and 6/8 to 12/8, with triplets; calibration per sound output; stats per figure | Done |
 | Milestones: more than sixty things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
 | Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
 | Looking back on the week, on the Today page: practice, what was learnt, what got faster, milestones, and what to try next; nothing about a slower or shorter week | Done |
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
-| More of Endless: rhythm (24 steps with something new, among them triplets, which are only here), playing by ear (33) and chords, alone and in a row in a key (27), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
-| Learning paths: First Steps (9 stages), Sheet Music (19), Going Further, Improvising (20) and Producing (16), each stage with lessons, practice in its own setup and a goal | Done |
+| More of Endless: rhythm (24 steps with something new, among them triplets), playing by ear (33) and chords, alone and in a row in a key (27), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (19), Going Further (12), Improvising (24) and Producing (20), each stage with lessons, practice in its own setup and a goal, and on Going Further songs that use it | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 | Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor; ⇧ in Musical Typing | Done |
 | Legato and Pedal: seven ways of joining notes, four with the fingers and three with the pedal, judged by when keys and pedal come up; says where the gap or the blur was; stats per way; three lessons | Done |
 | Suggested fingers in Songs: for each hand, where it moves; what an imported file has written is kept | Done |
+| Harmony and rhythm of longer pieces: lessons on cadences, secondary dominants, changing key, melodic minor, triplets, 6/8 and reading both staves; backings with cadences, borrowed chords and changes of key; triplets and compound time in Rhythm Reading | Done |
 | Technique: seven lessons on what the app can't judge (sitting, loose hands, choosing fingers, practising, interpreting, styles, memory and performing), in a section without practice | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats

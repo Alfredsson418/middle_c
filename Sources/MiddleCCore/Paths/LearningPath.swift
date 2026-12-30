@@ -16,12 +16,15 @@ public struct PathStage: Identifiable, Sendable {
     /// Lesson ids, in order.
     public let lessons: [String]
     public let practice: PathPractice
+    /// Songs that come with the app and use what the stage is about, by id. They're a suggestion, not part of the goal.
+    public let songs: [String]
 
-    init(_ id: String, _ title: String, lessons: [String], practice: PathPractice) {
+    init(_ id: String, _ title: String, lessons: [String], practice: PathPractice, songs: [String] = []) {
         self.id = id
         self.title = title
         self.lessons = lessons
         self.practice = practice
+        self.songs = songs.map { "included:\($0)" }
     }
 }
 

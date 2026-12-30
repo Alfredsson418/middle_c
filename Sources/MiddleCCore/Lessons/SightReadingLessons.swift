@@ -1,6 +1,6 @@
 /// Lessons for Sight-Reading Phrases, in order. In bass clef, like the mode's default.
 public enum SightReadingLessons {
-    public static let all: [Lesson] = [readingByShape, beforeYouPlay, howMelodiesMove]
+    public static let all: [Lesson] = [readingByShape, beforeYouPlay, howMelodiesMove, bothHands, twoLines]
 
     private static let gMajor = KeySignature(fifths: 1)!
     private static let fMajor = KeySignature(fifths: -1)!
@@ -19,6 +19,90 @@ public enum SightReadingLessons {
                              labels: [Int: String] = [:]) -> LessonStep {
         LessonStep(text, staff: bass(melody, key, labels: labels), task: .playInOrder(keys(melody)))
     }
+
+    /// Music for both hands, a text for each.
+    private static func hands(_ right: String, _ left: String) -> ScoreIllustration { ScoreIllustration(right: right, left: left) }
+
+    public static let bothHands = Lesson(
+        id: "sightReading.bothHands",
+        title: "One Melody, Two Hands",
+        summary: "Follow a line as it moves between the staves.",
+        audiences: [.sheetMusic],
+        steps: [
+            LessonStep(
+                "Piano music is written on **two staves**, joined by a brace. The upper one is usually for the right hand, the lower one for the left. Both run at the same time, from left to right.",
+                score: hands("C4 E G E | C4=", "C3= | C3=")
+            ),
+            LessonStep(
+                "Here the hands **take turns**: the melody starts above, goes on below, and comes back. While one hand plays, the other has a **rest**.",
+                score: hands("C4 D4 E4 F4 | r | E4 D4 C4-", "r | G3 F3 E3 D3 | r")
+            ),
+            LessonStep(
+                "Rests aren’t only silence: they’re time to **get ready**. Look at the next hand’s first note before it’s due, and put its finger there."
+            ),
+            LessonStep(
+                "Play this one, at any speed. Find the left hand’s **G** before you start.",
+                score: hands("E4 F4 G4- | r | D4 D4 C4-", "r | G3 A3 B3- | r"),
+                task: .playInOrder([64, 65, 67, 55, 57, 59, 62, 62, 60])
+            ),
+            LessonStep(
+                "Now the left hand begins. The line climbs from one staff to the other: the last note below is **B**, the first above is **C**, right beside it.",
+                score: hands("r | C4 D4 E4- | D4 B3 C4-", "F3 G3 A3 B3 | r | r"),
+                task: .playInOrder([53, 55, 57, 59, 60, 62, 64, 62, 59, 60])
+            ),
+            LessonStep(
+                "In Practice, this is **Taking Turns** under Hands. Keep the beat going through the change: the line should sound as if one hand played it."
+            ),
+        ],
+        cheatSheet: CheatSheet([
+            "Two staves": "Upper for the right hand, lower for the left, read together from left to right.",
+            "Taking turns": "Follow the **melody** from staff to staff, not one staff at a time.",
+            "Rests": "Time to get the next note **ready**.",
+            "Around middle C": "The top of the lower staff meets the bottom of the upper one. B below, C above, are neighbours.",
+            "Aim": "It sounds as if **one** hand played it.",
+        ])
+    )
+
+    public static let twoLines = Lesson(
+        id: "sightReading.together",
+        title: "Both Hands at Once",
+        summary: "Read upwards, and see how the lines move.",
+        audiences: [.sheetMusic],
+        steps: [
+            LessonStep(
+                "Notes that stand **above each other** are played together. Here a long note below carries two shorter ones above.",
+                score: hands("E4 F4 G4 E4 | D4 E4 C4-", "C3- E3- | G2- C3-")
+            ),
+            LessonStep(
+                "Read each place **from the bottom up**: the lower staff first, then the upper. The first is C below and E above. Play them together.",
+                score: hands("E4 F4 G4 E4 | D4 E4 C4-", "C3- E3- | G2- C3-"),
+                task: .playEach([48, 64])
+            ),
+            LessonStep(
+                "On beat 2 only the right hand moves. On beat 3 both do: **E** below, **G** above. Play that place.",
+                score: hands("E4 F4 G4 E4 | D4 E4 C4-", "C3- E3- | G2- C3-"),
+                task: .playEach([52, 67])
+            ),
+            LessonStep(
+                "Look at how the lines move. In the first bar both go up: **parallel motion**. In the second one goes up and the other down: **contrary motion**. Often one simply stays: **oblique motion**.",
+                score: hands("C4 D4 E4- | C4 D4 E4-", "C3 D3 E3- | E3 D3 C3-")
+            ),
+            LessonStep(
+                "Contrary motion tends to suit the hands best, as both use the same fingers at the same time. In parallel motion one hand goes towards its thumb while the other goes away from it."
+            ),
+            LessonStep(
+                "To learn a piece: play each hand alone until it’s easy, then put them together **slowly**, in short stretches, and always go one note past the bar line. If it falls apart, slow down instead of stopping."
+            ),
+        ],
+        cheatSheet: CheatSheet([
+            "Together": "What stands **above each other** sounds at the same time.",
+            "Read upwards": "The lower staff first, then the upper.",
+            "Parallel": "Both lines go the same way.",
+            "Contrary": "One up, one down. Often the easiest for the hands.",
+            "Oblique": "One moves, the other stays.",
+            "Practising": "Hands alone, then together slowly, one note **past the bar line**.",
+        ])
+    )
 
     public static let readingByShape = Lesson(
         id: "sightReading.shape",

@@ -94,6 +94,8 @@ public struct LessonStep: Sendable, Equatable {
     public var keyboard: KeyboardIllustration?
     /// A rhythm, with a Listen button that plays it with the click.
     public var rhythm: RhythmIllustration?
+    /// Music on two staves, with a Listen button that plays it as written.
+    public var score: ScoreIllustration?
     /// A drum beat on the step grid, with a Listen button.
     public var groove: Groove?
     /// Shows the pads instead of a piano, these ones tinted and named.
@@ -105,7 +107,7 @@ public struct LessonStep: Sendable, Equatable {
     public var task: LessonTask?
 
     public init(_ text: String, staff: StaffIllustration? = nil, grandStaff: GrandStaffIllustration? = nil,
-                keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil,
+                keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil, score: ScoreIllustration? = nil,
                 groove: Groove? = nil, pads: Set<DrumPiece>? = nil, symbol: String? = nil, sound: [Int] = [],
                 task: LessonTask? = nil) {
         self.text = text
@@ -113,6 +115,7 @@ public struct LessonStep: Sendable, Equatable {
         self.grandStaff = grandStaff
         self.keyboard = keyboard
         self.rhythm = rhythm
+        self.score = score
         self.groove = groove
         self.pads = pads
         self.symbol = symbol
@@ -151,6 +154,22 @@ public struct RhythmIllustration: Sendable, Equatable {
         self.labels = labels
         self.bpm = bpm
     }
+}
+
+/// Music for both hands, written like the included songs: a text per hand (see `IncludedSong`).
+public struct ScoreIllustration: Sendable, Equatable {
+    public var score: Score
+    /// Quarter notes a minute, for Listen.
+    public var bpm: Int
+
+    init(right: String, left: String, bpm: Int = 84) {
+        // Our own text, and every lesson is in the tests.
+        score = try! IncludedSong("lesson", "", "", .easy, bpm: bpm, right: right, left: left).song().score
+        self.bpm = bpm
+    }
+
+    /// What sounds and when, for playing it.
+    public var moments: [SongPassage.Moment] { SongPassage(score).moments }
 }
 
 public struct GrandStaffIllustration: Sendable, Equatable {

@@ -59,6 +59,8 @@ public enum RunFingering {
         case .scale:
             // Its seventh is a black key, where the harmonic minor has a white one for the thumb.
             if isLeft, tonic == 8, scale.type == .naturalMinor { return Pattern([3, 2, 1, 3, 2, 1, 4]).fingers(octaves: octaves) }
+            // Its sixth is black, where the other minors have a white one for the thumb.
+            if !isLeft, tonic == 1 || tonic == 6, scale.type == .melodicMinor { return Pattern([2, 3, 1, 2, 3, 4, 1]).fingers(octaves: octaves) }
             return Self.scale(tonic, isMinor: isMinor, isLeft: isLeft).fingers(octaves: octaves)
         case .arpeggio: return arpeggio(tonic, isMinor: isMinor, isLeft: isLeft).fingers(octaves: octaves)
         case .brokenChords:
@@ -111,7 +113,7 @@ extension ScaleType {
     var isMinorKey: Bool? {
         switch self {
         case .major: false
-        case .naturalMinor, .harmonicMinor: true
+        case .naturalMinor, .harmonicMinor, .melodicMinor: true
         default: nil
         }
     }

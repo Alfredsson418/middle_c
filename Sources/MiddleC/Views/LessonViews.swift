@@ -114,6 +114,8 @@ struct LessonPlayerView: View {
     @State private var readySince = ContinuousClock.now
     /// Times the step's rhythm was played through, clean or not.
     @State private var rhythmTries = 0
+    /// The notes of a step's music that are still to come.
+    @State private var sounding: [Task<Void, Never>] = []
 
     enum Feedback: Equatable {
         case right
@@ -210,6 +212,7 @@ struct LessonPlayerView: View {
             enter(store.progress.startStep(for: lesson))
         }
         .onDisappear {
+            sounding.forEach { $0.cancel() }
             lessonInput.end(inputOwner)
         }
     }
@@ -219,6 +222,8 @@ struct LessonPlayerView: View {
         if let illustration = step.rhythm {
             RhythmStaffView(pattern: illustration.pattern, results: rhythm.run?.judge.results ?? [], labels: illustration.labels)
                 .frame(maxHeight: 200)
+        } else if let illustration = step.score {
+            ScoreView(score: illustration.score).frame(maxHeight: 300)
         } else if let groove = step.groove {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !lessonInput.groove.isRunning)) { _ in
                 StepGridView(groove: groove, marks: hitMarks(groove), playhead: playhead(groove))
@@ -397,6 +402,8 @@ struct LessonPlayerView: View {
         guard lesson.steps.indices.contains(newIndex) else { return }
         rhythm.cancel()
         lessonInput.groove.cancel()
+        sounding.forEach { $0.cancel() }
+        sounding = []
         rhythmTries = 0
         index = newIndex
         readySince = .now
@@ -433,6 +440,14 @@ struct LessonPlayerView: View {
             feedback = nil
             rhythm.listen(settings.value.rhythmTake(illustration.pattern, bpm: illustration.bpm, tolerance: .zero)) { length in
                 sound.play(60, length: length)
+            }
+            return
+        }
+        if let illustration = step.score {
+            sounding.forEach { $0.cancel() }
+            let tick = Duration.seconds(60 / Double(illustration.bpm)) / Score.ticksPerQuarter
+            sounding = illustration.moments.flatMap { moment in
+                zip(moment.keys, moment.ticks).compactMap { sound.play(UInt8(clamping: $0), after: delay + tick * moment.tick, length: tick * $1 * 0.92) }
             }
             return
         }
@@ -505,7 +520,7 @@ private struct LessonFooter: View {
                     .disabled(soundOff)
                     .help(soundOff ? "Sound is off (Settings → Sound)" : "Hear the beat with the click (Space)")
             }
-            if !step.sound.isEmpty {
+            if !step.sound.isEmpty || step.score != nil {
                 Button("Listen", systemImage: "speaker.wave.2", action: listen)
                     .keyboardShortcut(.space, modifiers: [])
                     .disabled(soundOff)

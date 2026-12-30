@@ -114,6 +114,7 @@ import Testing
     @Test func spellings() {
         #expect(names("A", .naturalMinor) == "A B C D E F G")
         #expect(names("A", .harmonicMinor) == "A B C D E F G♯")
+        #expect(names("A", .melodicMinor) == "A B C D E F♯ G♯" && names("C", .melodicMinor) == "C D E♭ F G A B")
         #expect(names("C", .majorPentatonic) == "C D E G A")
         #expect(names("A", .minorPentatonic) == "A C D E G")
         #expect(names("A", .blues) == "A C D E♭ E G")

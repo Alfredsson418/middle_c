@@ -1,6 +1,6 @@
 /// Lessons for Rhythm Reading, in order. Try-it steps are played with the click, on any key.
 public enum RhythmLessons {
-    public static let all: [Lesson] = [beatsAndNotes, bars, eighths, offBeats, swing, sixteenths, grid, swingAmount]
+    public static let all: [Lesson] = [beatsAndNotes, bars, eighths, offBeats, swing, sixteenths, grid, swingAmount, triplets, compound]
 
     private static func rhythm(_ bars: [RhythmFigure]..., per beatsPerBar: Int = 4,
                                labels: RhythmIllustration.Labels = .counting, bpm: Int = 70, feel: RhythmFeel = .straight) -> RhythmIllustration {
@@ -10,6 +10,100 @@ public enum RhythmLessons {
     private static func play(_ text: String, _ rhythm: RhythmIllustration) -> LessonStep {
         LessonStep(text, rhythm: rhythm, task: .playRhythm)
     }
+
+    public static let triplets = Lesson(
+        id: "rhythm.triplets",
+        title: "Triplets",
+        summary: "Three even notes where there are usually two.",
+        audiences: [.improvising, .production],
+        steps: [
+            LessonStep(
+                "A beat usually splits in two. In a **triplet** it splits in **three** even parts. The notes look like eighths, with a small **3** above them.",
+                rhythm: rhythm([.quarter, .eighthTriplet, .quarter, .eighthTriplet], bpm: 66)
+            ),
+            play(
+                "Say **1-trip-let**, all three the same length, and land on the next click. Play it.",
+                rhythm([.quarter, .eighthTriplet, .quarter, .quarter], bpm: 60)
+            ),
+            play(
+                "Now two, then three. The beat stays where it is; only what’s inside it changes.",
+                rhythm([.quarter, .eighths, .quarter, .eighthTriplet], [.eighths, .eighthTriplet, .half], bpm: 60)
+            ),
+            play(
+                "A quarter and an eighth can share a triplet too: **long-short**, on **1** and **let**. It’s what swung eighths sound like, written out.",
+                rhythm([.quarterEighthTriplet, .quarter, .quarterEighthTriplet, .quarter], bpm: 60)
+            ),
+            LessonStep(
+                "A **quarter-note triplet** is wider: three even notes over **two** beats. Count two small triplets and play every other part: **1** trip **let** 2 **trip** let.",
+                rhythm: rhythm([.quarterTriplet, .quarter, .quarter], bpm: 60)
+            ),
+            play(
+                "Try it. The first note is on the click, and the second beat falls between the other two.",
+                rhythm([.quarterTriplet, .quarter, .quarter], bpm: 60)
+            ),
+            LessonStep(
+                "When you **improvise**, one triplet among eighths gives a line a turn or a roll. In a **DAW**, choose a triplet grid, often written **1/8T**: it has 12 steps to a 4/4 bar instead of 8."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            rhythm: rhythm([.eighthTriplet, .quarterEighthTriplet, .quarterTriplet]),
+            [
+                "Triplet": "**Three** even notes in the time of two. A small 3 marks them.",
+                "Counting": "**1-trip-let**, 2-trip-let.",
+                "Long-short": "Quarter and eighth: on **1** and **let**, like swing.",
+                "Quarter-note triplet": "Three even notes over **two** beats: 1, let, trip.",
+                "Between twos and threes": "The beat stays; only its inside changes.",
+                "In a DAW": "A triplet grid, such as **1/8T**: 12 steps in a 4/4 bar.",
+            ]
+        )
+    )
+
+    public static let compound = Lesson(
+        id: "rhythm.compound",
+        title: "6/8 and Its Relatives",
+        summary: "Beats that split in three.",
+        audiences: [.sheetMusic, .improvising, .production],
+        steps: [
+            LessonStep(
+                "**6/8** has six eighth notes in a bar. They’re felt in **two groups of three**, so there are two big beats, and each lasts a **dotted quarter**. Time like this is called **compound**.",
+                rhythm: rhythm([.compoundEighths, .compoundEighths], [.compoundBeat, .compoundBeat], per: 2, bpm: 56)
+            ),
+            play(
+                "The click is on **1** and **4**. Count all six evenly, and play.",
+                rhythm([.compoundEighths, .compoundEighths], [.compoundBeat, .compoundBeat], per: 2, bpm: 50)
+            ),
+            LessonStep(
+                "**3/4** has six eighths as well, but in **three groups of two**. The beams show which it is. Listen to this one, then go back and listen to 6/8.",
+                rhythm: rhythm([.eighths, .eighths, .eighths], [.quarter, .quarter, .quarter], per: 3, bpm: 84)
+            ),
+            play(
+                "**Quarter and eighth**, long-short, is what gives a jig or a lullaby its rocking. Play on 1, 3, 4 and 6.",
+                rhythm([.compoundLongShort, .compoundLongShort], [.compoundHold], per: 2, bpm: 50)
+            ),
+            play(
+                "With a dot it leans a little more: the short note comes just before 3.",
+                rhythm([.compoundDotted, .compoundBeat], [.compoundLongShort, .compoundBeat], per: 2, bpm: 42)
+            ),
+            LessonStep(
+                "**9/8** has three such beats and **12/8** four. Slow blues, gospel and soul ballads are often in 12/8.",
+                rhythm: rhythm([.compoundBeat, .compoundEighths, .compoundBeat, .compoundEighths], per: 4, bpm: 60)
+            ),
+            LessonStep(
+                "In slow pieces six even counts may be easier than two. In a **DAW**, set the time signature to 6/8 or 12/8, or keep 4/4 with a triplet grid: 12/8 and 4/4 in triplets sound the same."
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            rhythm: rhythm([.compoundLongShort, .compoundEighths], per: 2),
+            [
+                "6/8": "Six eighths in **two** groups of three.",
+                "The beat": "A **dotted quarter**: count 1 2 3 4 5 6, and lean on **1** and **4**.",
+                "Not 3/4": "That’s three groups of **two**. The beams show it.",
+                "Long-short": "Quarter and eighth: 1, 3, 4, 6.",
+                "9/8 and 12/8": "**Three** and **four** beats of three eighths.",
+                "In a DAW": "12/8, or 4/4 with a **triplet** grid.",
+            ]
+        )
+    )
 
     public static let beatsAndNotes = Lesson(
         id: "rhythm.beats",

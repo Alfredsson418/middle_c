@@ -1,6 +1,6 @@
 /// Lessons for Key Signatures, in order.
 public enum KeySignatureLessons {
-    public static let all: [Lesson] = [whatItIs, namingTheKey, minorKeys]
+    public static let all: [Lesson] = [whatItIs, namingTheKey, minorKeys, changingKey]
 
     private static let gMajor = KeySignature(fifths: 1)!
     private static let dMajor = KeySignature(fifths: 2)!
@@ -131,6 +131,56 @@ public enum KeySignatureLessons {
                 "Up to two": "G (F♯), D (F♯ C♯), F (B♭), B♭ (B♭ E♭).",
             ]
         )
+    )
+
+    public static let changingKey = Lesson(
+        id: "keySignatures.changing",
+        title: "Changing Key",
+        summary: "How music moves to another home, and how to notice.",
+        audiences: [.sheetMusic, .improvising, .production],
+        steps: [
+            LessonStep(
+                "Longer pieces rarely stay in one key. Moving to another is called a **modulation**: a new note becomes home. It makes a middle part sound new, and the return feel like coming back."
+            ),
+            LessonStep(
+                "The nearest keys share all their notes but one: those with **one sign more or fewer**. From C major that’s **G** and **F**, and the relative minors **Am**, **Em** and **Dm**."
+            ),
+            LessonStep(
+                "From C to **G**, a single note changes: F becomes **F♯**. When every F in a passage has a sharp, the music has moved. Play F♯.",
+                staff: StaffIllustration(clef: .treble, notes: [note("F#4", .treble)]),
+                task: .play([66])
+            ),
+            LessonStep(
+                "From C to **F**, B becomes **B♭**. Play it.",
+                staff: StaffIllustration(clef: .treble, notes: [note("Bb4", .treble)]),
+                task: .play([70])
+            ),
+            LessonStep(
+                "A smooth change goes through a chord that’s in **both** keys, a **pivot chord**. Am is in C and in G. After it comes the new key’s V7, and then its I: **C, Am, D7, G**.",
+                sound: [60, 64, 67, 57, 60, 64, 62, 66, 72, 67, 71, 74]
+            ),
+            LessonStep(
+                "Play the chord that settles it, **D7**: with F♯ and C it can only belong to G.",
+                keyboard: KeyboardIllustration(labels: [62: "D"]),
+                sound: [62, 66, 69, 72],
+                task: .playEach([62, 66, 69, 72])
+            ),
+            LessonStep(
+                "**On paper**, a short visit is written with accidentals. For a longer stay there’s a double bar line and a **new key signature**. Look through a piece for both before you begin."
+            ),
+            LessonStep(
+                "Many songs simply **lift** the last chorus a half or a whole step, with no pivot at all. In a DAW you select its notes and move them up 1 or 2 semitones; at the piano, everything gets a new shape under the hand."
+            ),
+        ],
+        cheatSheet: CheatSheet([
+            "Modulation": "Another note becomes **home**.",
+            "Nearest keys": "One sign more or fewer, and their relative minors. From C: G, F, Am, Em, Dm.",
+            "C to G": "F becomes **F♯**.",
+            "C to F": "B becomes **B♭**.",
+            "Pivot chord": "One that’s in **both** keys, then the new V7 and I: C, Am, D7, G.",
+            "On paper": "Accidentals for a visit, a double bar line and a new signature for a stay.",
+            "A lift": "The last chorus a half or whole step up, all at once.",
+        ])
     )
 
     public static let minorKeys = Lesson(
