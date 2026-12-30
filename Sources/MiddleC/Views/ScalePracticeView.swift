@@ -112,6 +112,17 @@ private struct ScaleRunMenu: View {
                     }
                 }
             }
+            Section("Play") {
+                ForEach(RunFigure.allCases, id: \.self) { figure in
+                    Toggle(figure.title, isOn: $settings.figures.including(figure))
+                }
+            }
+            Section("Hands") {
+                ForEach(RunHands.allCases, id: \.self) { hands in
+                    Toggle(hands.title, isOn: $settings.hands.including(hands))
+                }
+            }
+            Toggle("Finger Numbers", isOn: $settings.showsFingers)
             Picker("Keys", selection: $settings.maxAccidentals) {
                 ForEach(Array(ScaleSettings.accidentalChoices), id: \.self) { Text(ScaleKeysLabel.text($0)).tag($0) }
             }
@@ -124,7 +135,7 @@ private struct ScaleRunMenu: View {
                 ForEach(DroneKind.allCases, id: \.self) { Text($0.title) }
             }
         }
-        .help("Which scales, how many octaves, and the drone")
+        .help("Which scales and hands, how many octaves, and the drone")
     }
 }
 
@@ -132,18 +143,19 @@ private struct ScaleRunMenu: View {
 
 private struct ScaleRunContent: View {
     @Environment(ScaleRunController.self) private var quiz
+    @Environment(SettingsStore.self) private var settings
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(quiz.session.currentItem?.scale.name ?? " ")
+            Text(quiz.session.currentItem?.name ?? " ")
                 .font(.system(size: 48, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.scale.name)" } ?? "")
+                .accessibilityLabel(quiz.session.currentItem.map { "Play \($0.name), \($0.hands.title.lowercased())" } ?? "")
             if let item = quiz.session.currentItem {
                 ScaleRunStaff(item: item, played: quiz.session.judge?.played ?? [], progress: quiz.session.judge?.progress ?? 0,
-                              attempt: quiz.lastAttempt)
-                    .frame(maxWidth: 760, maxHeight: 200)
+                              attempt: quiz.lastAttempt, showsFingers: settings.value.scalePractice.showsFingers)
+                    .frame(maxWidth: 760, maxHeight: item.hands == .both ? 280 : 200)
                 ScaleRunFeedback(item: item, attempt: quiz.lastAttempt, hint: quiz.hint)
                     .frame(height: 130)
             }
@@ -158,16 +170,25 @@ struct ScaleRunStaff: View {
     let played: [Int]
     let progress: Int
     let attempt: ScaleRunController.Attempt?
+    var showsFingers = true
 
     var body: some View {
         let missed = missed
         let indices = item.writtenIndices
         let next = attempt == nil && progress < indices.count ? indices[progress] : nil
-        let events = item.written.enumerated().map { index, pitch in
+        let written = item.written, below = item.writtenBelow
+        let fingers = showsFingers ? item.fingers : nil, fingersBelow = showsFingers ? item.fingersBelow : nil
+        let events = written.indices.flatMap { index in
             let color: Color = missed.contains(index) ? .orange : isPlayed(index) ? .green : .primary
-            return StaffEvent(clef: .treble, notes: [StaffNote(pitch: pitch, color: color)], color: color)
+            var event = StaffEvent(clef: item.clef, notes: [StaffNote(pitch: written[index], color: color)], color: color)
+            event.finger = fingers?[index]
+            guard let below else { return [event] }
+            var other = StaffEvent(clef: .bass, notes: [StaffNote(pitch: below[index], color: color)], color: color)
+            other.finger = fingersBelow?[index]
+            other.isWithPrevious = true
+            return [event, other]
         }
-        StaffView(kind: .single(.treble), events: events, cursor: next)
+        StaffView(kind: below == nil ? .single(item.clef) : .grand, events: events, cursor: next.map { below == nil ? $0 : 2 * $0 })
     }
 
     private func isPlayed(_ index: Int) -> Bool { attempt != nil || progress > index }
@@ -193,11 +214,11 @@ struct ScaleRunFeedback: View {
     var body: some View {
         VStack(spacing: 4) {
             if let attempt {
-                if attempt.isCorrect, let evenness = Evenness(onsets: attempt.onsets) {
+                if attempt.isCorrect, let evenness = item.evenness(attempt.onsets) {
                     Text(evenness.rating.title)
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(evenness.rating >= .even ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
-                    Text(detail(evenness)).foregroundStyle(.secondary)
+                    Text(detail(evenness, handGap: item.handGap(attempt.onsets))).foregroundStyle(.secondary)
                     GapChart(evenness: evenness).frame(maxWidth: 520, maxHeight: 60).padding(.top, 4)
                 } else {
                     Text("You found every note, after \(attempt.slips)").font(.title2.weight(.semibold))
@@ -206,7 +227,7 @@ struct ScaleRunFeedback: View {
             } else if let hint {
                 Text(hint).foregroundStyle(.secondary)
             } else {
-                Text(item.goesDown ? "Up to the top and back down, starting in any octave" : "Up to the top, starting in any octave")
+                Text("\(item.hands.title), up to the top\(item.goesDown ? " and back down" : ""), \(item.hands == .both ? "where it’s written" : "starting in any octave")")
                     .foregroundStyle(.tertiary)
             }
         }
@@ -214,8 +235,9 @@ struct ScaleRunFeedback: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func detail(_ evenness: Evenness) -> String {
+    private func detail(_ evenness: Evenness, handGap: Duration?) -> String {
         let speed = "\(evenness.notesPerSecond.formatted(.number.precision(.fractionLength(1)))) notes a second"
+            + (handGap.map { " · hands \(Int(($0.seconds * 1000).rounded())) ms apart" } ?? "")
         guard let index = evenness.longestWait else { return speed }
         let isDown = item.goesDown && index > item.pitches.count / 2
         return "\(speed) · longest wait before \(item.pitches[index].pitchClassName)\(item.goesDown ? isDown ? " on the way down" : " on the way up" : "")"
@@ -253,8 +275,9 @@ private struct ScaleRunKeyboard: View {
 
     var body: some View {
         let typing = input.musicalTyping
-        let written = quiz.session.currentItem?.written.map(\.midiNumber) ?? [60, 72]
-        let range = PianoLayout.displayRange(covering: [written[0]...written.last!] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
+        let item = quiz.session.currentItem
+        let written = item.map { ($0.written + ($0.writtenBelow ?? [])).map(\.midiNumber) } ?? [60, 72]
+        let range = PianoLayout.displayRange(covering: [written.min()!...written.max()!] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                              minimumOctaves: 3)
         PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: quiz.lastAttempt == nil ? quiz.marks : [:],
                           keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
@@ -293,29 +316,52 @@ struct ScaleRunHeatmap: View {
     let settings: ScalePracticeSettings
     let book: StatsBook
 
-    private var shownTypes: [MiddleCCore.ScaleType] {
-        MiddleCCore.ScaleType.allCases.filter { type in
-            settings.types.contains(type)
-                || Scale.tonics(for: type).contains { book.entries[ScaleRunItem.statsKey(Scale(tonic: $0, type: type))] != nil }
+    private struct Group: Hashable {
+        let type: MiddleCCore.ScaleType, figure: RunFigure, hands: RunHands
+
+        /// "Major", "Minor arpeggios, left hand".
+        var title: String {
+            let what = switch figure {
+            case .scale: type.title
+            case .arpeggio, .brokenChords: "\(type == .major ? "major" : "minor") \(figure.title.lowercased())"
+            }
+            return (hands == .right ? what : "\(what), \(hands.title.lowercased())").capitalizedFirst
         }
+    }
+
+    private var shown: [Group] {
+        let practised = Set(settings.candidates().map { Group(type: $0.scale.type, figure: $0.figure, hands: $0.hands) })
+        let all = RunFigure.allCases.flatMap { figure in
+            MiddleCCore.ScaleType.allCases.filter { figure == .scale || [.major, .naturalMinor].contains($0) }.flatMap { type in
+                RunHands.allCases.map { Group(type: type, figure: figure, hands: $0) }
+            }
+        }
+        return all.filter { group in
+            practised.contains(group) || Scale.tonics(for: group.type).contains { book.entries[key($0, group)] != nil }
+        }
+    }
+
+    private func key(_ tonic: PitchName, _ group: Group) -> String {
+        ScaleRunItem.statsKey(Scale(tonic: tonic, type: group.type), figure: group.figure, hands: group.hands)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            ForEach(shownTypes, id: \.self) { type in
+            ForEach(shown, id: \.self) { group in
+                let type = group.type
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(type.title.capitalizedFirst).font(.headline)
+                    Text(group.title).font(.headline)
                     PageGrid(columns: .fitting(width: 52), spacing: 2) {
                         ForEach(Scale.tonics(for: type), id: \.self) { tonic in
-                            let scale = Scale(tonic: tonic, type: type)
-                            HeatmapCell(label: tonic.description, stats: book.entries[ScaleRunItem.statsKey(scale)], name: scale.name,
+                            let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: group.figure, hands: group.hands)
+                            HeatmapCell(label: tonic.description, stats: book.entries[item.statsKey], name: item.name,
                                         measure: .unevenness)
                                 .frame(height: 42)
                         }
                     }
                 }
             }
-            Text("The percentage is how often the scale was played with every note right. The colour also counts how even those runs were.")
+            Text("The percentage is how often it was played with every note right. The colour also counts how even those runs were.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -330,6 +376,27 @@ struct ScaleRunSettingsForm: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
+            Section {
+                ForEach(RunFigure.allCases, id: \.self) { figure in
+                    Toggle(figure.title, isOn: $settings.value.scalePractice.figures.including(figure))
+                }
+            } header: {
+                Text("Play")
+            } footer: {
+                Text("Arpeggios and broken chords use the chord of each major or minor key.")
+            }
+
+            Section {
+                ForEach(RunHands.allCases, id: \.self) { hands in
+                    Toggle(hands.title, isOn: $settings.value.scalePractice.hands.including(hands))
+                }
+                Toggle("Show finger numbers", isOn: $settings.value.scalePractice.showsFingers)
+            } header: {
+                Text("Hands")
+            } footer: {
+                Text("The fingers are the usual ones for major and minor keys. The app can’t see which finger you use.")
+            }
+
             Section {
                 Picker("Length", selection: $settings.value.scalePractice.octaves) {
                     ForEach(Array(ScalePracticeSettings.octaveChoices), id: \.self) { Text($0 == 1 ? "One octave" : "\($0) octaves").tag($0) }

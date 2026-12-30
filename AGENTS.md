@@ -150,6 +150,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Both hands**: a `PhraseItem` with `hands` has a two-staff `Score`; `HandsGenerator` makes it up. Notes that start together
   are a moment (`moments`), answered with `ExpectedAnswer.groups`. The `hands` snapshot sheet shows both kinds.
 - **Scale Practice** (`Sources/MiddleCCore/ScalePractice/`): `ExpectedAnswer.run` is a sequence that stays in the octave it starts in.
+  A `ScaleRunItem` is a scale, an arpeggio or broken chords (`RunFigure`), for one hand or both (`RunHands`; both are `.groups`, as written, and
+  `StaffEvent.isWithPrevious` draws the lower hand under the upper). Its stats key gets a suffix for all but a right-hand scale. `RunFingering` has the
+  usual fingers for major and minor keys; `ScalePracticeTests` checks that they can be played.
   `Evenness` needs no click: it compares `Attempt.onsets` with the steady pace that fits them best. Its stats keep the unevenness
   (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
   own.

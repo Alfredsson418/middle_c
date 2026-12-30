@@ -1,6 +1,6 @@
 extension LearningPath {
     /// In the order they're shown: the shared start, then the paths for different kinds of player.
-    public static let all = [firstSteps, sheetMusic, improvising, producing]
+    public static let all = [firstSteps, sheetMusic, goingFurther, improvising, producing]
 
     public static func stage(id: String) -> PathStage? { all.lazy.flatMap(\.stages).first { $0.id == id } }
 
@@ -63,8 +63,21 @@ extension LearningPath {
                       practice: .rhythm("Eighths and off-beats with swing", level: .offbeats, feel: .swing)),
             PathStage("writtenInversions", "Inversions", lessons: ["chords.dimAug", "chords.inversions"],
                       practice: .writtenChords("Chords and their inversions", qualities: [.major, .minor, .diminished], inversions: true)),
-            PathStage("longMelodies", "Longer Melodies", lessons: ["scales.twoAccidentals", "technique.interpreting", "technique.styles", "technique.memory"],
+            PathStage("longMelodies", "Longer Melodies", lessons: ["scales.twoAccidentals"],
                       practice: .melodies("Long melodies, up to two signs", clef: .bass, length: .long, maxAccidentals: 2)),
+        ])
+
+    /// After Sheet Music: technique and theory for real pieces.
+    public static let goingFurther = LearningPath(
+        id: "goingFurther", title: "Going Further", summary: "After Sheet Music: the technique and harmony behind longer pieces.",
+        stages: [
+            PathStage("blackKeyScales", "Scales with Black Keys", lessons: ["scalePractice.everyKey"],
+                      practice: .evenScales("Major scales, up to three signs, each hand", maxAccidentals: 3, hands: [.right, .left])),
+            .arpeggios,
+            PathStage("bothHandsScales", "Scales with Both Hands", lessons: ["scalePractice.together"],
+                      practice: .evenScales("Major and minor scales, hands together", types: [.major, .harmonicMinor], hands: [.both])),
+            PathStage("musicality", "From Notes to Music", lessons: ["technique.interpreting", "technique.styles", "technique.memory"],
+                      practice: .dynamics("Every shape of a line", shapings: Set(Shaping.allCases))),
         ])
 
     /// For playing without a page: the ear first, then the scales and chords to play with.
@@ -99,6 +112,7 @@ extension LearningPath {
             .shaping,
             .sevenths,
             .smallMoves,
+            .arpeggios,
             .colours,
             .pedal,
             PathStage("bluesAndModes", "Blues and Modes", lessons: ["scales.blues", "scales.modes"],
@@ -165,6 +179,8 @@ extension PathStage {
         practice: .connection("Joined, short, and two and two", joinings: [.legato, .staccato, .slurs, .mixed]))
     static let pedal = PathStage("pedal", "The Sustain Pedal", lessons: ["connection.pedal", "connection.changing"],
         practice: .connection("Pedal with each harmony", joinings: [.ring, .changes, .bass]))
+    static let arpeggios = PathStage("arpeggios", "Arpeggios", lessons: ["scalePractice.arpeggios"],
+        practice: .evenScales("Arpeggios and broken chords", types: [.major, .naturalMinor], figures: [.arpeggio, .brokenChords]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],
         practice: .rhythm("Eighths, dots and off-beats", level: .offbeats))
     static let swing = PathStage("swing", "Playing with Swing", lessons: ["rhythm.swing", "rhythm.swingAmount"],
@@ -222,10 +238,16 @@ extension PathPractice {
     }
 
     /// One octave up and down, over a drone as loud as the player has it.
-    static func evenScales(_ title: String) -> PathPractice {
+    static func evenScales(_ title: String, types: Set<ScaleType> = [.major], maxAccidentals: Int = 1, figures: Set<RunFigure> = [.scale],
+                           hands: Set<RunHands> = [.right]) -> PathPractice {
         PathPractice(ScaleRunItem.mode, title) { settings in
             let own = settings.scalePractice
             settings.scalePractice = ScalePracticeSettings()
+            settings.scalePractice.types = types
+            settings.scalePractice.maxAccidentals = maxAccidentals
+            settings.scalePractice.figures = figures
+            settings.scalePractice.hands = hands
+            settings.scalePractice.showsFingers = own.showsFingers
             settings.scalePractice.droneIsOn = own.droneIsOn
             settings.scalePractice.droneVolume = own.droneVolume
         }

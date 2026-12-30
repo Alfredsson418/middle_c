@@ -799,6 +799,10 @@ enum Snapshots {
         return VStack(spacing: 16) {
             ScaleRunStaff(item: one, played: Array(keys.prefix(3)), progress: 3, attempt: nil).frame(height: 150)
             ScaleRunStaff(item: two, played: Array(two.pitches.map(\.midiNumber).prefix(18)) + [60], progress: 18, attempt: nil).frame(height: 170)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("Bb")!, type: .major), hands: .both), played: [], progress: 0, attempt: nil).frame(height: 260)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("C")!, type: .major), hands: .both, octaves: 2), played: [60, 36], progress: 1, attempt: nil).frame(height: 260)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("E")!, type: .major), figure: .brokenChords, hands: .left), played: [], progress: 0, attempt: nil).frame(height: 160)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("F#")!, type: .naturalMinor), figure: .arpeggio, octaves: 2), played: [], progress: 0, attempt: nil).frame(height: 160)
             ScaleRunFeedback(item: one, attempt: waited).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)
