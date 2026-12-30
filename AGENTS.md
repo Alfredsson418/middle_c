@@ -196,6 +196,9 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `ConnectionReading` judges that against how the line is meant to be joined (`Joining`), in words. `ConnectionItem.example` is how it could be played: the
   chart, Listen and the tests use it. It has no time either. A lesson's `.pressPedal` never holds anyone back, as not everyone has one.
   The `connection` snapshot sheet shows every way.
+- **Technique** (`TechniqueLessons`) is lessons about what the app can't judge: posture, tension, fingers, practising, interpretation. It's a
+  `PracticeMode` without `practice`, so nothing is asked or recorded: use `PracticeMode.practised(on:)` where that matters (daily session, Progress).
+  Each step says what to look, feel or listen for, and may show a `symbol`. Say plainly that the app can't check it, and that pain means stop.
 - **Endless** (`Sources/MiddleCCore/Endless/`): one page with four `EndlessSkill`s, and a level for each `EndlessTrack` (reading has one per
   hand and one for both) in `StatsBook.endlessLevels`. Steps are data: an `EndlessPlan` per track, an ordered list of `EndlessChange`s that each
   make one thing harder, then longer and busier for ever. A step's demand is all that may come up, and what's new surely does:

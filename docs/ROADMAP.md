@@ -60,6 +60,7 @@ place in the order are under [Future work](#future-work).
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
 | Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor; ⇧ in Musical Typing | Done |
 | Legato and Pedal: seven ways of joining notes, four with the fingers and three with the pedal, judged by when keys and pedal come up; says where the gap or the blur was; stats per way; three lessons | Done |
+| Technique: seven lessons on what the app can't judge (sitting, loose hands, choosing fingers, practising, interpreting, styles, memory and performing), in a section without practice | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
 key carries its mode's prefix, and the sidebar comes from a mode registry. G2 is done too: `StaffView` draws chords

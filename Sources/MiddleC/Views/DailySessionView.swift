@@ -15,7 +15,7 @@ struct DailySessionView: View {
             } else if let block = session.current, let practice = WarmUp.practice(block) {
                 PathPracticeScreen(id: "warmUp:\(block.mode)", practice: practice)
             } else if let mode = session.current.flatMap({ PracticeMode.mode(id: $0.mode) }), session.current?.isLesson == false {
-                mode.practice()
+                mode.practice?()
             } else {
                 // A mode this version doesn't have, from a newer one's session.
                 ContentUnavailableView("This part isn’t available", systemImage: "questionmark.circle",

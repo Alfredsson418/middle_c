@@ -98,13 +98,15 @@ public struct LessonStep: Sendable, Equatable {
     public var groove: Groove?
     /// Shows the pads instead of a piano, these ones tinted and named.
     public var pads: Set<DrumPiece>?
+    /// An SF Symbol, for a step that's about something other than notes and has nothing to draw.
+    public var symbol: String?
     /// MIDI notes played one after another: by a Listen button, and automatically when the step has a task.
     public var sound: [Int]
     public var task: LessonTask?
 
     public init(_ text: String, staff: StaffIllustration? = nil, grandStaff: GrandStaffIllustration? = nil,
                 keyboard: KeyboardIllustration? = nil, rhythm: RhythmIllustration? = nil,
-                groove: Groove? = nil, pads: Set<DrumPiece>? = nil, sound: [Int] = [],
+                groove: Groove? = nil, pads: Set<DrumPiece>? = nil, symbol: String? = nil, sound: [Int] = [],
                 task: LessonTask? = nil) {
         self.text = text
         self.staff = staff
@@ -113,6 +115,7 @@ public struct LessonStep: Sendable, Equatable {
         self.rhythm = rhythm
         self.groove = groove
         self.pads = pads
+        self.symbol = symbol
         self.sound = sound
         self.task = task
     }

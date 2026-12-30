@@ -312,6 +312,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("fiveGrooves", "Five Grooves", "Play five different grooves with every hit on the beat", symbol: "square.grid.3x3.fill", on: .drums) {
             $0.found(DrumSettings.groovesMode).filter { key in Groove.all.contains { $0.statsKey == key } }.count >= 5
         },
+        Milestone("technique", "Mind and Body", "Finish every Technique lesson", symbol: "figure.seated.side.right") { facts in
+            Count(done: TechniqueLessons.all.count { facts.lessons.contains($0.id) }, total: TechniqueLessons.all.count)
+        },
         Milestone("tenLessons", "Ten Lessons", "Finish ten lessons", symbol: "books.vertical", on: nil) { $0.lessons.count >= 10 },
         Milestone("tenDays", "Ten Days of Music", "Practise on ten days, whenever they come", letters: "10", on: nil) { Count(done: $0.book.history.days.count, total: 10) },
         Milestone("fiftyDays", "Fifty Days of Music", "Practise on fifty days, whenever they come", letters: "50", on: nil) { Count(done: $0.book.history.days.count, total: 50) },

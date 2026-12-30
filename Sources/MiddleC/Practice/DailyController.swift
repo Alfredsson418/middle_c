@@ -68,7 +68,7 @@ final class DailyController {
 
     /// What a session can have in it. Loud and Soft takes a keyboard that senses touch.
     var modes: [String] {
-        PracticeMode.modes(of: instrument).map(\.id).filter { settings.value.daily.includes($0) && ($0 != DynamicsItem.mode || !input.midi.devices.isEmpty) }
+        PracticeMode.practised(on: instrument).map(\.id).filter { settings.value.daily.includes($0) && ($0 != DynamicsItem.mode || !input.midi.devices.isEmpty) }
     }
 
     /// Makes a new plan if the day, the settings or the path's next step changed.

@@ -39,7 +39,7 @@ struct ProgressPage: View {
                 Picker("Mode", selection: mode) {
                     Text("All Modes").tag("")
                     Divider()
-                    ForEach(PracticeMode.modes(of: settings.value.instrument)) { Text($0.title).tag($0.id) }
+                    ForEach(PracticeMode.practised(on: settings.value.instrument)) { Text($0.title).tag($0.id) }
                 }
                 .help("Show one mode or all of them")
             }
@@ -303,7 +303,7 @@ private struct ModeTable: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 4)
-                    ForEach(PracticeMode.modes(of: instrument)) { mode in
+                    ForEach(PracticeMode.practised(on: instrument)) { mode in
                         Divider()
                         row(mode)
                     }
