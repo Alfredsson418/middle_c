@@ -119,6 +119,10 @@ extension Score {
         }
         var event = event
         event.notes = kept.sorted { $0.key < $1.key }.map(\.value)
+        event.graces = event.graces.compactMap { note in
+            let pitch = note.pitch.moved(octaves: octaves)
+            return range.contains(pitch.midiNumber) ? Note(pitch) : nil
+        }
         return event
     }
 }

@@ -120,6 +120,7 @@ struct ScoreEngraver {
 
         // Notes, with their stems, that go further out than there's room for anyway.
         var above: CGFloat = 0, below: CGFloat = 0
+        let signs = Set(score.events.filter { $0.ornament != nil && $0.staff == 0 }.map(\.start))
         for (index, event) in score.events.enumerated() {
             if event.isRest, restShifts[index] != 0 {
                 let rest = event.symbol.value.restPositions
@@ -134,7 +135,7 @@ struct ScoreEngraver {
             if event.staff == score.clefs.count - 1 {
                 below = max(below, max(0, (stems[index] == .down ? stem : 0.6) - CGFloat(low) / 2) + (isLower ? numbers + 0.3 : 0))
             }
-            if event.staff == 0 { above = max(above, max(0, CGFloat(high) / 2 - 4 + (stems[index] == .up ? stem : 0.6)) + numbers + 0.3) }
+            if event.staff == 0 { above = max(above, max(0, CGFloat(high) / 2 - 4 + (stems[index] == .up ? stem : 0.6)) + numbers + 0.3 + (signs.contains(event.start) ? 2 : 0)) }
         }
         extraBelow = max(0, below - (score.clefs.count == 1 ? 4 : 1))
         extraAbove = max(0, above - 4)
@@ -143,6 +144,7 @@ struct ScoreEngraver {
         for (index, event) in score.events.enumerated() where !event.isBarRest && score.bar(of: event) < score.barCount {
             var column = columns[score.bar(of: event)][event.start] ?? Column(tick: event.start)
             var ink = event.isRest ? NotationDrawing.Extent(left: 0.7, right: 0.7) : NotationDrawing.extents(of: layouts[index])
+            if let first = Self.graceOffsets(event, layout: layouts[index]).first { ink.left = -first + 0.7 + (event.graces[0].sign == nil ? 0 : 0.9) }
             if event.symbol.isDotted { ink.right += 0.8 }
             if !event.isRest, !beamed.contains(index), event.symbol.value.flagCount > 0, stems[index] == .up { ink.right += 0.9 }
             column.left = max(column.left, ink.left)
@@ -162,6 +164,18 @@ struct ScoreEngraver {
             }
             return row
         }
+    }
+
+    /// How big small notes are.
+    static let graceScale: CGFloat = 0.62
+
+    /// Where an event's small notes stand, left of it.
+    static func graceOffsets(_ event: Score.Event, layout: ChordLayout) -> [CGFloat] {
+        var x = -NotationDrawing.extents(of: layout).left - 0.9
+        return event.graces.reversed().map { note in
+            defer { x -= 1.35 + (note.sign == nil ? 0 : 0.8) }
+            return x
+        }.reversed()
     }
 
     func leadIn(isFirst: Bool) -> CGFloat {
@@ -441,6 +455,8 @@ private struct ScoreRenderer {
             }
             NotationDrawing.drawChord(engraver.layouts[index], geometry: place.geometry, x: place.x, color: color(index),
                                       noteColor: { color(index, $0) }, symbol: event.symbol, stemTip: tips[index], in: &context)
+            if !event.graces.isEmpty { drawGraces(event, index: index, place: place, in: &context) }
+            if let ornament = event.ornament { drawOrnament(ornament, event: index, place: place, tip: tips[index], in: &context) }
             for (note, written) in event.notes.enumerated() where written.isTiedToNext {
                 drawTie(from: index, note: note, places: places, in: &context)
             }
@@ -455,6 +471,42 @@ private struct ScoreRenderer {
                 drawTieCurve(event: index, note: note, from: place.x - 2.6 * s, to: place.x - 0.5 * s, geometry: place.geometry, in: &context)
             }
         }
+    }
+
+    /// Stems up, whatever the note's do. One by itself has a flag, with a line through it when it's crushed in; more share two beams.
+    private func drawGraces(_ event: Score.Event, index: Int, place: Place, in context: inout GraphicsContext) {
+        let clef = score.clefs[event.staff], small = ScoreEngraver.graceScale * s
+        let positions = event.graces.map { clef.staffPosition(of: $0.pitch) }, xs = ScoreEngraver.graceOffsets(event, layout: engraver.layouts[index]).map { place.x + $0 * s }
+        let ys = positions.map { place.geometry.y(forPosition: $0) }, tip = (ys.min() ?? 0) - 2.9 * small
+        for (index, note) in event.graces.enumerated() {
+            let (x, y, position) = (xs[index], ys[index], positions[index])
+            // A staff of its own size, where this position is at the same height.
+            let geometry = StaffGeometry(spacing: small, bottomLineY: y + Double(position) * small / 2)
+            NotationDrawing.drawChord(ChordLayout(signs: [(position, note.sign)], stem: .up), geometry: geometry, x: x, color: .primary, noteColor: { _ in .primary },
+                                      symbol: RhythmSymbol(.eighth), stemTip: event.graces.count > 1 ? tip : nil, in: &context)
+        }
+        let stem = NotationDrawing.stemOffset * small, width = max(1, 0.1 * s)
+        if event.graces.count > 1, let first = xs.first, let last = xs.last {
+            for beam in 0..<2 {
+                context.fill(Path(CGRect(x: first + stem, y: tip + CGFloat(beam) * 0.8 * small, width: last - first, height: 0.45 * small)), with: .color(.primary))
+            }
+        } else if event.hasCrushedGraces, let x = xs.first, let y = ys.first {
+            context.stroke(Path { path in
+                path.move(to: CGPoint(x: x + stem - 0.75 * small, y: y - 1.5 * small))
+                path.addLine(to: CGPoint(x: x + stem + 0.95 * small, y: y - 2.9 * small))
+            }, with: .color(.primary), lineWidth: width)
+        }
+    }
+
+    /// Over the staff, the note and its stem.
+    private func drawOrnament(_ ornament: Ornament, event index: Int, place: Place, tip: CGFloat?, in context: inout GraphicsContext) {
+        let g = place.geometry, layout = engraver.layouts[index], event = score.events[index]
+        var top = min(g.topLineY, g.y(forPosition: layout.heads.map(\.position).max() ?? 4) - 0.5 * s)
+        if engraver.stems[index] == .up, event.symbol.value != .whole {
+            top = min(top, tip ?? NotationDrawing.stemTip(up: true, end: layout.stemEnd?.position ?? 4, geometry: g))
+        }
+        if event.staff == 0 { top -= CGFloat(engraver.fingers[.init(staff: 0, tick: event.start)]?.count ?? 0) * ScoreEngraver.fingerHeight * s }
+        NotationDrawing.draw(ornament, at: CGPoint(x: place.x, y: top - 1.1 * s), s: s, in: &context)
     }
 
     /// Clear of the notes, their stems and beams.

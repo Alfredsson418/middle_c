@@ -102,6 +102,7 @@ extension PracticeSettings {
         case BackingItem.mode: Set(backing.candidates().map(\.statsKey))
         case DynamicsItem.mode: Set(dynamics.candidates().map(\.statsKey))
         case ConnectionItem.mode: Set(connection.candidates().map(\.statsKey))
+        case OrnamentItem.mode: Set(ornaments.candidates().map(\.statsKey))
         case "chords": Set(chords.candidates().map(\.statsKey))
         case "keySignatures": Set(keySignatures.candidates().map(\.statsKey))
         case "rhythm": Set(rhythm.level.figures.map { $0.statsKey(rhythm.heardFeel) })

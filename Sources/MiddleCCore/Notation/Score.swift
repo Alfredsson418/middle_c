@@ -34,6 +34,12 @@ public struct Score: Sendable, Hashable {
         public var isBarRest: Bool
         /// 1 for the lower of two voices that share a staff, whose stems then point down.
         public var voice: Int
+        /// Over the highest note.
+        public var ornament: Ornament?
+        /// Small notes before it, one after another, which take their time from the note.
+        public var graces: [Note] = []
+        /// With a line through them: as short as can be.
+        public var hasCrushedGraces = true
 
         public init(staff: Int, start: Int, symbol: RhythmSymbol, notes: [Note], isBarRest: Bool = false, voice: Int = 0) {
             precondition(symbol.isRest == notes.isEmpty, "a rest has no notes, and anything else has")

@@ -42,7 +42,7 @@ public struct DailyPlanner: Sendable {
     /// Modes that a session doesn't suggest to anyone who hasn't opened them. First Tunes is for beginners, who get to it on the
     /// learning path, Chord Backing takes knowing some
     /// chords, Loud and Soft a keyboard that senses touch, Legato and Pedal often a pedal, and Endless is something to choose for yourself.
-    static let waitToBeOpened: Set<String> = [TuneItem.mode, BackingItem.mode, DynamicsItem.mode, ConnectionItem.mode, EndlessSettings.mode]
+    static let waitToBeOpened: Set<String> = [TuneItem.mode, BackingItem.mode, DynamicsItem.mode, ConnectionItem.mode, OrnamentItem.mode, EndlessSettings.mode]
 
     static func leavingOutUnstarted(_ modes: [String], book: StatsBook) -> [String] {
         let others = modes.filter { !waitToBeOpened.contains($0) || book.history.lastDay(ofMode: $0) != nil }

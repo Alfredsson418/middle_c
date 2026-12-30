@@ -179,7 +179,7 @@ struct ConnectionChart: View {
 }
 
 /// A small piano roll, higher keys further up.
-private struct HoldBars: View {
+struct HoldBars: View {
     let take: ConnectionTake
     let showsPedal: Bool
     let keys: AnyShapeStyle

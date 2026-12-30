@@ -121,6 +121,17 @@ private struct MusicXMLReader {
         var staff: Int, voice: String, start: Int
         var symbol: RhythmSymbol?   // nil for a rest that fills the bar
         var notes: [Score.Note]
+        var ornament: Ornament?
+        var graces: [Score.Note] = []
+        var hasCrushedGraces = true
+    }
+
+    /// The first sign over a note that there is one for.
+    private static func ornament(_ node: XMLNode) -> Ornament? {
+        let signs = node.all("notations").flatMap { $0.all("ornaments") }.flatMap(\.children)
+        // MusicXML's mordent is the one with the line through it.
+        let known: [String: Ornament] = ["trill-mark": .trill, "mordent": .mordent, "inverted-mordent": .upperMordent, "turn": .turn, "delayed-turn": .turn]
+        return signs.lazy.compactMap { known[$0.name] }.first
     }
 
     private mutating func read(_ part: XMLNode) throws -> [StaffPart] {
@@ -130,6 +141,8 @@ private struct MusicXMLReader {
         var barLines = [0]
         var events: [Int: [Score.Event]] = [:]
         var marks: [Int: [DynamicMark]] = [:]
+        // Small notes that wait for theirs, by staff and voice.
+        var graces: [String: (notes: [Score.Note], isCrushed: Bool)] = [:]
         // Wedges that haven't ended yet, by staff and number.
         var open: [String: (tick: Int, staff: Int, isLouder: Bool)] = [:]
         let measures = part.all("measure")
@@ -201,7 +214,15 @@ private struct MusicXMLReader {
                 case "barline":
                     if node["repeat"] != nil || node["ending"] != nil { omit("Repeats aren’t followed: the piece is played once from beginning to end.") }
                 case "note":
-                    if node["grace"] != nil || node["cue"] != nil { omit("Grace notes are left out."); continue }
+                    if node["cue"] != nil { omit("Cue notes, for following another player, are left out."); continue }
+                    let id = "\(node["staff"]?.int ?? 1) \(node["voice"]?.string ?? "1")"
+                    if let grace = node["grace"] {
+                        guard node["chord"] == nil else { omit("Of small chords before a note, only one note is shown."); continue }
+                        guard let pitch = Self.pitch(node["pitch"]) else { continue }
+                        graces[id, default: ([], false)].notes.append(Score.Note(pitch))
+                        if grace.attributes["slash"] == "yes" { graces[id]?.isCrushed = true }
+                        continue
+                    }
                     let duration = node["duration"]?.int ?? 0
                     let isChord = node["chord"] != nil
                     let start = isChord ? chordStart : position
@@ -227,7 +248,13 @@ private struct MusicXMLReader {
                         if isChord, let index = raw.lastIndex(where: { $0.staff == staff && $0.voice == voice && $0.start == at && !$0.notes.isEmpty }) {
                             if !raw[index].notes.contains(where: { $0.pitch.midiNumber == pitch.midiNumber }) { raw[index].notes.append(note) }
                         } else {
-                            raw.append(RawNote(staff: staff, voice: voice, start: at, symbol: symbol, notes: [note]))
+                            var new = RawNote(staff: staff, voice: voice, start: at, symbol: symbol, notes: [note], ornament: Self.ornament(node))
+                            if let small = graces.removeValue(forKey: id) {
+                                if small.notes.count > 4 { omit("Of long runs of small notes, the last four are shown.") }
+                                // More than one are always quick.
+                                (new.graces, new.hasCrushedGraces) = (Array(small.notes.suffix(4)), small.isCrushed || small.notes.count > 1)
+                            }
+                            raw.append(new)
                         }
                     }
                 default: break
@@ -241,6 +268,7 @@ private struct MusicXMLReader {
             for (staff, notes) in Dictionary(grouping: raw, by: \.staff) { events[staff, default: []] += Self.voiced(notes) }
         }
 
+        if !graces.isEmpty { omit("Small notes at the very end are left out.") }
         guard barLines.count > 1 else { throw SongImportError.noNotes }
         return (1...max(1, Self.staffCount(part))).map { staff in
             StaffPart(clef: clefs[staff] ?? (staff == 1 ? .treble : .bass), key: key ?? .none, beats: meter?.0 ?? 4, beatUnit: meter?.1 ?? 4,
@@ -292,9 +320,11 @@ private struct MusicXMLReader {
         let order = Set(kept.map(\.voice)).sorted { (Int($0) ?? 0, $0) < (Int($1) ?? 0, $1) }
         if sounding.isEmpty { kept = kept.filter { $0.voice == order.first } }
         return kept.map { note in
-            Score.Event(staff: 0, start: note.start, symbol: note.symbol ?? RhythmSymbol(.whole, rest: true),
-                        notes: note.notes.sorted { $0.pitch.midiNumber < $1.pitch.midiNumber }, isBarRest: note.symbol == nil,
-                        voice: min(1, order.firstIndex(of: note.voice) ?? 0))
+            var event = Score.Event(staff: 0, start: note.start, symbol: note.symbol ?? RhythmSymbol(.whole, rest: true),
+                                    notes: note.notes.sorted { $0.pitch.midiNumber < $1.pitch.midiNumber }, isBarRest: note.symbol == nil,
+                                    voice: min(1, order.firstIndex(of: note.voice) ?? 0))
+            (event.ornament, event.graces, event.hasCrushedGraces) = (note.ornament, note.graces, note.hasCrushedGraces)
+            return event
         }
     }
 
@@ -316,6 +346,12 @@ extension Score.Event {
             while bar + 1 < barLines.count - 1, events[index].start >= barLines[bar + 1] {
                 bar += 1
                 written = [:]
+            }
+            for note in events[index].graces.indices {
+                let pitch = events[index].graces[note].pitch
+                guard pitch.accidental != written[pitch.diatonicIndex] ?? key.accidental(for: pitch.letter) else { continue }
+                events[index].graces[note].sign = AccidentalSign(pitch.accidental) ?? .natural
+                written[pitch.diatonicIndex] = pitch.accidental
             }
             for note in events[index].notes.indices {
                 let pitch = events[index].notes[note].pitch

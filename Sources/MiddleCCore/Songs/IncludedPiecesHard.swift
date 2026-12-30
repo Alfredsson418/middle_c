@@ -109,8 +109,8 @@ extension IncludedSong {
         IncludedSong("prelude-e-minor", "Prelude in E Minor, Op. 28 No. 4", "Frédéric Chopin", .hard, fifths: 1, bpm: 66,
             right: """
                 B3'. B4'' | B4-. C5 | B4-. C5 | B4-. C5 | B4-. Bb | A4-. B | A4-. B | A4-. B'. A'' | A4-. G#~ |
-                G#4 A' B' D5' C' E4' A' | F#4-. A | F#4-. A | G4' F#' C' B3' D#4' F#' D5't C't B4't | B4-. C5 | B4-. C5 | B4-. C5 |
-                B4'. A#'' A# G5 F#'. E'' | E5' D#' C6' D#5' D#' E' G' B4' | D5' C' E't E4't A't F#. A' | F#4-. A | F#4-.~ F#'. E'' |
+                G#4 A' B' D5' C' E4' A' | F#4-. A | F#4-. (B4)A | G4' F#' C' B3' D#4' F#' D5't C't B4't | B4-. C5 | B4-. C5 | B4-. C5 |
+                B4'. A#'' A# G5:s F#'. E'' | E5' D#' C6' D#5' D#' E' G' B4' | D5' C' E't E4't A't F#. A' | F#4-. (B4)A | F#4-.~ F#'. E'' |
                 E4-. F# | E4-. F# | E4- r- | E4- D#- | E4-.
                 """,
             left: """
@@ -141,8 +141,7 @@ extension IncludedSong {
                 s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | B1+B2- B1+F#2+B- |
                 E1+E2-.
                 """,
-            dynamics: "0p 9:2<9:3 9:3>10 12:2<12:4 12:4>13 13p 16:3>17 17f 17:3>18:3 19p 20:4<21 21>22 24pp",
-            omissions: ["A turn and the grace notes are left out."]),
+            dynamics: "0p 9:2<9:3 9:3>10 12:2<12:4 12:4>13 13p 16:3>17 17f 17:3>18:3 19p 20:4<21 21>22 24pp"),
         IncludedSong("prelude", "Prelude in C", "Johann Sebastian Bach", .hard, bpm: 66,
             right: """
                 r' G4'' C5'' E5'' G4'' C5'' E5'' r' G4'' C5'' E5'' G4'' C5'' E5'' | r' A4'' D5'' F5'' A4'' D5'' F5'' r' A4'' D5'' F5'' A4'' D5'' F5'' |
