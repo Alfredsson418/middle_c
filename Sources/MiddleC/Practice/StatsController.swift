@@ -112,6 +112,13 @@ final class StatsController {
         save()
     }
 
+    func record(_ run: CrossRun) {
+        beginWeek()
+        book.record(run, at: .now, sinceLastAnswer: secondsSinceLastAnswer())
+        answered(mode: CrossRhythmItem.mode, isCorrect: run.isClean)
+        save()
+    }
+
     func record(_ run: KeyRun, of take: GrooveTake) {
         beginWeek()
         book.record(run, of: take, at: .now, sinceLastAnswer: secondsSinceLastAnswer())

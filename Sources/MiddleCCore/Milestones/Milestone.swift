@@ -218,6 +218,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringConnection", "Seamless", "Have every way of joining notes, with fingers and pedal, rated Mastered", symbol: "link.circle", level: .mastery) {
             $0.mastered(of: Set(ConnectionSettings().candidates().map(\.statsKey)))
         },
+        Milestone("masteringCross", "Two Minds", "Master two against three, either way round", symbol: "arrow.triangle.branch", level: .mastery) {
+            $0.mastered(of: Set(CrossRhythmSettings().candidates().map(\.statsKey)))
+        },
         Milestone("masteringOrnaments", "Filigree", "Have every ornament rated Mastered", symbol: "sparkles", level: .mastery) {
             $0.mastered(of: Set(OrnamentSettings().candidates().map(\.statsKey)))
         },
@@ -299,6 +302,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstPedal", "Foot and Hand", "Change the pedal cleanly from chord to chord", symbol: "link") {
             !$0.found(ConnectionItem.mode, suffixes: [Joining.changes.rawValue]).isEmpty
+        },
+        Milestone("firstCross", "Not Difficult", "Play a different rhythm in each hand, both of them even", symbol: "point.3.connected.trianglepath.dotted") {
+            !$0.found(CrossRhythmItem.mode, suffixes: CrossRhythm.allCases.map(\.rawValue)).isEmpty
         },
         Milestone("firstOrnament", "A Little Sparkle", "Play a crushed note, a mordent, a turn or a trill, and let the tune go on in time", symbol: "sparkle") {
             !$0.found(OrnamentItem.mode, suffixes: OrnamentKind.allCases.map(\.rawValue)).isEmpty

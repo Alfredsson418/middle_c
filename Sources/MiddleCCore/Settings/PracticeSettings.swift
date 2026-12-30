@@ -58,6 +58,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var dynamics = DynamicsSettings()
     public var connection = ConnectionSettings()
     public var ornaments = OrnamentSettings()
+    public var crossRhythm = CrossRhythmSettings()
     public var endless = EndlessSettings()
     /// Interval Reading's own settings.
     public var intervals = IntervalSettings()
@@ -162,7 +163,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, jam, firstTunes, namesFade, backing, dynamics, connection, ornaments, endless
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, jam, firstTunes, namesFade, backing, dynamics, connection, ornaments, crossRhythm, endless
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -190,6 +191,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         dynamics = (try? c.decodeIfPresent(DynamicsSettings.self, forKey: .dynamics)) ?? d.dynamics
         connection = (try? c.decodeIfPresent(ConnectionSettings.self, forKey: .connection)) ?? d.connection
         ornaments = (try? c.decodeIfPresent(OrnamentSettings.self, forKey: .ornaments)) ?? d.ornaments
+        crossRhythm = (try? c.decodeIfPresent(CrossRhythmSettings.self, forKey: .crossRhythm)) ?? d.crossRhythm
         endless = (try? c.decodeIfPresent(EndlessSettings.self, forKey: .endless)) ?? d.endless
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales

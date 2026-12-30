@@ -288,6 +288,7 @@ struct ConnectionSettingsForm: View {
             } footer: {
                 Text("Turn these off if you have no pedal. With Musical Typing, ⇧ is one.")
             }
+            OrnamentSettingsSection()
         }
         .formStyle(.grouped)
     }

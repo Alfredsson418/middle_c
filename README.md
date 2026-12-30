@@ -154,6 +154,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
   Then bring out a melody over the rest: in the right hand, in the left, or on top of each chord.
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
+- **Two Against Three**: a different rhythm in each hand, two over three or four over three, with the click; each hand is judged by itself
 - **Ornaments**: crushed and leaning notes, mordents, turns and trills in a short tune, judged by whether they're quick enough and the tune goes on in time
 - **Legato and Pedal**: join the notes of a line, keep them short, or change the pedal with the chords, and see where there was a gap
   or a blur. The pedal exercises take a sustain pedal, or ⇧ on the Mac's keyboard.

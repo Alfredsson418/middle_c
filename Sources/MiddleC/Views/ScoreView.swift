@@ -140,6 +140,9 @@ struct ScoreEngraver {
         extraBelow = max(0, below - (score.clefs.count == 1 ? 4 : 1))
         extraAbove = max(0, above - 4)
 
+        let crossed = Set(score.crossedBars)
+        // For those: the room each staff's notes need by themselves, by tick.
+        var inks: [Int: [Int: Column]] = [:]
         var columns: [[Int: Column]] = Array(repeating: [:], count: score.barCount)
         for (index, event) in score.events.enumerated() where !event.isBarRest && score.bar(of: event) < score.barCount {
             var column = columns[score.bar(of: event)][event.start] ?? Column(tick: event.start)
@@ -147,6 +150,11 @@ struct ScoreEngraver {
             if let first = Self.graceOffsets(event, layout: layouts[index]).first { ink.left = -first + 0.7 + (event.graces[0].sign == nil ? 0 : 0.9) }
             if event.symbol.isDotted { ink.right += 0.8 }
             if !event.isRest, !beamed.contains(index), event.symbol.value.flagCount > 0, stems[index] == .up { ink.right += 0.9 }
+            if crossed.contains(score.bar(of: event)) {
+                var own = inks[event.staff, default: [:]][event.start] ?? Column(tick: event.start)
+                (own.left, own.right) = (max(own.left, ink.left), max(own.right, ink.right))
+                inks[event.staff, default: [:]][event.start] = own
+            }
             column.left = max(column.left, ink.left)
             column.right = max(column.right, ink.right)
             columns[score.bar(of: event)][event.start] = column
@@ -155,6 +163,19 @@ struct ScoreEngraver {
             var row = byTick.values.sorted { $0.tick < $1.tick }
             // A bar of rest in every staff still needs room.
             if row.isEmpty { row = [Column(tick: score.barLines[bar], left: 0, right: 0)] }
+            if crossed.contains(bar) {
+                // True to time, so that each hand looks as even as it sounds. Notes on different staves can be as close as they like.
+                let range = score.barLines[bar]..<score.barLines[bar + 1]
+                let widths = inks.values.map { staff in
+                    let own = staff.values.filter { range.contains($0.tick) }.sorted { $0.tick < $1.tick }
+                    return zip(own, own.dropFirst()).map { ($0.right + Self.gap + $1.left) / CGFloat($1.tick - $0.tick) }.max() ?? 0
+                }
+                let perTick = max(0.3, widths.max() ?? 0)
+                for index in row.indices {
+                    row[index].width = CGFloat((index == row.count - 1 ? range.upperBound : row[index + 1].tick) - row[index].tick) * perTick
+                }
+                return row
+            }
             for index in row.indices {
                 let isLast = index == row.count - 1
                 let end = isLast ? score.barLines[bar + 1] : row[index + 1].tick

@@ -13,7 +13,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("connection", AnyView(connectionSheet)), ("ornaments", AnyView(ornamentSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("connection", AnyView(connectionSheet)), ("ornaments", AnyView(ornamentSheet)), ("cross-rhythm", AnyView(crossRhythmSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -22,7 +22,7 @@ enum Snapshots {
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
                                            ("cheatsheets-3", AnyView(cheatSheetSheet(
                                                ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all + TechniqueLessons.all))),
-                                           ("cheatsheets-4", AnyView(cheatSheetSheet(RhythmLessons.all + OrnamentLessons.all))),
+                                           ("cheatsheets-4", AnyView(cheatSheetSheet(RhythmLessons.all + OrnamentLessons.all + CrossRhythmLessons.all))),
                                            ("lesson-scores", AnyView(lessonScoreSheet)),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
@@ -581,7 +581,7 @@ enum Snapshots {
 
     /// Lesson steps with music for both hands.
     private static var lessonScoreSheet: some View {
-        let steps = (DynamicsLessons.all + OrnamentLessons.all + SightReadingLessons.all).flatMap { lesson in
+        let steps = (DynamicsLessons.all + OrnamentLessons.all + CrossRhythmLessons.all + SightReadingLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.score.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 12) {
@@ -917,6 +917,29 @@ enum Snapshots {
             }
         }
         .frame(width: 900)
+    }
+
+    /// Every cross rhythm: to play, clean, and with the hand that has fewer notes giving in.
+    private static var crossRhythmSheet: some View {
+        VStack(spacing: 18) {
+            ForEach(Array(CrossRhythm.allCases.enumerated()), id: \.offset) { index, rhythm in
+                let item = CrossRhythmItem(rhythm), run = index % 3 == 0 ? nil : crossRun(item, clean: index % 3 == 1)
+                Text(rhythm.detail).font(.headline)
+                CrossRhythmStaff(item: item, run: run).frame(height: 230)
+                if let run { CrossRhythmFeedback(run: run) }
+            }
+        }
+        .frame(width: 860)
+    }
+
+    private static func crossRun(_ item: CrossRhythmItem, clean: Bool) -> CrossRun {
+        var run = CrossRun(item.rhythm, grid: BeatGrid(start: .now, bpm: 50))
+        for (index, moment) in item.moments.enumerated() {
+            let late = !clean && moment.keys.count == 1 && index % 4 == 2 ? item.rhythm.gap : 0
+            for key in moment.keys { run.handle(noteOnAt: run.grid.time(ofBeat: moment.beat + late), key: key) }
+        }
+        run.advance(to: run.end + .seconds(1))
+        return run
     }
 
     /// Every ornament, played well and then too slowly, or not yet.
