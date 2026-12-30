@@ -17,7 +17,7 @@ ifneq (,$(findstring CommandLineTools,$(DEVELOPER_DIR)))
                 -Xlinker -rpath -Xlinker $(CLT_LIBS)
 endif
 
-.PHONY: build run test clean bundle snapshot sound-check install
+.PHONY: build run test clean bundle snapshot sound-check band-samples install
 
 build:
 	swift build -c $(CONFIG)
@@ -41,6 +41,10 @@ snapshot: build
 # Loads the built-in piano, every installed Audio Unit instrument and the MIDI virtual port; plays nothing.
 sound-check: bundle
 	$(APP)/Contents/MacOS/$(APP_NAME) --sound-check
+
+# Every style of the band as a sound file in build/band/, to listen to.
+band-samples: bundle
+	$(APP)/Contents/MacOS/$(APP_NAME) --band-samples build/band
 
 # Builds a release bundle and copies it to $(INSTALL_DIR) as "Middle C.app", replacing an older copy.
 # Stats and settings live outside the bundle, so they carry over.

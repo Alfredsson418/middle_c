@@ -16,7 +16,7 @@ public enum BandStyle: String, CaseIterable, Codable, Sendable {
     /// The tempo it's set to when it's chosen.
     public var usualTempo: Int {
         switch self {
-        case .pop: 96
+        case .pop: 112
         case .blues: 88
         case .swing: 120
         case .lofi: 72
@@ -180,6 +180,12 @@ public struct BandTune: Sendable, Equatable {
                          velocity: Self.touch(velocity, energy: section.energy, bar, step, piece.note))
             }
         }
+        // A chorus in pop opens the hi-hat between the beats.
+        if style == .pop, section.energy == .full, !isLast {
+            notes += (0..<beatsPerBar).map {
+                BandNote(part: .drums, beat: start + Double($0) + 0.5, length: 0.25, note: DrumPiece.openHat.note, velocity: 80)
+            }
+        }
         // What a fill leads up to.
         if sections.count > 1, place == 0, section.energy > .light {
             notes.append(BandNote(part: .drums, beat: start, length: 0.25, note: DrumPiece.crash.note, velocity: section.energy == .full ? 88 : 64))
@@ -206,6 +212,7 @@ public struct BandTune: Sendable, Equatable {
         let start = Double(bar * beatsPerBar)
         var voicing = Self.voicing(of: chords[bar])
         if energy == .full { voicing.append(voicing[0] + 12) }
+        if patterns.addsNinths, let ninth = ninth(of: chords[bar]) { voicing.append(ninth) }
         let hits = patterns.comping[bar % patterns.comping.count]
         // Held back, it leaves out every other one.
         let played = energy == .light ? hits.enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element) : hits
@@ -216,6 +223,13 @@ public struct BandTune: Sendable, Equatable {
                                 velocity: Self.touch(step == 0 ? 72 : 62, energy: energy, bar, step, note))
             }
         }
+    }
+
+    /// A whole step and an octave above the root, if that's a note of the scale.
+    private func ninth(of chord: SpelledChord) -> Int? {
+        let pitchClass = (chord.root.pitchClass + 2) % 12
+        guard Scale(tonic: scale.tonic, type: Self.parent(scale.type)).degree(of: pitchClass) != nil else { return nil }
+        return 64 + (pitchClass - 4 + 12) % 12
     }
 
     /// The two notes that say most about the chord, held above it.

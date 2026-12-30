@@ -27,6 +27,7 @@ make bundle             # build/MiddleC.app
 make install            # release build, copied to /Applications/Middle C.app (INSTALL_DIR=... to change)
 make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png (ONLY=songs for some of them)
 make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port, metronome timing; plays nothing
+make band-samples       # every style of the improvising band as build/band/*.wav, to listen to
 make clean
 ```
 
@@ -153,7 +154,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
   `BandForm` (Core) is how long it goes on: a short loop, 12-bar blues twice, AABA, or verse and chorus, as `BandSection`s with an `Energy` that
   decides how full the band plays. `BandPatterns` is data: bars that take turns, and fills that end sections. Everything else (First Tunes, Chord
-  Backing, call and response) uses the loop, without fills. A style's instruments are in `BandRenderer.program`, its room, tone and tape or record sound in `BandTone`; velocities vary by place, never
+  Backing, call and response) uses the loop, without fills. A style's instruments are in `BandRenderer.program`, its room, tone and tape or record sound in `BandTone`, and pop and lo-fi have synthesised drums (`BandDrums`); velocities vary by place, never
   at random, so a tune always renders the same.
   The style decides the beats in a bar (`beatsPerBar`: a waltz has three) and how long a turn is in call and response (`phraseBeats`).
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes

@@ -12,6 +12,14 @@ enum Main {
             Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]), only: args.dropFirst(flag + 2).first ?? "")
             return
         }
+        if let index = args.firstIndex(of: "--band-samples"), args.indices.contains(index + 1) {
+            let folder = URL(filePath: args[index + 1])
+            Task { @MainActor in
+                do { try await SoundCheck.writeBandSamples(to: folder) } catch { print("✘ \(error)"); exit(1) }
+                exit(0)
+            }
+            RunLoop.main.run()
+        }
         if args.contains("--sound-check") {
             Task { @MainActor in
                 await SoundCheck.run()

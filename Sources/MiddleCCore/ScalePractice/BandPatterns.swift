@@ -18,22 +18,25 @@ struct BandPatterns {
     var comping: [Comping]
     /// How far apart a chord's notes come, as under a guitarist's hand, in beats.
     var strum = 0.0
+    /// The 9th on top of every chord, where the scale has it.
+    var addsNinths = false
     /// How late the snare is, in beats.
     var snareDelay = 0.0
 
     init(_ style: BandStyle) {
         switch style {
         case .pop:
-            drums = [[(.closedHat, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... ..x. x... ....")],
-                     [(.closedHat, "x.o. x.o. x.o. x.oo"), (.snare, ".... X..o .... X..."), (.kick, "X... ..x. ..x. ....")]]
-            turn = [(.closedHat, "x.o. x.o. x.o. ...."), (.snare, ".... X... .... X.xx"), (.kick, "X... ..x. x... ....")]
-            fills = [[(.closedHat, "x.o. x.o. .... ...."), (.snare, ".... X... x.xx ...."), (.highTom, ".... .... .... xx.."),
-                      (.floorTom, ".... .... .... ..xX"), (.kick, "X... ..x. x... x...")],
-                     [(.closedHat, "x.o. x.o. x... ...."), (.snare, ".... X... ..xx x..."), (.lowTom, ".... .... .... .xx."),
-                      (.floorTom, ".... .... .... ...X"), (.kick, "X... ..x. x... ....")]]
-            bass = [[(0, 1.4, .root), (6, 0.4, .root), (8, 1.4, .root), (14, 0.4, .fifth)],
-                    [(0, 1.4, .root), (6, 0.4, .fifth), (8, 0.9, .octave), (12, 0.4, .root), (14, 0.4, .fifth)]]
-            comping = [[(0, 1.4), (6, 0.9), (10, 1.3)], [(0, 1.4), (6, 1.9)]]
+            // The kick on every beat, a clap on 2 and 4, and chords that push ahead of the beat: three, three, two.
+            let kick = (DrumPiece.kick, "X... X... X... X..."), clap = (DrumPiece.clap, ".... X... .... X..."), snare = (DrumPiece.snare, ".... x... .... x...")
+            drums = [[(.closedHat, "o.x. o.x. o.x. o.x."), clap, snare, kick],
+                     [(.closedHat, "o.x. o.x. o.x. o.xo"), clap, snare, (.kick, "X... X... X... X..o")]]
+            turn = [(.closedHat, "o.x. o.x. o.x. ...."), clap, (.snare, ".... x... .... x.ox"), kick]
+            // One builds up, the other drops out just before the next section.
+            fills = [[(.closedHat, "o.x. o.x. .... ...."), (.snare, "o.o. o.o. xxxx xxXX"), (.kick, "X... X... X... X...")],
+                     [(.closedHat, "o.x. o.x. .... ...."), clap, (.snare, ".... x... ..x. ..xX"), (.kick, "X... X... .... ....")]]
+            let steady = [0, 2, 4, 6, 8, 10, 12].map { (step: $0, length: 0.42, tone: BassTone.root) }
+            bass = [steady + [(14, 0.42, .octave)], steady + [(14, 0.42, .fifth)]]
+            comping = [[(0, 0.65), (3, 0.65), (6, 0.9), (10, 0.4), (12, 0.9)], [(0, 0.65), (3, 0.65), (6, 1.4), (12, 0.9)]]
         case .blues:
             drums = [[(.ride, "x.o. x.o. x.o. x.o."), (.snare, ".... X... .... X..."), (.kick, "X... .... X... ....")],
                      [(.ride, "x.o. x.o. x.o. x.o."), (.snare, ".... X... ..o. X..."), (.kick, "X... ..o. X... ....")]]
@@ -68,7 +71,8 @@ struct BandPatterns {
                      [(.closedHat, "o.o. o.o. oooo ...."), (.snare, ".... x... .... x.ox"), (.kick, "X... .... ..x. ....")]]
             bass = [[(0, 1.6, .root), (7, 0.4, .root), (10, 1.2, .fifth)], [(0, 2.2, .root), (10, 0.7, .octave), (14, 0.4, .fifth)]]
             comping = [[(0, 2.3), (10, 1.3)], [(0, 1.6), (7, 2.0)]]
-            strum = 0.04
+            strum = 0.05
+            addsNinths = true
             snareDelay = 0.035
         case .waltz:
             drums = [[(.kick, "X... .... ...."), (.closedHat, ".... x... x..."), (.snare, ".... o... o...")],
@@ -98,8 +102,9 @@ struct BandPatterns {
             switch (energy, piece, style) {
             case (.light, .snare, .pop), (.light, .snare, .blues), (.light, .snare, .lofi): (.sideStick, row.replacingOccurrences("X", with: "x"))
             case (.light, .ride, .blues): (.closedHat, row)
+            case (.light, .clap, .pop): (piece, row.replacingOccurrences("X", with: "o"))
             // Off the hi-hat and on to the ride, for a wider sound.
-            case (.full, .closedHat, .pop), (.full, .closedHat, .waltz): (.ride, row)
+            case (.full, .closedHat, .waltz): (.ride, row)
             default: (piece, row)
             }
         }

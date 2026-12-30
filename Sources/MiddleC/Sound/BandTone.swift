@@ -16,12 +16,17 @@ struct BandTone {
     /// Rounds off what's loud, as tape does. 0 is clean.
     var drive: Float = 0
 
+    /// Drums of our own instead of General MIDI's.
+    var kit: BandDrums.Kit?
+    /// 0…1: how far the others give way to the kick.
+    var ducking: Float = 0
+
     init(_ style: BandStyle) {
         switch style {
-        case .pop: (room, wetness) = (.plate, 14)
+        case .pop: (room, wetness, kit, ducking) = (.plate, 18, .electronic, 0.55)
         case .blues: (room, wetness, highCut, drive) = (.mediumRoom, 14, 9000, 1.5)
         case .swing: (room, wetness, highCut) = (.smallRoom, 22, 7500)
-        case .lofi: (room, wetness, highCut, wobble, crackle, drive) = (.smallRoom, 14, 2800, 0.002, 1, 2.5)
+        case .lofi: (room, wetness, highCut, wobble, crackle, drive, kit, ducking) = (.smallRoom, 14, 2200, 0.0025, 1.5, 2, .dusty, 0.35)
         case .waltz: (room, wetness) = (.mediumHall, 24)
         case .bossa: (room, wetness, highCut) = (.smallRoom, 12, 11_000)
         }

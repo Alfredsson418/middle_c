@@ -53,6 +53,20 @@ enum SoundCheck {
         print("  MIDI destinations: \(MIDIOutputSink.destinations().map(\.name))")
     }
 
+    /// `MiddleC --band-samples <folder>`: every style as a sound file, to listen to and compare.
+    static func writeBandSamples(to folder: URL) async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for style in BandStyle.allCases {
+            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: style == .blues ? .twelveBars : .verseChorus)
+            let sound = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, parts: tune.parts)
+            let url = folder.appending(path: "\(style.rawValue).wav")
+            let file = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: sound.format.sampleRate,
+                                                                   AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16])
+            try file.write(from: sound)
+            print("Wrote \(url.path)")
+        }
+    }
+
     /// Renders each style, and each part of it alone: all must sound, without clipping, and quickly enough to wait for.
     private static func checkBand() async {
         for (style, form) in BandStyle.allCases.flatMap({ style in [BandForm.loop, .verseChorus].map { (style, $0) } }) {

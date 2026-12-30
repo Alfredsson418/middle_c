@@ -22,6 +22,16 @@ import Testing
         }
     }
 
+    /// The keys of the seven-note scale the chords come from.
+    private func parent(_ scale: Scale) -> Set<Int> {
+        let type: MiddleCCore.ScaleType = switch scale.type {
+        case .majorPentatonic: .major
+        case .minorPentatonic, .blues: .naturalMinor
+        default: scale.type
+        }
+        return Set(type.semitones.map { (scale.tonic.pitchClass + $0) % 12 })
+    }
+
     @Test func familiarChords() {
         #expect(symbols("C", .major, .pop) == ["C", "G", "Am", "F"])
         #expect(symbols("A", .minorPentatonic, .pop) == ["Am", "F", "C", "G"])
@@ -48,6 +58,8 @@ import Testing
                 guard note.part != .drums else { return false }
                 let bar = tune.bar(atBeat: note.beat), key = note.note % 12
                 if tones[bar].contains(key) { return false }
+                // Lo-fi's 9ths.
+                if style == .lofi, note.part == .chords, key == (roots[bar] + 2) % 12 { return !parent(tune.scale).contains(key) }
                 // Only a walking bass steps outside, on the last beat, to just below the next root.
                 let isLastBeat = Int(note.beat) % tune.beatsPerBar == tune.beatsPerBar - 1
                 return !(leads && note.part == .bass && isLastBeat && [1, 2].contains((roots[(bar + 1) % roots.count] - key + 12) % 12))
@@ -143,6 +155,11 @@ import Testing
         let ride = tune("C", .major, .swing).notes.filter { $0.note == DrumPiece.ride.note && $0.beat < 4 }.map(\.beat)
         let expected: [Double] = [0, 1, 1 + 2.0 / 3, 2, 3, 3 + 2.0 / 3]
         #expect(ride == expected)
+    }
+
+    @Test func popHasTheKickOnEveryBeat() {
+        let kicks = tune("C", .major, .pop).notes.filter { $0.part == .drums && $0.note == DrumPiece.kick.note && $0.beat < 4 }.map(\.beat)
+        #expect(kicks == [0, 1, 2, 3])
     }
 
     @Test func settings() throws {

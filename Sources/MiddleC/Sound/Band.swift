@@ -234,30 +234,34 @@ enum BandRenderer {
         switch (part, style) {
         case (.drums, .swing), (.drums, .waltz): 40 // brushes
         case (.drums, _): 0
-        case (.bass, .swing), (.bass, .waltz), (.bass, .bossa): 32 // "Acoustic Bass"
-        case (.bass, .lofi): 35 // "Fretless Bass"
+        case (.bass, .swing), (.bass, .waltz), (.bass, .bossa), (.bass, .lofi): 32 // "Acoustic Bass"
+        case (.bass, .pop): 38 // "Synth Bass 1"
         case (.bass, _): 33 // "Electric Bass (finger)"
         case (.chords, .waltz), (.chords, .bossa): 24 // "Acoustic Guitar (nylon)"
         case (.chords, .swing): 26 // "Electric Guitar (jazz)"
         case (.chords, .blues): 27 // "Electric Guitar (clean)"
         case (.chords, .lofi): 4 // "Electric Piano 1"
-        case (.chords, .pop): 5 // "Electric Piano 2"
+        case (.chords, .pop): 1 // "Bright Acoustic Piano"
         case (.pad, .blues), (.pad, .swing): 16 // "Drawbar Organ"
         case (.pad, .waltz): 21 // "Accordion"
         case (.pad, .bossa): 48 // "String Ensemble 1"
-        case (.pad, .pop): 50 // "Synth Strings 1"
-        case (.pad, .lofi): 89 // "Pad 2 (warm)"
+        case (.pad, .pop): 90 // "Pad 3 (polysynth)"
+        case (.pad, .lofi): 49 // "String Ensemble 2"
         case (.lead, _): 11 // "Vibraphone"
         }
     }
 
-    private static func level(_ part: BandPart) -> Float {
-        switch part {
-        case .drums: 0.7
-        case .bass: 0.9
-        case .chords: 0.6
-        case .pad: 0.35
-        case .lead: 1
+    private static func level(_ part: BandPart, _ style: BandStyle) -> Float {
+        switch (part, style) {
+        case (.drums, _): 0.7
+        case (.bass, _): 0.9
+        // These two have drums that take more room.
+        case (.chords, .pop): 1
+        case (.chords, .lofi): 0.8
+        case (.chords, _): 0.6
+        case (.pad, .pop): 0.8
+        case (.pad, _): 0.35
+        case (.lead, _): 1
         }
     }
 
@@ -295,7 +299,7 @@ enum BandRenderer {
             filter.bands[0].bypass = false
         }
         var samplers: [BandPart: AVAudioUnitSampler] = [:]
-        for part in parts {
+        for part in parts where part != .drums || tone.kit == nil {
             let sampler = AVAudioUnitSampler()
             engine.attach(sampler)
             engine.connect(sampler, to: part == .bass ? everyone : hall, format: format)
@@ -303,7 +307,7 @@ enum BandRenderer {
                 at: AudioEngineSink.generalMIDIBank, program: program(part, style),
                 bankMSB: UInt8(part == .drums ? kAUSampler_DefaultPercussionBankMSB : kAUSampler_DefaultMelodicBankMSB),
                 bankLSB: UInt8(kAUSampler_DefaultBankLSB))
-            sampler.volume = level(part)
+            sampler.volume = level(part, style)
             sampler.stereoPan = pan(part)
             samplers[part] = sampler
         }
@@ -354,6 +358,14 @@ enum BandRenderer {
                 }
             }
             frame += count
+        }
+        if let kit = tone.kit, parts.contains(.drums) {
+            let hits = notes.filter { $0.part == .drums }.map { (frame: Int(($0.beat * framesPerBeat).rounded()), note: $0) }
+            // A melody to follow isn't pushed about as much.
+            BandDrums.duck(output, count: length, kicks: hits.filter { $0.note.note == DrumPiece.kick.note }.map(\.frame),
+                           depth: parts.contains(.lead) ? tone.ducking / 3 : tone.ducking, rate: format.sampleRate)
+            var drums = BandDrums(kit, rate: format.sampleRate)
+            for hit in hits { drums.add(hit.note, at: hit.frame, to: output, count: length) }
         }
         // A count-in or a phrase on its own has no record running under it.
         tone.finish(result, addsCrackle: parts.contains(.drums) && parts.count > 1)
