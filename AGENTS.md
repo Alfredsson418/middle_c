@@ -206,6 +206,11 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `ConnectionReading` judges that against how the line is meant to be joined (`Joining`), in words. `ConnectionItem.example` is how it could be played: the
   chart, Listen and the tests use it. It has no time either. A lesson's `.pressPedal` never holds anyone back, as not everyone has one.
   The `connection` snapshot sheet shows every way.
+- **Ornaments** (`Notation/Ornament.swift`, `Sources/MiddleCCore/Ornaments/`): a `Score.Event` can have an `ornament` and `graces`; `Decoration.strikes` is
+  a usual way to play them, used by every Listen. In songs their keys are `free`: neither asked for nor counted as slips, in `SongWalk` and `KeyRun`.
+  In text: `E4:tr` (`:m`, `:i`, `:s` for mordent, upper mordent, turn), `(D4)E4` crushed, `{F4}E4` leaning. The mode asks a short line with one ornament;
+  `OrnamentRecorder` takes a trill of any length, begun on either note, and `OrnamentReading` judges against the beat of the plain notes. It has no
+  time (`Mastery.Measure.none`). The `ornaments` snapshot sheet shows every kind.
 - **Technique** (`TechniqueLessons`) is lessons about what the app can't judge: posture, tension, fingers, practising, interpretation. It's a
   `PracticeMode` without `practice`, so nothing is asked or recorded: use `PracticeMode.practised(on:)` where that matters (daily session, Progress).
   Each step says what to look, feel or listen for, and may show a `symbol`. Say plainly that the app can't check it, and that pain means stop.

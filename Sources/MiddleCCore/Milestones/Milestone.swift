@@ -218,6 +218,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringConnection", "Seamless", "Have every way of joining notes, with fingers and pedal, rated Mastered", symbol: "link.circle", level: .mastery) {
             $0.mastered(of: Set(ConnectionSettings().candidates().map(\.statsKey)))
         },
+        Milestone("masteringOrnaments", "Filigree", "Have every ornament rated Mastered", symbol: "sparkles", level: .mastery) {
+            $0.mastered(of: Set(OrnamentSettings().candidates().map(\.statsKey)))
+        },
         Milestone("masteringPads", "Mastering the Pads", "Master finding eight drums on your pads", symbol: "circle.grid.3x3.fill", level: .mastery, on: .drums) { $0.mastered(DrumSettings.padsMode, total: 8) },
         Milestone("fiftyMastered", "Fifty Mastered", "Get fifty things rated Mastered, of any kind", symbol: "star.leadinghalf.filled", on: nil) { $0.mastered(total: 50) },
         Milestone("twoHundredMastered", "Two Hundred Mastered", "Get two hundred things rated Mastered, of any kind", symbol: "star.fill", level: .mastery, on: nil) { $0.mastered(total: 200) },
@@ -296,6 +299,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstPedal", "Foot and Hand", "Change the pedal cleanly from chord to chord", symbol: "link") {
             !$0.found(ConnectionItem.mode, suffixes: [Joining.changes.rawValue]).isEmpty
+        },
+        Milestone("firstOrnament", "A Little Sparkle", "Play a crushed note, a mordent, a turn or a trill, and let the tune go on in time", symbol: "sparkle") {
+            !$0.found(OrnamentItem.mode, suffixes: OrnamentKind.allCases.map(\.rawValue)).isEmpty
         },
         Milestone("positions", "At Home Anywhere", "Play a tune from each of C, G, D and A", symbol: "hand.raised.fingers.spread") { facts in
             Set(facts.tunes.compactMap { Tune.tune(id: $0)?.position }).count == HandPosition.allCases.count

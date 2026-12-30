@@ -105,7 +105,7 @@ import Testing
 
     @Test func whatIsLeftOutIsSaid() throws {
         let song = try Song(data: file([
-            "<note><grace/><pitch><step>D</step><octave>5</octave></pitch><voice>1</voice><type>eighth</type></note>" + note("C5", 8, "whole")
+            "<note><cue/><pitch><step>D</step><octave>5</octave></pitch><duration>8</duration><voice>1</voice><type>whole</type></note><backup><duration>8</duration></backup>" + note("C5", 8, "whole")
                 + "<barline location=\"right\"><repeat direction=\"backward\"/></barline>",
         ]), name: "x")
         #expect(names(song.score) == ["C5"])

@@ -254,8 +254,8 @@ final class SongController {
                 try? await Task.sleep(until: start + tick * (moment.tick - first), tolerance: .zero, clock: .continuous)
                 guard !Task.isCancelled, let self else { return }
                 self.listening = index
-                for (key, ticks) in zip(moment.keys, moment.ticks) {
-                    if let task = self.sound.play(UInt8(clamping: key), length: tick * ticks * 0.92) { self.sounding.append(task) }
+                for strike in moment.strikes {
+                    if let task = self.sound.play(UInt8(clamping: strike.key), after: tick * strike.start, length: tick * strike.length * 0.92) { self.sounding.append(task) }
                 }
             }
             if let last = passage.moments.last { try? await Task.sleep(for: tick * (last.ticks.max() ?? 0)) }

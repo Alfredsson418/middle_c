@@ -30,6 +30,18 @@ public struct SongPassage: Sendable, Equatable {
         public fileprivate(set) var notes: [[NoteRef]]
         /// How long each key sounds, ties included.
         public fileprivate(set) var ticks: [Int]
+        /// Keys played with an ornament or small notes.
+        public fileprivate(set) var decorations: [Int: Decoration] = [:]
+
+        /// Keys that aren't asked for, and aren't wrong either.
+        public var free: Set<Int> { Set(decorations.values.flatMap(\.keys)).union(decorations.keys) }
+
+        /// Everything that sounds, ornaments played out, in ticks from the moment.
+        public var strikes: [Decoration.Strike] {
+            zip(keys, ticks).flatMap { key, ticks in
+                decorations[key]?.strikes(key, ticks: ticks) ?? [Decoration.Strike(key: key, start: 0, length: Double(ticks))]
+            }
+        }
     }
 
     public let score: Score
@@ -71,6 +83,7 @@ public struct SongPassage: Sendable, Equatable {
                     moments[moment].ticks.append(event.symbol.ticks)
                 }
                 held[id] = written.isTiedToNext ? (end, moment, at) : nil
+                if note == event.notes.count - 1 { moments[moment].decorations[key] = score.decoration(of: event) }
             }
         }
         self.moments = moments
@@ -102,7 +115,7 @@ public struct SongPassage: Sendable, Equatable {
                  onsets: moments.map { beat(atTick: $0.tick) }, pickupBeats: pickupBeats % score.beatsPerBar)
     }
 
-    public var keyMoments: [KeyRun.Moment] { moments.map { KeyRun.Moment(beat: beat(atTick: $0.tick), notes: $0.keys) } }
+    public var keyMoments: [KeyRun.Moment] { moments.map { KeyRun.Moment(beat: beat(atTick: $0.tick), notes: $0.keys, free: $0.free) } }
 }
 
 /// Playing a passage at your own pace: it waits until every key of a moment has been found, in any order.
@@ -127,6 +140,9 @@ public struct SongWalk: Sendable, Equatable {
         let keys = passage.moments[next].keys
         if found.contains(key) { return .ignored }
         guard keys.contains(key) else {
+            // Part of an ornament, of this note or still of the last. One before that too: an ornament can touch the note that comes after it,
+            // which then counts as found while the ornament goes on.
+            if (next - 2...next).contains(where: { passage.moments.indices.contains($0) && passage.moments[$0].free.contains(key) }) { return .ignored }
             wrongKeys += 1
             missed.insert(next)
             return .wrong

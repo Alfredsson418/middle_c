@@ -81,6 +81,7 @@ struct LearningPathTests {
             odd.backing.shape = .close
             odd.dynamics.shapings = [.soft]
             odd.connection.joinings = [.staccato]
+            odd.ornaments.kinds = [.turn]
             odd.scalePractice.types = [.blues]
             odd.scalePractice.octaves = 2
             odd.scalePractice.figures = [.brokenChords]

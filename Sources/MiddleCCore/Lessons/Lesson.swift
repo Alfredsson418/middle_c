@@ -168,11 +168,25 @@ public struct ScoreIllustration: Sendable, Equatable {
         self.bpm = bpm
     }
 
+    /// On the treble staff alone.
+    init(right: String, bpm: Int = 84) {
+        let bars = right.split(separator: "|").map { _ in "r=" }.joined(separator: " | ")
+        self.init(right: right, left: bars, bpm: bpm)
+        score = Score(clefs: [.treble], key: score.key, beatsPerBar: score.beatsPerBar, beatUnit: score.beatUnit, barLines: score.barLines,
+                      events: score.events.filter { $0.staff == 0 })
+    }
+
     /// What sounds and when, for playing it.
     public var moments: [SongPassage.Moment] { SongPassage(score).moments }
 
-    /// Playing it, at any speed.
-    public var task: LessonTask { .playMoments(moments.map(\.keys)) }
+    /// Playing it, at any speed, with its ornaments.
+    public var task: LessonTask {
+        .playMoments(moments.flatMap { moment -> [[Int]] in
+            guard !moment.decorations.isEmpty else { return [moment.keys] }
+            // What goes down at the same time, then the ornament note by note.
+            return Dictionary(grouping: moment.strikes, by: \.start).sorted { $0.key < $1.key }.map { $0.value.map(\.key) }
+        })
+    }
 }
 
 public struct GrandStaffIllustration: Sendable, Equatable {

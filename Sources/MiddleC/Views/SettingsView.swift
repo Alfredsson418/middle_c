@@ -56,6 +56,9 @@ struct SettingsView: View {
             Tab("Pedal", systemImage: "link", value: ConnectionItem.mode) {
                 ConnectionSettingsForm()
             }
+            Tab("Ornaments", systemImage: "sparkle", value: OrnamentItem.mode) {
+                OrnamentSettingsForm()
+            }
             Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                 DrumSettingsForm()
             }

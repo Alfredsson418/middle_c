@@ -55,10 +55,13 @@ public struct KeyRun: TimedRun {
         /// From the start, after the count-in.
         public var beat: Double
         public var notes: [Int]
+        /// Keys that may be played around them or not: an ornament's.
+        public var free: Set<Int>
 
-        public init(beat: Double, notes: [Int]) {
+        public init(beat: Double, notes: [Int], free: Set<Int> = []) {
             self.beat = beat
             self.notes = notes
+            self.free = free
         }
     }
 
@@ -101,9 +104,11 @@ public struct KeyRun: TimedRun {
         guard time >= grid.start - times.window else { return }
         advance(to: time)
         guard let index = times.index(at: time) else {
+            if isFree(key, at: time) { return }
             if time < end - times.tolerance { extras += 1 }
             return
         }
+        if isFree(key, at: time), !moments[index].notes.indices.contains(where: { marks[index][$0] == nil && moments[index].notes[$0] == key }) { return }
         played.append(key)
         let notes = moments[index].notes
         let open = notes.indices.filter { marks[index][$0] == nil }
@@ -123,6 +128,12 @@ public struct KeyRun: TimedRun {
         } else {
             extras += 1
         }
+    }
+
+    /// It belongs to an ornament of the last moment that was due, or the next.
+    private func isFree(_ key: Int, at time: ContinuousClock.Instant) -> Bool {
+        let next = times.due.firstIndex { $0 > time } ?? moments.count
+        return [next - 1, next].contains { moments.indices.contains($0) && moments[$0].free.contains(key) }
     }
 
     public mutating func advance(to time: ContinuousClock.Instant) {

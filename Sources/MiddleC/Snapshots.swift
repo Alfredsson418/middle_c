@@ -13,7 +13,7 @@ enum Snapshots {
                                            ("lesson", AnyView(lessonSheet)), ("lesson-keys", AnyView(lessonKeysSheet)),
                                            ("chords", AnyView(chordSheet)), ("intervals", AnyView(intervalSheet)),
                                            ("scales", AnyView(scaleSheet)),
-                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("connection", AnyView(connectionSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
+                                           ("scale-practice", AnyView(scaleRunSheet)), ("first-tunes", AnyView(firstTunesSheet)), ("backing", AnyView(backingSheet)), ("dynamics", AnyView(dynamicsSheet)), ("connection", AnyView(connectionSheet)), ("ornaments", AnyView(ornamentSheet)), ("look-back", AnyView(lookBackSheet)), ("endless", AnyView(endlessSheet)), ("endless-more", AnyView(endlessMoreSheet)), ("new-names", AnyView(newNameSheet)),
                                            ("chord-mode", AnyView(chordModeSheet)),
                                            ("cheatsheets", AnyView(cheatSheetSheet(
                                                NoteIdentificationLessons.all + KeyboardGeographyLessons.all
@@ -22,7 +22,7 @@ enum Snapshots {
                                                ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all))),
                                            ("cheatsheets-3", AnyView(cheatSheetSheet(
                                                ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all + TechniqueLessons.all))),
-                                           ("cheatsheets-4", AnyView(cheatSheetSheet(RhythmLessons.all))),
+                                           ("cheatsheets-4", AnyView(cheatSheetSheet(RhythmLessons.all + OrnamentLessons.all))),
                                            ("lesson-scores", AnyView(lessonScoreSheet)),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
@@ -581,7 +581,7 @@ enum Snapshots {
 
     /// Lesson steps with music for both hands.
     private static var lessonScoreSheet: some View {
-        let steps = (DynamicsLessons.all + SightReadingLessons.all).flatMap { lesson in
+        let steps = (DynamicsLessons.all + OrnamentLessons.all + SightReadingLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.score.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 12) {
@@ -917,6 +917,32 @@ enum Snapshots {
             }
         }
         .frame(width: 900)
+    }
+
+    /// Every ornament, played well and then too slowly, or not yet.
+    private static var ornamentSheet: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 30), count: 2), spacing: 24) {
+            ForEach(Array(OrnamentKind.allCases.enumerated()), id: \.offset) { index, kind in
+                let item = OrnamentItem(kind, line: index), take = index % 3 == 2 ? nil : index % 2 == 0 ? item.example : slowed(item)
+                VStack(spacing: 6) {
+                    Text(kind.title).font(.headline)
+                    OrnamentStaff(item: item, position: 2).frame(height: 130)
+                    OrnamentChart(item: item, take: take, isRight: take.map { OrnamentReading(item, $0).isRight }).frame(height: 140)
+                    Text(take.map { OrnamentReading(item, $0).text } ?? " ").font(.callout)
+                }
+            }
+        }
+        .frame(width: 900)
+    }
+
+    private static func slowed(_ item: OrnamentItem) -> ConnectionTake {
+        var take = item.example, late = 0.0
+        for index in take.notes.indices {
+            if index > 0, take.notes[index].step == OrnamentItem.place, take.notes[index - 1].step == OrnamentItem.place { late += 0.3 }
+            take.notes[index].on += late
+            take.notes[index].off! += late
+        }
+        return take
     }
 
     private static func flawed(_ item: ConnectionItem) -> ConnectionTake {

@@ -447,7 +447,7 @@ struct LessonPlayerView: View {
             sounding.forEach { $0.cancel() }
             let tick = Duration.seconds(60 / Double(illustration.bpm)) / Score.ticksPerQuarter
             sounding = illustration.moments.flatMap { moment in
-                zip(moment.keys, moment.ticks).compactMap { sound.play(UInt8(clamping: $0), after: delay + tick * moment.tick, length: tick * $1 * 0.92) }
+                moment.strikes.compactMap { sound.play(UInt8(clamping: $0.key), after: delay + tick * (Double(moment.tick) + $0.start), length: tick * $0.length * 0.92) }
             }
             return
         }
