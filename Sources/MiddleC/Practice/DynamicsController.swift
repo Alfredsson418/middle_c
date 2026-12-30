@@ -16,8 +16,8 @@ final class DynamicsController {
     }
 
     private(set) var session = Quiz<DynamicsItem>()
-    /// One per note played so far in this try.
-    private(set) var velocities: [Int] = []
+    /// Of the notes played so far in this try, by their place among the item's pitches.
+    private(set) var velocities: [Int: Int] = [:]
     /// How the last try sounded; nil once a new one begins.
     private(set) var reading: ShapeReading?
     private(set) var tries = 0
@@ -91,7 +91,7 @@ final class DynamicsController {
 
     /// The same line from its first note.
     private func startOver() {
-        velocities = []
+        velocities = [:]
         judge = nil
         hint = nil
     }
@@ -145,8 +145,12 @@ final class DynamicsController {
         let before = judge.progress
         _ = judge.handle(noteOn: Int(event.midiNote))
         self.judge = judge
-        if judge.progress > before {
-            velocities.append(velocity)
+        // Notes together come in any order; a line's one after another, in whichever octave.
+        let place = item.shaping.isBalance
+            ? item.pitches.indices.first { item.momentOfNote[$0] == before && item.pitches[$0].midiNumber == Int(event.midiNote) }
+            : judge.progress > before ? before : nil
+        if let place {
+            if velocities[place] == nil { velocities[place] = velocity }
             hint = nil
         } else {
             hint = item.hint(Miss(notes: judge.played, count: judge.missesInARow, position: judge.progress))
@@ -155,7 +159,7 @@ final class DynamicsController {
     }
 
     private func finish(_ item: DynamicsItem, at time: ContinuousClock.Instant) {
-        let reading = ShapeReading(item, velocities: velocities, range: range)
+        let reading = ShapeReading(item, velocities: item.pitches.indices.map { velocities[$0] ?? 0 }, range: range)
         self.reading = reading
         tries += 1
         judge = nil
@@ -174,13 +178,21 @@ final class DynamicsController {
             }
         } else {
             // Its bars stay until the next try begins.
-            velocities = []
+            velocities = [:]
         }
     }
 
-    /// How loud each note was, in this try or the last one.
-    var levels: [Double] { velocities.isEmpty ? reading?.levels ?? [] : velocities.map(range.level) }
+    /// How loud each note was, in this try or the last one, by its place among the item's pitches.
+    var levels: [Int: Double] {
+        velocities.isEmpty ? Dictionary(uniqueKeysWithValues: (reading?.levels ?? []).enumerated().map { ($0, $1) }) : velocities.mapValues(range.level)
+    }
 
-    /// The note to play now, counted from the first.
-    var position: Int { isDone ? item?.pitches.count ?? 0 : velocities.count }
+    /// The moment to play now, counted from the first.
+    var position: Int { isDone ? item?.moments.count ?? 0 : judge?.progress ?? 0 }
+
+    /// The keys to play now that haven't been.
+    var nextPitches: [SpelledPitch] {
+        guard setup == nil, let item, !isDone else { return [] }
+        return item.pitches.indices.filter { item.momentOfNote[$0] == position && velocities[$0] == nil }.map { item.pitches[$0] }
+    }
 }

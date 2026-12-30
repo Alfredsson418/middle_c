@@ -34,7 +34,7 @@ place in the order are under [Future work](#future-work).
 | Note Identification (quiz with adaptive selection, stats heatmap, note sets, a few notes at a time, names that fade as they're learnt, timed sprint) | Done |
 | First Tunes: sixteen short melodies from C, G, D and A, in four or three beats, either hand, or both with long notes or chords in the left, with the next key lit and finger numbers; then with the band, whose tempo follows how it goes; an easy call and response with three notes; stats per tune and hands | Done |
 | Chord Backing: a chord for each bar from a chart, in any voicing, by yourself and then under the melody of a band whose tempo follows how it goes; 19 backings from two chords to seventh chords, a blues and tunes; keys shown with the root lowest or close together; stats per backing | Done |
-| Loud and Soft: seven ways of shaping a line (soft, strong, echo, louder, softer, swell, accents), judged by velocity on a scale set up for the player's own keyboard and hands; says what happened and what to try; stats per shape | Done |
+| Loud and Soft: seven ways of shaping a line (soft, strong, echo, louder, softer, swell, accents), judged by velocity on a scale set up for the player's own keyboard and hands; says what happened and what to try; then balance, a melody in front of the rest in either hand or on top of a chord; stats per shape | Done |
 | Keyboard Geography (note name → key, any or given octave, own stats) | Done |
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
@@ -46,7 +46,7 @@ place in the order are under [Future work](#future-work).
 | Finger Drumming: finding the pads of a kit, and 13 grooves on a step grid with the click; pad layout per controller, drum-kit sound, Mac keys as pads; stats per pad, groove and drum, with which way each leans | Done |
 | Songs: MusicXML import (`.musicxml`, `.mxl`), listening, playing at your own pace or in time, one hand or both, any bars, looped; best runs; fitted to keyboards with 88, 76, 61, 49 or 37 keys; 46 pieces that are free of copyright, in three levels | Done |
 | Sight-Reading Phrases: 4–8 note melodies in a major key, bass or treble, played in order with a cursor; built around weak notes; stats per key and clef | Done |
-| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 10 for Scale Identification, 13 for Chord Identification, 4 for Key Signatures, 5 for Sight-Reading Phrases, 10 for Rhythm Reading, 5 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 2 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
+| Lessons: player, progress, cheat sheets; 6 for Note Identification, 4 for Keyboard Geography, 5 for Play It Back, 4 for Interval Reading, 10 for Scale Identification, 13 for Chord Identification, 4 for Key Signatures, 5 for Sight-Reading Phrases, 10 for Rhythm Reading, 5 for Scale Practice, 5 for First Tunes, 2 for Chord Backing, 3 for Loud and Soft, 4 for Finger Drumming; audience tags | Done |
 | Rhythm Reading: made-up rhythms played against a click on any key; six levels, 2/4 to 4/4 and 6/8 to 12/8, with triplets; calibration per sound output; stats per figure | Done |
 | Milestones: more than sixty things worth remembering, from first times to what the statistics rate and measure, in three levels with a badge each, noted quietly as they happen and collected on the Progress page; no points, nothing to lose | Done |
 | Two-minute warm-up on the Today page: what the statistics say you know best, in two modes; nothing new, nothing saved beside the answers | Done |
@@ -54,7 +54,7 @@ place in the order are under [Future work](#future-work).
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
 | More of Endless: rhythm (24 steps with something new, among them triplets), playing by ear (33) and chords, alone and in a row in a key (27), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
-| Learning paths: First Steps (9 stages), Sheet Music (19), Going Further (12), Improvising (24) and Producing (20), each stage with lessons, practice in its own setup and a goal, and on Going Further songs that use it | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (19), Going Further (13), Improvising (24) and Producing (20), each stage with lessons, practice in its own setup and a goal, and on Going Further songs that use it | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -195,7 +195,7 @@ our own.
 | Scale Identification | Whole and half steps · The major scale · G and F major · D and B♭ major · Minor scales · Pentatonic scales · The blues scale · Modes · Scales for improvising and producing |
 | First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand · Both hands together |
 | Chord Backing | Chords behind a melody · Small moves |
-| Loud and Soft | Loud and soft · Shaping a line |
+| Loud and Soft | Loud and soft · Shaping a line · Melody and accompaniment |
 | Scale Practice | Playing a scale evenly · Fingers for every key · Scales with both hands · Arpeggios and broken chords · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.

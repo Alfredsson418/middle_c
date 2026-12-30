@@ -29,7 +29,12 @@ struct DynamicsPracticeView: View {
             if !hasFixedSetup {
                 ToolbarItem {
                     Menu("Shapes", systemImage: "slider.horizontal.3") {
-                        ForEach(Shaping.allCases, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+                        Section("A Line") {
+                            ForEach(Shaping.lines, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+                        }
+                        Section("Melody and Accompaniment") {
+                            ForEach(Shaping.balances, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+                        }
                     }
                     .help("Which ways of playing come up")
                 }
@@ -115,7 +120,7 @@ private struct DynamicsContent: View {
             VStack(spacing: 10) {
                 Text(item.shaping.title).font(.system(size: 34, weight: .semibold, design: .rounded)).padding(.top, 12)
                 Text(item.shaping.instruction).font(.title3).foregroundStyle(.secondary)
-                ShapeStaff(item: item, position: quiz.position).frame(maxWidth: 620, maxHeight: 130)
+                ShapeStaff(item: item, position: quiz.position).frame(maxWidth: 620, maxHeight: item.isOnTwoStaves ? 190 : 130)
                 ShapeChart(item: item, levels: quiz.levels, hasShape: quiz.reading?.hasShape)
                     .frame(maxWidth: 520, minHeight: 90, maxHeight: 170)
                 Text(quiz.hint ?? quiz.reading.map { $0.hasShape ? $0.text : "\($0.text) Play it again when you like." } ?? " ")
@@ -128,42 +133,61 @@ private struct DynamicsContent: View {
     }
 }
 
+extension DynamicsItem {
+    /// The hands are an octave apart.
+    var isOnTwoStaves: Bool { shaping == .rightSings || shaping == .leftSings }
+}
+
 struct ShapeStaff: View {
     let item: DynamicsItem
     let position: Int
 
     var body: some View {
-        StaffView(kind: .single(.treble), events: item.pitches.enumerated().map { index, pitch in
+        // The upper hand's notes, and the lower hand's right under them.
+        let events: [(moment: Int, event: StaffEvent)] = item.moments.enumerated().flatMap { index, pitches in
             let color: Color = index < position ? .green : .primary
-            return StaffEvent(clef: .treble, notes: [StaffNote(pitch: pitch, color: color)], color: color)
-        }, cursor: position < item.pitches.count ? position : nil)
+            let hands = item.isOnTwoStaves ? [pitches.filter { $0.octave >= 4 }, pitches.filter { $0.octave < 4 }].filter { !$0.isEmpty } : [pitches]
+            return hands.enumerated().map { place, notes in
+                var event = StaffEvent(clef: item.isOnTwoStaves && notes[0].octave < 4 ? .bass : .treble,
+                                       notes: notes.map { StaffNote(pitch: $0, color: color) }, color: color)
+                event.isWithPrevious = place > 0
+                return (index, event)
+            }
+        }
+        StaffView(kind: item.isOnTwoStaves ? .grand : .single(.treble), events: events.map(\.event), cursor: events.firstIndex { $0.moment == position })
     }
 }
 
 /// How strong each note was, over the shape it's meant to have, with the signs that music is written with.
 struct ShapeChart: View {
     let item: DynamicsItem
-    let levels: [Double]
+    /// By the note's place among the item's pitches.
+    let levels: [Int: Double]
     let hasShape: Bool?
 
     var body: some View {
+        let melody = item.melody, moments = item.momentOfNote
         VStack(spacing: 6) {
-            DynamicSigns(item: item).frame(height: 26)
+            if item.shaping.isBalance { legend.frame(height: 26) } else { DynamicSigns(item: item).frame(height: 26) }
             GeometryReader { proxy in
-                let step = proxy.size.width / CGFloat(item.pitches.count), height = proxy.size.height
+                let isBalance = item.shaping.isBalance
+                let step = proxy.size.width / CGFloat(item.moments.count), height = proxy.size.height
                 ForEach(item.pitches.indices, id: \.self) { index in
-                    let x = (CGFloat(index) + 0.5) * step
+                    // Notes that go down together stand side by side, the lowest first.
+                    let together = moments.indices.filter { moments[$0] == moments[index] }, width = isBalance ? step / 4 : step
+                    let middle = (CGFloat(moments[index]) + 0.5) * step
+                    let x = middle + (CGFloat(index - together[0]) - CGFloat(together.count - 1) / 2) * width
                     // Wide and pale: about here, not exactly there.
                     Capsule()
                         .fill(.quaternary)
-                        .frame(width: step * 0.8, height: 14)
+                        .frame(width: width * 0.8, height: isBalance ? 10 : 14)
                         .position(x: x, y: y(item.targets[index], height))
-                    if levels.indices.contains(index) {
-                        let top = y(levels[index], height)
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(hasShape == true ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
+                    if let level = levels[index] {
+                        let top = y(level, height)
+                        RoundedRectangle(cornerRadius: isBalance ? 3 : 4)
+                            .fill(!melody.contains(index) ? AnyShapeStyle(.secondary) : hasShape == true ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
                             .opacity(0.8)
-                            .frame(width: step * 0.3, height: height - top)
+                            .frame(width: width * (isBalance ? 0.6 : 0.3), height: height - top)
                             .position(x: x, y: (height + top) / 2)
                     }
                 }
@@ -173,7 +197,17 @@ struct ShapeChart: View {
         .help("The bars are how strong your notes were. The pale marks are roughly where they’re meant to be.")
         .accessibilityElement()
         .accessibilityLabel("How strong each note was")
-        .accessibilityValue(levels.map { $0.formatted(.percent.precision(.fractionLength(0))) }.joined(separator: ", "))
+        .accessibilityValue(levels.sorted { $0.key < $1.key }.map { $0.value.formatted(.percent.precision(.fractionLength(0))) }.joined(separator: ", "))
+    }
+
+    private var legend: some View {
+        HStack(spacing: 18) {
+            Label { Text("Melody") } icon: { Image(systemName: "circle.fill").foregroundStyle(hasShape == true ? AnyShapeStyle(.green) : AnyShapeStyle(.tint)) }
+            Label { Text(item.shaping == .topSings ? "The other notes" : "Accompaniment") } icon: { Image(systemName: "circle.fill").foregroundStyle(.secondary) }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .labelStyle(.titleAndIcon)
     }
 
     private func y(_ level: Double, _ height: CGFloat) -> CGFloat { height - 8 - CGFloat(level) * (height - 16) }
@@ -221,6 +255,7 @@ struct DynamicSigns: View {
                 letter("p", x(last))
             case .accents:
                 for index in item.accents { wedge(from: x(index) - 9, to: x(index) + 9, opens: false) }
+            case .rightSings, .leftSings, .topSings: break
             }
         }
         .accessibilityHidden(true)
@@ -277,14 +312,13 @@ private struct DynamicsKeyboard: View {
     @Environment(DynamicsController.self) private var quiz
 
     var body: some View {
-        PianoKeyboardView(range: PianoLayout.displayRange(covering: [60...67], minimumOctaves: 2), heldNotes: input.heldNotes, marks: marks,
+        PianoKeyboardView(range: PianoLayout.displayRange(covering: [quiz.item?.shaping.isBalance == true ? 48...69 : 60...67], minimumOctaves: 2), heldNotes: input.heldNotes, marks: marks,
                           keyLabels: [:], naming: settings.value.octaveNaming, input: input.onScreen)
     }
 
-    /// Reading the notes isn't the point, so the next key is always lit.
+    /// Reading the notes isn't the point, so the next keys are always lit.
     private var marks: [UInt8: Color] {
-        guard quiz.setup == nil, let item = quiz.item, quiz.position < item.pitches.count else { return [:] }
-        return [UInt8(clamping: item.pitches[quiz.position].midiNumber): .accentColor]
+        Dictionary(uniqueKeysWithValues: quiz.nextPitches.map { (UInt8(clamping: $0.midiNumber), .accentColor) })
     }
 }
 
@@ -307,7 +341,11 @@ struct DynamicsStatisticsView: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Shapes").font(.headline)
-                    DynamicsHeatmap(book: stats.book)
+                    DynamicsHeatmap(book: stats.book, shapings: Shaping.lines)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Melody and Accompaniment").font(.headline)
+                    DynamicsHeatmap(book: stats.book, shapings: Shaping.balances)
                 }
                 MasteryLegend()
             }
@@ -325,10 +363,11 @@ struct DynamicsStatisticsView: View {
 
 struct DynamicsHeatmap: View {
     let book: StatsBook
+    let shapings: [Shaping]
 
     var body: some View {
         PageGrid(columns: .adaptive(minimum: 170), spacing: 6) {
-            ForEach(Shaping.allCases, id: \.self) { shaping in
+            ForEach(shapings, id: \.self) { shaping in
                 HeatmapCell(label: shaping.title, stats: book[DynamicsItem(shaping)], name: shaping.title, measure: .none).frame(height: 34)
             }
         }
@@ -344,7 +383,14 @@ struct DynamicsSettingsForm: View {
         @Bindable var settings = settings
         Form {
             Section("Shapes") {
-                ForEach(Shaping.allCases, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+                ForEach(Shaping.lines, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+            }
+            Section {
+                ForEach(Shaping.balances, id: \.self) { ShapingToggle(shaping: $0, picked: $settings.value.dynamics.shapings) }
+            } header: {
+                Text("Melody and Accompaniment")
+            } footer: {
+                Text("Several notes at once, with one of them in front.")
             }
             Section {
                 LabeledContent("Soft to strong") {

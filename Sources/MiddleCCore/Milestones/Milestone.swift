@@ -210,6 +210,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringTouch", "Mastering Touch", "Have every way of shaping a line rated Mastered", symbol: "hand.point.up.braille", level: .mastery) {
             $0.mastered(of: Set(DynamicsSettings().candidates().map(\.statsKey)))
         },
+        Milestone("masteringBalance", "Voicing", "Master bringing out a melody in either hand, and on top of a chord", symbol: "person.wave.2.fill", level: .mastery) {
+            $0.mastered(of: Set(Shaping.balances.map { DynamicsItem($0).statsKey }))
+        },
         Milestone("masteringConnection", "Seamless", "Have every way of joining notes, with fingers and pedal, rated Mastered", symbol: "link.circle", level: .mastery) {
             $0.mastered(of: Set(ConnectionSettings().candidates().map(\.statsKey)))
         },
@@ -282,6 +285,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstShape", "More Than Notes", "Give a line its shape: louder, softer, or both", symbol: "speaker.wave.3") {
             !$0.found(DynamicsItem.mode, suffixes: ["louder", "softer", "swell"]).isEmpty
+        },
+        Milestone("firstBalance", "Singer and Band", "Bring out a melody over what goes with it", symbol: "person.wave.2") {
+            !$0.found(DynamicsItem.mode, suffixes: Shaping.balances.map(\.rawValue)).isEmpty
         },
         Milestone("firstPedal", "Foot and Hand", "Change the pedal cleanly from chord to chord", symbol: "link") {
             !$0.found(ConnectionItem.mode, suffixes: [Joining.changes.rawValue]).isEmpty

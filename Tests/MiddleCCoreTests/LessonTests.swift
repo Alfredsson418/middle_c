@@ -39,6 +39,8 @@ struct LessonTests {
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
             case .play(let keys), .playEach(let keys):
                 #expect(!keys.isEmpty, "\(lesson.id): a task with nothing to play")
+            case .playMoments(let moments):
+                #expect(!moments.isEmpty && !moments.contains([]), "\(lesson.id): a task with nothing to play")
             case .playRhythm:
                 #expect(step.rhythm?.pattern.onsets.first == 0, "\(lesson.id): a rhythm to play starts on the first beat")
             case .hitPads(let pieces):
@@ -127,6 +129,23 @@ struct LessonTests {
         #expect(state.progress == 2)
         #expect(state.handle(note: 48) == .solved)
         #expect(state.handle(note: 48) == .ignored)
+    }
+
+    @Test("Music for both hands: moments in order, their keys as they come, and what's asked is what's drawn")
+    func moments() throws {
+        var state = LessonTaskState(task: .playMoments([[48, 55], [60], [48, 55]]))
+        #expect(state.handle(note: 55) == .progress)
+        #expect(state.handle(note: 55) == .ignored)
+        #expect(state.handle(note: 60) == .wrong)
+        #expect(state.handle(note: 48) == .progress)
+        #expect(state.handle(note: 60) == .progress)
+        #expect(state.handle(note: 48) == .progress)
+        #expect(state.handle(note: 55) == .solved)
+        #expect(state.progress == state.task.noteCount)
+        for step in Self.allLessons.flatMap(\.steps) {
+            guard case .playMoments = step.task else { continue }
+            #expect(step.task == (try #require(step.score)).task, "\(step.text)")
+        }
     }
 
     @Test("Keyboard tasks: one right key solves play; playEach needs them all")

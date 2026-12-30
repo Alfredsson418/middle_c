@@ -557,7 +557,7 @@ enum Snapshots {
 
     /// Lesson steps with music for both hands.
     private static var lessonScoreSheet: some View {
-        let steps = SightReadingLessons.all.flatMap { lesson in
+        let steps = (DynamicsLessons.all + SightReadingLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.score.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 12) {
@@ -867,10 +867,11 @@ enum Snapshots {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(420), spacing: 30), count: 2), spacing: 24) {
             ForEach(Array(Shaping.allCases.enumerated()), id: \.offset) { index, shaping in
                 let item = DynamicsItem(shaping)
+                let levels = index == 6 ? [] : index % 2 == 0 ? item.targets.map { min(1, $0 + 0.08) } : item.targets.map { _ in 0.5 }
                 VStack(spacing: 6) {
                     Text(shaping.title).font(.headline)
-                    ShapeStaff(item: item, position: 2).frame(height: 100)
-                    ShapeChart(item: item, levels: index == 6 ? [] : index % 2 == 0 ? item.targets.map { min(1, $0 + 0.08) } : item.targets.map { _ in 0.5 },
+                    ShapeStaff(item: item, position: 2).frame(height: item.isOnTwoStaves ? 170 : 100)
+                    ShapeChart(item: item, levels: Dictionary(uniqueKeysWithValues: levels.enumerated().map { ($0, $1) }),
                                hasShape: index % 2 == 0).frame(height: 120)
                 }
             }

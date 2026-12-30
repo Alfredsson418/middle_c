@@ -1,6 +1,12 @@
-/// A way to shape a line by how hard the keys are pressed.
+/// A way to shape a line by how hard the keys are pressed, or to bring out a melody over what goes with it.
 public enum Shaping: String, CaseIterable, Codable, Sendable {
     case soft, loud, echo, louder, softer, swell, accents
+    case rightSings, leftSings, topSings
+
+    /// One line in one hand.
+    public static let lines = allCases.filter { !$0.isBalance }
+    /// Several notes at once, one of them the melody.
+    public static let balances = allCases.filter(\.isBalance)
 
     public var title: String {
         switch self {
@@ -11,6 +17,9 @@ public enum Shaping: String, CaseIterable, Codable, Sendable {
         case .softer: "Softer and Softer"
         case .swell: "Up and Down Again"
         case .accents: "With Accents"
+        case .rightSings: "The Right Hand Sings"
+        case .leftSings: "The Left Hand Sings"
+        case .topSings: "The Top Note Sings"
         }
     }
 
@@ -23,14 +32,38 @@ public enum Shaping: String, CaseIterable, Codable, Sendable {
         case .softer: "Start strongly, and let each note be a little softer"
         case .swell: "Louder to the middle, and softer to the end"
         case .accents: "The marked notes stronger than the others"
+        case .rightSings: "The melody above clearly stronger, and the left hand light"
+        case .leftSings: "The melody below clearly stronger, and the right hand light"
+        case .topSings: "In one hand: the highest note of each chord stronger than the rest"
         }
     }
 
     /// Steady ones hold a level; the others change along the way.
     public var isGradual: Bool { [.louder, .softer, .swell].contains(self) }
 
+    public var isBalance: Bool { [.rightSings, .leftSings, .topSings].contains(self) }
+
+    /// What it's played on: notes that go down together, the lowest first.
+    var music: [[[SpelledPitch]]] {
+        isBalance ? balanced.map { $0.map { $0.split(separator: " ").compactMap { SpelledPitch(String($0)) } } }
+            : lines.map { $0.map { [SpelledPitch($0, octave: 4)] } }
+    }
+
+    /// White keys near middle C and an octave below, so there's only one new thing to think about.
+    private var balanced: [[String]] {
+        switch self {
+        case .rightSings: [["C3 G3 G4", "F4", "C3 G3 E4", "D4", "C3 G3 C4"],
+                           ["C3 E4", "G3", "E3 G4", "G3", "C3 E4", "G3", "C3 C4"]]
+        case .leftSings: [["C3 E4 G4", "D3", "E3 E4 G4", "F3", "G3 E4 G4", "E3", "C3 E4 G4"],
+                          ["C3", "E4 G4", "E3", "E4 G4", "G3", "E4 G4", "C3"]]
+        case .topSings: [["C4 E4", "D4 F4", "E4 G4", "D4 F4", "C4 E4"],
+                         ["C4 E4 G4", "C4 F4 A4", "C4 E4 G4", "B3 D4 G4", "C4 E4 G4"]]
+        default: []
+        }
+    }
+
     /// White keys to play it on, five of them at most, so nobody has to think about the notes.
-    var lines: [[Letter]] {
+    private var lines: [[Letter]] {
         switch self {
         case .soft, .loud: [[.c, .d, .e, .f, .g], [.e, .d, .c, .d, .e, .e, .e], [.g, .e, .c, .e, .g]]
         case .echo: [[.c, .d, .e, .c, .d, .e], [.g, .f, .e, .g, .f, .e]]
@@ -38,6 +71,7 @@ public enum Shaping: String, CaseIterable, Codable, Sendable {
         case .softer: [[.g, .f, .e, .d, .c], [.g, .e, .f, .d, .e, .c]]
         case .swell: [[.c, .d, .e, .f, .g, .f, .e, .d, .c], [.c, .d, .e, .g, .e, .d, .c]]
         case .accents: [[.c, .d, .e, .c, .d, .e], [.g, .e, .g, .e, .g, .e], [.c, .d, .e, .f, .g, .f, .e, .d]]
+        default: []
         }
     }
 }
@@ -88,17 +122,36 @@ public struct DynamicsItem: QuizItem {
 
     public init(_ shaping: Shaping, line: Int = 0) {
         self.shaping = shaping
-        self.line = line % shaping.lines.count
+        self.line = line % shaping.music.count
     }
 
     public var statsKey: String { "\(Self.mode):\(shaping.rawValue)" }
-    public var pitches: [SpelledPitch] { shaping.lines[line].map { SpelledPitch($0, octave: 4) } }
+    /// Notes that go down together, the lowest first.
+    public var moments: [[SpelledPitch]] { shaping.music[line] }
+    /// All of them in order. `targets`, levels and velocities have one of each.
+    public var pitches: [SpelledPitch] { moments.flatMap(\.self) }
+    /// The moment each of them belongs to.
+    public var momentOfNote: [Int] { moments.enumerated().flatMap { index, notes in notes.map { _ in index } } }
+    /// Which of them are the melody.
+    public var melody: Set<Int> {
+        let pitches = pitches, moments = moments, at = momentOfNote
+        return Set(pitches.indices.filter { index in
+            switch shaping {
+            case .rightSings: pitches[index].octave >= 4
+            case .leftSings: pitches[index].octave < 4
+            case .topSings: pitches[index] == moments[at[index]].last
+            default: true
+            }
+        })
+    }
     public var pitch: SpelledPitch { pitches[0] }
     public var timedNoteCount: Int { pitches.count }
     /// Speed isn't what this is about.
     public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? { nil }
-    /// In any octave, as it's about the touch.
-    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer { .run(pitches.map(\.midiNumber)) }
+    /// A line in any octave, as it's about the touch.
+    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
+        shaping.isBalance ? .groups(moments.map { $0.map(\.midiNumber) }) : .run(pitches.map(\.midiNumber))
+    }
 
     /// Notes with an accent: every other one, or the first of three or four.
     public var accents: Set<Int> {
@@ -110,6 +163,7 @@ public struct DynamicsItem: QuizItem {
     /// Roughly how loud each note is meant to be, 0…1.
     public var targets: [Double] {
         let last = Double(pitches.count - 1), low = 0.15, high = 0.85
+        let melody = melody
         return pitches.indices.map { index in
             let along = Double(index) / last
             return switch shaping {
@@ -120,6 +174,7 @@ public struct DynamicsItem: QuizItem {
             case .softer: high - (high - low) * along
             case .swell: low + (high - low) * (1 - abs(2 * along - 1))
             case .accents: accents.contains(index) ? high : 0.35
+            case .rightSings, .leftSings, .topSings: melody.contains(index) ? 0.75 : 0.25
             }
         }
     }
@@ -127,7 +182,9 @@ public struct DynamicsItem: QuizItem {
 
 extension DynamicsItem: HintingItem {
     public func hint(_ miss: Miss) -> String {
-        let hint = NoteHint(pitches[min(miss.position, pitches.count - 1)], played: miss.key, anyOctave: true)
+        let notes = moments[min(miss.position, moments.count - 1)]
+        let nearest = notes.min { abs($0.midiNumber - miss.key) < abs($1.midiNumber - miss.key) } ?? pitch
+        let hint = NoteHint(nearest, played: miss.key, anyOctave: !shaping.isBalance)
         return miss.isShown ? hint.answer(nil) : hint.onTheStaff(nil)
     }
 }
@@ -156,6 +213,7 @@ public struct ShapeReading: Sendable, Equatable {
         case .softer: Self.climb(levels.reversed(), "softer", fromStart: false)
         case .swell: Self.swell(levels)
         case .accents: Self.accents(levels, item.accents)
+        case .rightSings, .leftSings, .topSings: Self.balance(levels, item)
         }
     }
 
@@ -217,23 +275,84 @@ public struct ShapeReading: Sendable, Equatable {
     }
 }
 
+extension ShapeReading {
+    /// The melody has to be heard over the rest, all along.
+    private static func balance(_ levels: [Double], _ item: DynamicsItem) -> (Bool, String) {
+        let others = switch item.shaping {
+        case .rightSings: "the left hand"
+        case .leftSings: "the right hand"
+        default: "the lower notes"
+        }
+        let between = Balance(levels.indices.map { Balance.Note(level: levels[$0], moment: item.momentOfNote[$0], isMelody: item.melody.contains($0)) })
+        let lighter = "Let \(others) sink in slowly, instead of pressing harder with the melody."
+        switch between.difference {
+        case ..<(-0.1): return (false, "The melody was under \(others). \(lighter)")
+        case ..<0.1: return (false, "The melody and \(others) were about as strong. \(lighter)")
+        case ..<Balance.clear: return (false, "The melody was a little stronger. Let \(others) go further back.")
+        default: break
+        }
+        if let moment = between.covered.first {
+            let number = item.melody.count { item.momentOfNote[$0] <= moment }
+            return (false, "Nearly. \(others.prefix(1).uppercased())\(others.dropFirst()) covered the \(ordinal(number - 1)) melody note.")
+        }
+        return (true, "The melody sings over \(others)")
+    }
+}
+
+/// How a melody stands out from what's played with it.
+public struct Balance: Sendable, Equatable {
+    public struct Note: Sendable, Equatable {
+        public var level: Double
+        /// Notes of one moment go down together.
+        public var moment: Int
+        public var isMelody: Bool
+
+        public init(level: Double, moment: Int, isMelody: Bool) {
+            self.level = level
+            self.moment = moment
+            self.isMelody = isMelody
+        }
+    }
+
+    /// The melody's mean level less the others', −1…1.
+    public let difference: Double
+    /// Moments where something was at least as strong as the melody note it went down with.
+    public let covered: [Int]
+    /// How many moments have both.
+    public let shared: Int
+
+    /// From here on it's heard as one voice in front of another.
+    public static let clear = 0.2
+
+    public init(_ notes: [Note]) {
+        func mean(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.reduce(0, +) / Double(values.count) }
+        difference = mean(notes.filter(\.isMelody).map(\.level)) - mean(notes.filter { !$0.isMelody }.map(\.level))
+        let together = Dictionary(grouping: notes, by: \.moment).filter { Set($0.value.map(\.isMelody)).count == 2 }
+        shared = together.count
+        covered = together.filter { _, notes in
+            notes.filter { !$0.isMelody }.map(\.level).max()! >= notes.filter(\.isMelody).map(\.level).max()!
+        }.keys.sorted()
+    }
+}
+
 /// Loud and Soft's settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct DynamicsSettings: Codable, Sendable, Equatable {
-    public var shapings = Set(Shaping.allCases)
+    /// To begin with only lines in one hand.
+    public var shapings = Set(Shaping.lines)
     /// Nil until the player has shown how soft and strong their hands and keyboard are.
     public var touch: TouchRange?
 
     public init() {}
 
-    /// Every one if none are picked.
+    /// Every line if none are picked.
     public func candidates() -> [DynamicsItem] {
-        Shaping.allCases.filter { shapings.isEmpty || shapings.contains($0) }.map { DynamicsItem($0) }
+        Shaping.allCases.filter { shapings.isEmpty ? !$0.isBalance : shapings.contains($0) }.map { DynamicsItem($0) }
     }
 
     /// Another line each time, so it doesn't become a tune.
     public func next(stats: StatsBook, excluding previous: DynamicsItem?, using rng: inout some RandomNumberGenerator) -> DynamicsItem? {
         let item = WeightedSelector().select(from: candidates(), stats: stats, excluding: previous.map { DynamicsItem($0.shaping) }, using: &rng)
-        return item.map { DynamicsItem($0.shaping, line: Int.random(in: 0..<$0.shaping.lines.count, using: &rng)) }
+        return item.map { DynamicsItem($0.shaping, line: Int.random(in: 0..<$0.shaping.music.count, using: &rng)) }
     }
 
     private enum CodingKeys: String, CodingKey { case shapings, touch }

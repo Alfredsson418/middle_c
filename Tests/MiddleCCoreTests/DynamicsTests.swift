@@ -16,9 +16,9 @@ struct DynamicsTests {
     func targets() {
         var rng = SeededRandomNumberGenerator(seed: 12)
         for shaping in Shaping.allCases {
-            for line in shaping.lines.indices {
+            for line in shaping.music.indices {
                 let item = DynamicsItem(shaping, line: line)
-                #expect((5...9).contains(item.pitches.count) && item.targets.count == item.pitches.count)
+                #expect((5...9).contains(item.moments.count) && item.targets.count == item.pitches.count)
                 #expect(ShapeReading(item, velocities: velocities(item), range: range).hasShape, "\(shaping) \(line)")
                 for _ in 0..<50 {
                     let wobbly = velocities(item).map { $0 + Int.random(in: -5...5, using: &rng) }
@@ -53,6 +53,35 @@ struct DynamicsTests {
         #expect(reading(.louder, [35, 50, 70, 85, 100]).text == "Louder all the way")
     }
 
+    @Test("A melody has to be in front of the rest, all along")
+    func balance() {
+        for shaping in Shaping.balances {
+            for line in shaping.music.indices {
+                let item = DynamicsItem(shaping, line: line), melody = item.melody
+                #expect(!melody.isEmpty && melody.count < item.pitches.count)
+                #expect(item.moments.allSatisfy { $0 == $0.sorted { $0.midiNumber < $1.midiNumber } && Set($0).count == $0.count && !$0.isEmpty })
+                let upsideDown = item.pitches.indices.map { melody.contains($0) ? 40 : 100 }
+                #expect(!ShapeReading(item, velocities: upsideDown, range: range).hasShape)
+                #expect(AnswerJudge(item.expectation(acceptAnyOctave: true)).nextKeys == item.moments[0].map(\.midiNumber))
+            }
+        }
+        let item = DynamicsItem(.rightSings), melody = item.melody
+        func text(_ change: (inout [Int]) -> Void) -> String {
+            var velocities = item.pitches.indices.map { melody.contains($0) ? 95 : 45 }
+            change(&velocities)
+            return ShapeReading(item, velocities: velocities, range: range).text
+        }
+        #expect(text { _ in } == "The melody sings over the left hand")
+        // C3 G3 G4, F4, C3 G3 E4: the third melody note goes under.
+        #expect(text { $0[4] = 100 } == "Nearly. The left hand covered the third melody note.")
+        #expect(text { $0 = $0.map { 70 + $0 / 20 } }.contains("about as strong"))
+        #expect(text { $0 = $0.map { 140 - $0 } }.hasPrefix("The melody was under the left hand."))
+        let flat = ShapeReading(item, velocities: item.pitches.map { _ in 64 }, range: range)
+        #expect(!flat.hasShape && flat.text.contains("may not sense"))
+        // Nobody gets two hands before asking for them.
+        #expect(DynamicsSettings().candidates().allSatisfy { !$0.shaping.isBalance })
+    }
+
     @Test("Soft and strong come from the player's own hands")
     func touch() throws {
         #expect(TouchRange(soft: [40, 22, 30, 35, 28], strong: [90, 127, 101, 99, 95]) == TouchRange(soft: 30, strong: 99))
@@ -81,6 +110,6 @@ struct DynamicsTests {
             seen.insert(next)
             previous = next
         }
-        #expect(seen.count == Shaping.allCases.reduce(0) { $0 + $1.lines.count })
+        #expect(seen.count == Shaping.lines.reduce(0) { $0 + $1.music.count })
     }
 }

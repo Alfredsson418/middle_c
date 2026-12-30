@@ -493,7 +493,7 @@ private struct LessonFooter: View {
                     switch step.task {
                     case .clickStaff: Text("Click on the staff").foregroundStyle(.tertiary)
                     case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
-                    case .playInOrder: Text("Play the notes in order").foregroundStyle(.tertiary)
+                    case .playInOrder, .playMoments: Text("Play the notes in order").foregroundStyle(.tertiary)
                     case .hitPads(let pieces): Text(pieces.count == 1 ? "Hit the pad" : "Hit the pads in order").foregroundStyle(.tertiary)
                     case .pressPedal: Text("Press the pedal and let it up, or just go on").foregroundStyle(.tertiary)
                     case .playRhythm: Text("Play any key to start the count-in").foregroundStyle(.tertiary)

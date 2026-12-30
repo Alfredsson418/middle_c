@@ -152,6 +152,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
 - **Scale Practice**: play scales, arpeggios and broken chords up and down over a held note, with either hand or both, at your own speed. The
   usual fingers stand over the notes, and you see how even it was, where you hesitated and how well your hands were together.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
+  Then bring out a melody over the rest: in the right hand, in the left, or on top of each chord.
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
 - **Legato and Pedal**: join the notes of a line, keep them short, or change the pedal with the chords, and see where there was a gap
   or a blur. The pedal exercises take a sustain pedal, or ⇧ on the Mac's keyboard.
