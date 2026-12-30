@@ -318,7 +318,11 @@ extension ScaleItem: HintingItem {
 extension ScaleRunItem: HintingItem {
     public func hint(_ miss: Miss) -> String {
         // Which octave it's in was up to the player.
-        let hint = NoteHint(pitches[min(miss.position, pitches.count - 1)], played: miss.key, anyOctave: true, usesFlats: usesFlats(pitches))
+        let position = min(miss.position, pitches.count - 1)
+        if let above = writtenAbove, case let (lower, upper) = (pitches[position], above[writtenIndices[position]]), miss.isShown {
+            return "Next are \(lower.pitchClassName) and \(upper.pitchClassName) together."
+        }
+        let hint = NoteHint(pitches[position], played: miss.key, anyOctave: true, usesFlats: usesFlats(pitches))
         return miss.isShown ? hint.answer(nil) : hint.onTheStaff(nil)
     }
 }

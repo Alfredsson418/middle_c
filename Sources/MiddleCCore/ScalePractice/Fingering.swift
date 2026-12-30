@@ -3,14 +3,29 @@ public enum RunFigure: String, CaseIterable, Codable, Sendable {
     case scale, arpeggio
     /// The triad and its inversions, one note at a time.
     case brokenChords = "broken"
+    /// For one hand: two notes at once, or the same key three times.
+    case thirds, octaves, repeated
 
     public var title: String {
         switch self {
         case .scale: "Scales"
         case .arpeggio: "Arpeggios"
         case .brokenChords: "Broken Chords"
+        case .thirds: "Thirds"
+        case .octaves: "Octaves"
+        case .repeated: "Repeated Notes"
         }
     }
+
+    /// Made of a scale's notes rather than a chord's.
+    public var isScale: Bool { self != .arpeggio && self != .brokenChords }
+    /// Two keys at once in one hand.
+    public var isDoubled: Bool { self == .thirds || self == .octaves }
+    public var isForOneHand: Bool { isDoubled || self == .repeated }
+    /// How often each key is played.
+    public var times: Int { self == .repeated ? 3 : 1 }
+
+    public var allowedHands: [RunHands] { isForOneHand ? [.right, .left] : RunHands.allCases }
 }
 
 /// Raw values are in stats keys: don't rename.
@@ -67,7 +82,32 @@ public enum RunFingering {
             // Root position, first and second inversion.
             let shapes = isLeft ? [[5, 3, 1], [5, 3, 1], [5, 2, 1]] : [[1, 3, 5], [1, 2, 5], [1, 3, 5]]
             return (0...3 * octaves).flatMap { shapes[$0 % 3] }
+        case .thirds: return thirds(scale, isLeft: isLeft)?.map(\.lower)
+        // The 4th finger on a black key is easier for many hands.
+        case .octaves: return Array(repeating: isLeft ? 5 : 1, count: 8)
+        case .repeated: return nil
         }
+    }
+
+    /// For the upper of two notes.
+    public static func upperFingers(_ figure: RunFigure, _ scale: Scale, isLeft: Bool) -> [Int]? {
+        switch figure {
+        case .thirds: thirds(scale, isLeft: isLeft)?.map(\.upper)
+        case .octaves: scale.type.isMinorKey == nil ? nil : Array(repeating: isLeft ? 1 : 5, count: 8)
+        default: nil
+        }
+    }
+
+    /// 1 and 3, 2 and 4, 3 and 5, and the hand moves on: over three thirds, two and three. Only where that leaves the thumb on white keys.
+    private static func thirds(_ scale: Scale, isLeft: Bool) -> [(lower: Int, upper: Int)]? {
+        guard scale.type.isMinorKey != nil, let names = scale.notes, names.count == 7 else { return nil }
+        let shape = isLeft ? [(5, 3), (4, 2), (3, 1), (4, 2), (3, 1), (5, 3), (4, 2), (3, 1)] : [(1, 3), (2, 4), (3, 5), (1, 3), (2, 4), (1, 3), (2, 4), (3, 5)]
+        let black: Set = [1, 3, 6, 8, 10]
+        let isPlayable = shape.enumerated().allSatisfy { index, fingers in
+            let thumb = isLeft ? names[(index + 2) % 7] : names[index % 7]
+            return (isLeft ? fingers.1 : fingers.0) != 1 || !black.contains(thumb.pitchClass)
+        }
+        return isPlayable ? shape.map { (lower: $0.0, upper: $0.1) } : nil
     }
 
     private static func scale(_ tonic: Int, isMinor: Bool, isLeft: Bool) -> Pattern {

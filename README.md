@@ -149,7 +149,7 @@ find it. Only the first try counts in the statistics. What you missed comes back
   chords you like, and the bass goes along. In Call & Response the band plays you a short phrase and you play it back when it's your turn;
   it starts with two notes and grows as you go. Choose which hints
   help you, from the notes that fit to the band's chords, or play by ear without any. Nothing is scored.
-- **Scale Practice**: play scales, arpeggios and broken chords up and down over a held note, with either hand or both, at your own speed. The
+- **Scale Practice**: play scales, arpeggios, broken chords, thirds, octaves and repeated notes up and down over a held note, with either hand or both, at your own speed. The
   usual fingers stand over the notes, and you see how even it was, where you hesitated and how well your hands were together.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
   Then bring out a melody over the rest: in the right hand, in the left, or on top of each chord.

@@ -332,6 +332,17 @@ public struct Milestone: Identifiable, Sendable {
                 key.split(separator: ":").dropFirst().first.map { $0.split(separator: "-").prefix(2).joined(separator: "-") }
             }).count >= 5
         },
+        Milestone("firstDoubled", "Two at a Time", "Play a scale in thirds or octaves with one hand, without a slip", symbol: "waveform.path") {
+            $0.found(ScaleRunItem.mode).contains { key in RunFigure.allCases.contains { $0.isDoubled && key.contains("-\($0.rawValue)") } }
+        },
+        Milestone("masteringDoubled", "Strong and Loose", "Master six scales in thirds, in octaves or with repeated notes", symbol: "hand.raised.fingers.spread.fill", level: .mastery) { facts in
+            let keys = Scale.tonics(for: .major).flatMap { tonic in
+                RunFigure.allCases.filter(\.isForOneHand).flatMap { figure in
+                    figure.allowedHands.map { ScaleRunItem.statsKey(Scale(tonic: tonic, type: .major), figure: figure, hands: $0) }
+                }
+            }
+            return Count(done: facts.mastered(of: Set(keys)).done, total: 6)
+        },
         Milestone("firstArpeggio", "Like a Harp", "Play an arpeggio up and down without a slip", symbol: "waveform.path", level: .starting) {
             $0.found(ScaleRunItem.mode).contains { $0.contains("-\(RunFigure.arpeggio.rawValue)") }
         },

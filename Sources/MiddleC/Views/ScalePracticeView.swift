@@ -176,12 +176,18 @@ struct ScaleRunStaff: View {
         let missed = missed
         let indices = item.writtenIndices
         let next = attempt == nil && progress < indices.count ? indices[progress] : nil
-        let written = item.written, below = item.writtenBelow
+        let written = item.written, below = item.writtenBelow, above = item.writtenAbove
         let fingers = showsFingers ? item.fingers : nil, fingersBelow = showsFingers ? item.fingersBelow : nil
+        let fingersAbove = showsFingers ? item.fingersAbove : nil
         let events = written.indices.flatMap { index in
             let color: Color = missed.contains(index) ? .orange : isPlayed(index) ? .green : .primary
-            var event = StaffEvent(clef: item.clef, notes: [StaffNote(pitch: written[index], color: color)], color: color)
-            event.finger = fingers?[index]
+            var event = StaffEvent(clef: item.clef, notes: ([written[index]] + (above.map { [$0[index]] } ?? [])).map { StaffNote(pitch: $0, color: color) }, color: color)
+            if let fingersAbove {
+                event.finger = fingersAbove[index]
+                event.lowerFinger = fingers?[index]
+            } else {
+                event.finger = fingers?[index]
+            }
             guard let below else { return [event] }
             var other = StaffEvent(clef: .bass, notes: [StaffNote(pitch: below[index], color: color)], color: color)
             other.finger = fingersBelow?[index]
@@ -191,7 +197,7 @@ struct ScaleRunStaff: View {
         StaffView(kind: below == nil ? .single(item.clef) : .grand, events: events, cursor: next.map { below == nil ? $0 : 2 * $0 })
     }
 
-    private func isPlayed(_ index: Int) -> Bool { attempt != nil || progress > index }
+    private func isPlayed(_ index: Int) -> Bool { attempt != nil || progress >= (index + 1) * item.figure.times }
 
     private var missed: Set<Int> {
         let keys = attempt?.playedNotes.map(Int.init) ?? played
@@ -227,7 +233,7 @@ struct ScaleRunFeedback: View {
             } else if let hint {
                 Text(hint).foregroundStyle(.secondary)
             } else {
-                Text("\(item.hands.title), up to the top\(item.goesDown ? " and back down" : ""), \(item.hands == .both ? "where it’s written" : "starting in any octave")")
+                Text(item.figure == .repeated ? "\(item.hands.title): each key three times, with fingers 3 2 1" : "\(item.hands.title), up to the top\(item.goesDown ? " and back down" : ""), \(item.isPaired ? "where it’s written" : "starting in any octave")")
                     .foregroundStyle(.tertiary)
             }
         }
@@ -237,7 +243,7 @@ struct ScaleRunFeedback: View {
 
     private func detail(_ evenness: Evenness, handGap: Duration?) -> String {
         let speed = "\(evenness.notesPerSecond.formatted(.number.precision(.fractionLength(1)))) notes a second"
-            + (handGap.map { " · hands \(Int(($0.seconds * 1000).rounded())) ms apart" } ?? "")
+            + (handGap.map { " · \(item.hands == .both ? "hands" : "notes") \(Int(($0.seconds * 1000).rounded())) ms apart" } ?? "")
         guard let index = evenness.longestWait else { return speed }
         let isDown = item.goesDown && index > item.pitches.count / 2
         return "\(speed) · longest wait before \(item.pitches[index].pitchClassName)\(item.goesDown ? isDown ? " on the way down" : " on the way up" : "")"
@@ -276,7 +282,7 @@ private struct ScaleRunKeyboard: View {
     var body: some View {
         let typing = input.musicalTyping
         let item = quiz.session.currentItem
-        let written = item.map { ($0.written + ($0.writtenBelow ?? [])).map(\.midiNumber) } ?? [60, 72]
+        let written = item.map { ($0.written + ($0.writtenBelow ?? []) + ($0.writtenAbove ?? [])).map(\.midiNumber) } ?? [60, 72]
         let range = PianoLayout.displayRange(covering: [written.min()!...written.max()!] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
                                              minimumOctaves: 3)
         PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: quiz.lastAttempt == nil ? quiz.marks : [:],
@@ -323,6 +329,8 @@ struct ScaleRunHeatmap: View {
         var title: String {
             let what = switch figure {
             case .scale: type.title
+            case .thirds, .octaves: "\(type.title) in \(figure.title.lowercased())"
+            case .repeated: "\(type.title), repeated notes"
             case .arpeggio, .brokenChords: "\(type == .major ? "major" : "minor") \(figure.title.lowercased())"
             }
             return (hands == .right ? what : "\(what), \(hands.title.lowercased())").capitalizedFirst
@@ -332,8 +340,8 @@ struct ScaleRunHeatmap: View {
     private var shown: [Group] {
         let practised = Set(settings.candidates().map { Group(type: $0.scale.type, figure: $0.figure, hands: $0.hands) })
         let all = RunFigure.allCases.flatMap { figure in
-            MiddleCCore.ScaleType.allCases.filter { figure == .scale || [.major, .naturalMinor].contains($0) }.flatMap { type in
-                RunHands.allCases.map { Group(type: type, figure: figure, hands: $0) }
+            MiddleCCore.ScaleType.allCases.filter { figure == .scale || (figure.isScale ? [.major, .naturalMinor, .harmonicMinor, .melodicMinor] : [.major, .naturalMinor]).contains($0) }.flatMap { type in
+                figure.allowedHands.map { Group(type: type, figure: figure, hands: $0) }
             }
         }
         return all.filter { group in
@@ -383,7 +391,7 @@ struct ScaleRunSettingsForm: View {
             } header: {
                 Text("Play")
             } footer: {
-                Text("Arpeggios and broken chords use the chord of each major or minor key.")
+                Text("Arpeggios and broken chords use the chord of each major or minor key. Thirds, octaves and repeated notes are for one hand at a time, over one octave of a major or minor scale.")
             }
 
             Section {

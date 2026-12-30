@@ -92,6 +92,8 @@ extension LearningPath {
                       practice: .crossRhythms("Two against three, either way round", rhythms: [.wideThreeRight, .wideThreeLeft, .threeRight, .threeLeft])),
             PathStage("ornaments", "Ornaments", lessons: ["ornaments.smallNotes", "ornaments.signs", "ornaments.trills"],
                       practice: .ornaments("Small notes, mordents, turns and trills")),
+            PathStage("harderTechnique", "Thirds, Octaves and Repeated Notes", lessons: ["scalePractice.twoAtOnce"],
+                      practice: .evenScales("C, G and F major in thirds, in octaves and with repeated notes", figures: [.thirds, .octaves, .repeated], hands: [.right, .left])),
             .borrowed,
             .changingKey,
             PathStage("musicality", "From Notes to Music", lessons: ["technique.interpreting", "technique.styles", "technique.memory"],

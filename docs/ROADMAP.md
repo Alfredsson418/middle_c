@@ -39,7 +39,7 @@ place in the order are under [Future work](#future-work).
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
-| Scale Practice: scales, arpeggios and broken chords with either hand or both, with the usual fingers for every major and minor key; how far apart the hands were; up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; stats per scale | Done |
+| Scale Practice: scales, arpeggios and broken chords with either hand or both, and thirds, octaves and repeated notes in one hand, with the usual fingers for every major and minor key; how far apart the hands were; up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; stats per scale | Done |
 | Jam: improvising with a band (pop, blues, swing, lo-fi, waltz, bossa nova) whose chords fit the scale, in a short loop, 12-bar blues, AABA or verse and chorus, with fills; the player's own chords, or a bass that follows whatever they play; other rhythms and instruments each time; call and response with the band, from two notes to six | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords; then suspended, sixth, added-ninth, ninth and rarer seventh chords, also by ear and in Endless | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
@@ -198,7 +198,7 @@ our own.
 | First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand · Both hands together |
 | Chord Backing | Chords behind a melody · Small moves |
 | Loud and Soft | Loud and soft · Shaping a line · Melody and accompaniment |
-| Scale Practice | Playing a scale evenly · Fingers for every key · Scales with both hands · Arpeggios and broken chords · Improvising over a drone |
+| Scale Practice | Playing a scale evenly · Fingers for every key · Scales with both hands · Arpeggios and broken chords · Thirds, octaves and repeated notes · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.
 
