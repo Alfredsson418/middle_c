@@ -137,8 +137,48 @@ enum SoundCheck {
         let changed = band.tune == second && band.bar == 0
         band.stop()
         await checkNewTempo()
+        await checkFollowing()
         let ok = countsIn && later == 1 && changed && band.chord == nil
         print("\(ok ? "✔" : "✘") Band plays: count-in \(countsIn), then bar \(later.map { "\($0 + 1)" } ?? "none"), changes tune \(changed)")
+    }
+
+    /// The bass that follows the player: on the beat, and quickly on another chord.
+    private static func checkFollowing() async {
+        guard case .chord(let a, _) = ChordAnalyzer.analyze([57, 60, 64]), case .chord(let f, _) = ChordAnalyzer.analyze([53, 57, 60]) else { return }
+        let band = Band(), onsets = OnsetRecorder()
+        band.volume = 0
+        // Two long notes a bar.
+        var variation = BandVariation()
+        variation.bass = 1
+        band.start(BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .swing, form: .follow, variation: variation), bpm: 120)
+        while band.isRunning, band.tune == nil { try? await Task.sleep(for: .milliseconds(5)) }
+        guard let bass = band.bass else { return print("✘ Band follows: \(band.problem ?? "no bass")") }
+        bass.installTap(onBus: 0, bufferSize: 1024, format: nil, block: onsets.makeTapBlock())
+        band.follow(a)
+        while band.isRunning, band.bar != 3 { try? await Task.sleep(for: .milliseconds(5)) }
+        guard let grid = band.grid else { return print("✘ Band follows: \(band.problem ?? "no grid")") }
+        band.follow(f)
+        let isF = band.chord?.symbol == "F"
+        try? await Task.sleep(for: .milliseconds(400))
+        bass.removeTap(onBus: 0)
+        band.stop()
+        let beats = onsets.hostTimes.map { grid.beat(at: HostClock.instant(hostTime: $0)) }
+        // A low string takes a moment to get loud enough to be found: as long as it does in the rendered band.
+        func swell(_ note: Int, _ velocity: Int) async -> Double {
+            let sound = try? await BandRenderer.render([BandNote(part: .bass, beat: 0, length: 1.8, note: note, velocity: velocity)], beats: 4, bpm: 120,
+                                                       style: .swing, parts: [.bass])
+            guard let sound, let samples = sound.floatChannelData?[0] else { return 0 }
+            return Double((0..<Int(sound.frameLength)).first { abs(samples[$0]) > 0.1 * BandRenderer.level(.bass, .swing) } ?? 0) / 44.1
+        }
+        // A1 on the first beat and E2 on the third, about as strong as the pattern has them.
+        let swells = [await swell(33, 96), await swell(40, 84)]
+        let errors = beats.filter { $0 < 11.9 }.map { beat in
+            let half = (beat / 2).rounded()
+            return abs((beat - half * 2) * 500 - swells[Int(half) % 2])
+        }
+        let ok = errors.count >= 5 && (errors.max() ?? 99) < 15 && isF
+        print("\(ok ? "✔" : "✘") Band follows: \(errors.count) bass notes, at most \(String(format: "%.1f", errors.max() ?? -1)) ms off, after \(swells.map { String(format: "%.0f", $0) }.joined(separator: " and ")) ms to swell; at beats "
+              + beats.map { String(format: "%.2f", $0) }.joined(separator: ", "))
     }
 
     /// The band goes over to another tempo when the form comes round: exactly there, and heard when `grid` says so.

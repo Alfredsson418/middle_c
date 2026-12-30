@@ -157,6 +157,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   Backing, call and response) uses the loop, without fills. `BandVariation` picks progression, patterns and instruments, another each time the
   band starts to improvise or for call and response; 0 is the usual one, and all that First Tunes and Chord Backing use. A style's instruments are in `BandRenderer.program`, its room, tone and tape or record sound in `BandTone`, and pop and lo-fi have synthesised drums (`BandDrums`); velocities vary by place, never
   at random, so a tune always renders the same.
+  With `BandForm.follow` the chords are the player's: `ChordListener` finds them, and `BassFollower` (Core) decides each bass note just ahead of time
+  and moves it when a chord comes late. `Band` plays those on a live sampler, by `grid`; only the drums are rendered. `make sound-check` measures it.
   The style decides the beats in a bar (`beatsPerBar`: a waltz has three) and how long a turn is in call and response (`phraseBeats`).
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
   next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).

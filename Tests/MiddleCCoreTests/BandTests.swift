@@ -229,6 +229,70 @@ import Testing
         }
     }
 
+    private func chord(_ notes: Set<UInt8>) -> Chord {
+        guard case .chord(let chord, _) = ChordAnalyzer.analyze(notes) else { fatalError("no chord") }
+        return chord
+    }
+
+    @Test func chordsAreHeard() {
+        let start = ContinuousClock.now
+        var listener = ChordListener()
+        func hear(_ notes: Set<UInt8>, _ milliseconds: Int) -> String? {
+            listener.hear(notes, at: start + .milliseconds(milliseconds))
+            return listener.chord?.symbol
+        }
+        #expect(hear([57], 0) == nil && hear([57, 60], 10) == nil)
+        #expect(hear([57, 60, 64], 20) == "Am")
+        // A melody over it, near or far, changes nothing; nor does letting go.
+        #expect(hear([57, 60, 64, 65], 900) == "Am" && hear([57, 60, 64, 77], 1200) == "Am")
+        #expect(hear([57, 60], 1300) == "Am" && hear([], 1400) == "Am" && hear([72], 1500) == "Am")
+        #expect(hear([53, 57, 60], 2000) == "F")
+        // Rolled: E G B is a chord too, until the C comes.
+        #expect(hear([], 2900) == "F" && hear([64, 67, 71], 3000) == "Em")
+        #expect(hear([60, 64, 67, 71], 3080) == "Cmaj7")
+        // The left hand moves under a melody that's held.
+        #expect(hear([79], 4000) == "Cmaj7" && hear([79, 55, 59, 62], 4100) == "G")
+    }
+
+    @Test func bassFollows() {
+        let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .swing, form: .follow)
+        #expect(tune.parts == [.drums] && tune.notes.allSatisfy { $0.part == .drums })
+        var bass = BassFollower(tune)
+        // Nothing to go along with yet; then the first chord comes a little late, and sounds at once.
+        #expect(bass.advance(to: -0.1, horizon: 0.1).isEmpty)
+        #expect(bass.change(to: chord([57, 60, 64]), at: 0.05).map(\.note) == [33])
+        // The walk goes on: the note ends, and the next is the chord's third.
+        #expect(bass.advance(to: 0.85, horizon: 1.05).map { [$0.note, $0.velocity > 0 ? 1 : 0] } == [[33, 0], [36, 1]])
+        // Another chord just before the beat: what's been sent is taken back there.
+        let change = bass.change(to: chord([53, 57, 60]), at: 0.97)
+        #expect(change.map(\.beat) == [1, 1] && change.map(\.note) == [36, 33] && change[0].velocity == 0)
+        // After a pause it doesn't catch up.
+        let later = bass.advance(to: 40.95, horizon: 41.05)
+        #expect(later.filter { $0.velocity > 0 }.count <= 2 && later.filter { $0.velocity > 0 }.allSatisfy { $0.beat >= 40 })
+    }
+
+    /// Every note that starts also ends, whatever the player does.
+    @Test(arguments: BandStyle.allCases) func followingLeavesNothingHanging(style: BandStyle) {
+        var rng = SeededRandomNumberGenerator(seed: 5)
+        let chords = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 60, 62], [59, 62, 65]].map { chord(Set($0.map(UInt8.init))) }
+        for number in 0..<BandVariation.ways {
+            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: .follow, variation: BandVariation(all: number))
+            var bass = BassFollower(tune), events: [BassFollower.Event] = [], now = -1.0
+            while now < 200 {
+                events += bass.advance(to: now, horizon: now + 0.14)
+                if Int.random(in: 0..<40, using: &rng) == 0 { events += bass.change(to: chords.randomElement(using: &rng)!, at: now) }
+                now += 0.024
+            }
+            let ordered = events.enumerated().sorted { ($0.element.beat, $0.offset) < ($1.element.beat, $1.offset) }.map(\.element)
+            var sounding: Set<Int> = [], most = 0
+            for event in ordered where event.beat < 199 {
+                if event.velocity > 0 { sounding.insert(event.note) } else { sounding.remove(event.note) }
+                most = max(most, sounding.count)
+            }
+            #expect(events.count > 100 && most == 1, "\(style), \(number): \(most) at once")
+        }
+    }
+
     @Test func popHasTheKickOnEveryBeat() {
         let kicks = tune("C", .major, .pop).notes.filter { $0.part == .drums && $0.note == DrumPiece.kick.note && $0.beat < 4 }.map(\.beat)
         #expect(kicks == [0, 1, 2, 3])

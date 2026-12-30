@@ -347,10 +347,10 @@ private struct ImproviseContent: View {
         VStack(spacing: 20) {
             if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
             if let tune = band.tune {
-                BandChart(tune: tune, bar: band.bar)
+                if tune.followsPlayer { FollowedChord(chord: band.playersChord) } else { BandChart(tune: tune, bar: band.bar) }
                 // On one line: with a long chart there's no room for two.
                 HStack(spacing: 24) {
-                    if !tune.hasChords {
+                    if !tune.hasChords, !tune.followsPlayer {
                         // From the count-in on, so the first chord can be found in time.
                         let chord = band.chord ?? tune.chords[0]
                         Text("Your chord: \(chord.symbol), \(chord.noteNames)").font(.title3)

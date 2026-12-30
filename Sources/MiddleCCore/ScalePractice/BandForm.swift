@@ -9,6 +9,8 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
     case verseChorus
     /// The player's own chords, round and round.
     case own
+    /// No chords at all: the band goes along with the player's.
+    case follow
 
     public var title: String {
         switch self {
@@ -17,6 +19,7 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
         case .aaba: "AABA"
         case .verseChorus: "Verse & Chorus"
         case .own: "My Chords"
+        case .follow: "Follow Me"
         }
     }
 
@@ -27,11 +30,12 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
         case .aaba: "Eight bars, twice, then eight that go somewhere else, and home again."
         case .verseChorus: "A quiet verse, a full chorus, a bridge, and the chorus again."
         case .own: "A chord of your choice for each bar."
+        case .follow: "Play any chords, whenever you like. The bass goes along."
         }
     }
 
     /// A blues is twelve bars to begin with, so it has no shorter loop to choose.
-    public static func choices(for style: BandStyle) -> [BandForm] { style == .blues ? [.twelveBars, .aaba, .verseChorus, .own] : allCases }
+    public static func choices(for style: BandStyle) -> [BandForm] { style == .blues ? [.twelveBars, .aaba, .verseChorus, .own, .follow] : allCases }
 }
 
 /// A stretch of the form that belongs together.
@@ -55,6 +59,9 @@ extension BandForm {
         switch self {
         case .loop:
             return [(nil, .normal, style == .blues ? Self.twelve(type, variation, isVaried: false) : Self.fourBars(type, style, variation))]
+        case .follow:
+            // Only for the drums, which end every eight bars with a fill.
+            return Array(repeating: (nil, .normal, Array(repeating: 1, count: 8)), count: 2)
         case .own:
             return [(nil, .normal, own)]
         case .twelveBars:

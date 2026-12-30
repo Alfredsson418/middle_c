@@ -810,6 +810,8 @@ enum Snapshots {
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
             BandChart(tune: BandTune(scale: play.scale, style: .blues, form: .twelveBars), bar: 13)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("G")!, type: .major), style: .pop, form: .verseChorus), bar: 10)
+            FollowedChord(chord: nil)
+            FollowedChord(chord: { if case .chord(let chord, _) = ChordAnalyzer.analyze([57, 60, 64, 67]) { chord } else { nil } }())
             ScaleRunHeatmap(settings: settings, book: book)
         }
     }

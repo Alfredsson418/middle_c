@@ -92,7 +92,7 @@ struct MiddleCApp: App {
         _backings = State(initialValue: BackingController(settings: settings, stats: stats, band: band, input: input))
         _dynamics = State(initialValue: DynamicsController(settings: settings, stats: stats, input: input))
         _calls = State(initialValue: CallController(settings: settings, stats: stats, band: band, input: input))
-        _improvisation = State(initialValue: ImprovisationController(input: input))
+        _improvisation = State(initialValue: ImprovisationController(input: input, band: band))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))

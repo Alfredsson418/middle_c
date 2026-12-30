@@ -21,12 +21,21 @@ final class Band {
     @ObservationIgnored private(set) var take = 0
 
     /// The chord being heard.
-    var chord: SpelledChord? { bar.flatMap { bar in tune.map { $0.chords[bar] } } }
+    var chord: SpelledChord? {
+        if tune?.followsPlayer == true { return playersChord?.spelled }
+        return bar.flatMap { bar in tune.map { $0.chords[bar] } }
+    }
+    /// What the bass follows, when it follows the player.
+    private(set) var playersChord: Chord?
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let player = AVAudioPlayerNode()
     /// On the same clock as the other, for phrases that are decided as it goes.
     @ObservationIgnored private let lead = AVAudioPlayerNode()
+    /// Played live, for chords nobody knows beforehand. The rest is rendered.
+    @ObservationIgnored private(set) var bass: AVAudioUnitSampler?
+    @ObservationIgnored private var bassFollower: BassFollower?
+    @ObservationIgnored private var bassTask: Task<Void, Never>?
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var configObserver: NSObjectProtocol?
@@ -67,6 +76,7 @@ final class Band {
         didSet {
             player.volume = Float(volume)
             lead.volume = Float(volume)
+            bass?.volume = Float(volume) * BandRenderer.level(.bass, .pop)
         }
     }
 
@@ -88,6 +98,8 @@ final class Band {
         preparation?.cancel()
         getsReady?.cancel()
         follower?.cancel()
+        endBass()
+        playersChord = nil
         player.stop()
         lead.stop()
         engine.stop()
@@ -159,8 +171,9 @@ final class Band {
                 try await Task.sleep(for: delay)
                 let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm, style: tune.style, parts: [.drums]) : nil
                 let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, variation: tune.variation, parts: tune.parts)
+                let bass = tune.followsPlayer ? try await BandRenderer.bass(style: tune.style, variation: tune.variation) : nil
                 try Task.checkCancellation()
-                try self?.play(form, after: countIn, tune: tune, bpm: bpm)
+                try self?.play(form, after: countIn, bass: bass, tune: tune, bpm: bpm)
             } catch is CancellationError {
             } catch {
                 self?.stop()
@@ -169,11 +182,18 @@ final class Band {
         }
     }
 
-    private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, tune: BandTune, bpm: Int) throws {
+    private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, bass newBass: AVAudioUnitSampler?, tune: BandTune, bpm: Int) throws {
         follower?.cancel()
         getsReady?.cancel()
         ready = [:]
         before = nil
+        endBass()
+        if let newBass {
+            if let bass { engine.detach(bass) }
+            engine.attach(newBass)
+            engine.connect(newBass, to: engine.mainMixerNode, format: Self.format)
+            bass = newBass
+        }
         player.stop()
         lead.stop()
         if !engine.isRunning {
@@ -182,6 +202,7 @@ final class Band {
         }
         player.volume = Float(volume)
         lead.volume = Float(volume)
+        bass?.volume = Float(volume) * BandRenderer.level(.bass, .pop)
         if let countIn { player.scheduleBuffer(countIn, completionHandler: nil) }
         player.scheduleBuffer(form, at: nil, options: .loops, completionHandler: nil)
         let start = ContinuousClock.now + Self.leadIn, time = AVAudioTime(hostTime: HostClock.hostTime(start))
@@ -195,12 +216,65 @@ final class Band {
         self.tune = tune
         self.bpm = bpm
         bar = nil
+        if tune.followsPlayer {
+            bassFollower = BassFollower(tune, chord: playersChord)
+            bassTask = Task(priority: .high) { [weak self] in
+                while !Task.isCancelled {
+                    self?.playBass()
+                    try? await Task.sleep(for: .milliseconds(12))
+                }
+            }
+        }
         follower = Task { [weak self] in
             while !Task.isCancelled {
                 self?.follow()
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
+    }
+
+    // MARK: Following the player
+
+    /// The player has gone to another chord.
+    func follow(_ chord: Chord) {
+        guard tune?.followsPlayer == true, chord != playersChord else { return }
+        playersChord = chord
+        guard let beat = beatPlayedNow else { return }
+        send(bassFollower?.change(to: chord, at: beat) ?? [])
+    }
+
+    /// Sent this far ahead, in seconds: enough for a busy moment, little enough to stay undecided.
+    private static let bassLead = 0.07
+
+    /// What goes to the output now; it's heard a moment later.
+    private var beatPlayedNow: Double? {
+        grid.map { $0.beat(at: .now + .seconds(engine.outputNode.presentationLatency)) }
+    }
+
+    private func playBass() {
+        guard let grid, let beat = beatPlayedNow else { return }
+        send(bassFollower?.advance(to: beat, horizon: beat + Self.bassLead * grid.bpm / 60) ?? [])
+    }
+
+    private func send(_ events: [BassFollower.Event]) {
+        guard !events.isEmpty, let grid, let bass, let schedule = bass.auAudioUnit.scheduleMIDIEventBlock,
+              let last = bass.lastRenderTime, last.isSampleTimeValid, last.isHostTimeValid else { return }
+        let latency = Duration.seconds(engine.outputNode.presentationLatency), rendered = HostClock.instant(hostTime: last.hostTime)
+        for event in events {
+            let ahead = rendered.duration(to: grid.time(ofBeat: event.beat) - latency).seconds
+            let frame = last.sampleTime + AVAudioFramePosition((ahead * last.sampleRate).rounded())
+            // Nothing can be put into what has been rendered already.
+            let isDue = grid.time(ofBeat: event.beat) - latency < ContinuousClock.now + .milliseconds(12)
+            let bytes: [UInt8] = [event.velocity > 0 ? 0x90 : 0x80, UInt8(clamping: event.note), UInt8(clamping: event.velocity)]
+            schedule(isDue ? AUEventSampleTimeImmediate : frame, 0, 3, bytes)
+        }
+    }
+
+    private func endBass() {
+        bassTask?.cancel()
+        bassTask = nil
+        bassFollower = nil
+        bass?.sendController(123, withValue: 0, onChannel: 0) // all notes off
     }
 
     /// Finds the bar from the player's own clock. Set only when it changes, so views aren't redrawn for nothing.
@@ -259,7 +333,7 @@ enum BandRenderer {
         return programs[variation.sound % programs.count]
     }
 
-    private static func level(_ part: BandPart, _ style: BandStyle) -> Float {
+    static func level(_ part: BandPart, _ style: BandStyle) -> Float {
         switch (part, style) {
         case (.drums, _): 0.7
         case (.bass, _): 0.9
@@ -280,6 +354,14 @@ enum BandRenderer {
         case .chords: -30
         case .pad: 35
         }
+    }
+
+    /// For the bass that's played live.
+    @RenderQueue static func bass(style: BandStyle, variation: BandVariation) throws -> sending AVAudioUnitSampler {
+        let sampler = AVAudioUnitSampler()
+        try sampler.loadSoundBankInstrument(at: AudioEngineSink.generalMIDIBank, program: program(.bass, style, variation),
+                                            bankMSB: UInt8(kAUSampler_DefaultMelodicBankMSB), bankLSB: UInt8(kAUSampler_DefaultBankLSB))
+        return sampler
     }
 
     /// A buffer of exactly `beats`, to be looped: what still rings at the end is mixed into the start.
@@ -376,7 +458,7 @@ enum BandRenderer {
             for hit in hits { drums.add(hit.note, at: hit.frame, to: output, count: length) }
         }
         // A count-in or a phrase on its own has no record running under it.
-        tone.finish(result, addsCrackle: parts.contains(.drums) && parts.count > 1)
+        tone.finish(result, addsCrackle: parts.contains(.drums) && beats > 4)
         return result
     }
 }

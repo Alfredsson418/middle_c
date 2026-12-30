@@ -45,9 +45,11 @@ private struct BandOptions: View {
                 if settings.value.scalePractice.band.form == .own {
                     OwnChordsEditor(band: $settings.value.scalePractice.band, scale: scale)
                 }
-                Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
-                    Text("Band plays the chords")
-                    Text("Turn this off to play them yourself, over drums and bass.")
+                if settings.value.scalePractice.band.form != .follow {
+                    Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
+                        Text("Band plays the chords")
+                        Text("Turn this off to play them yourself, over drums and bass.")
+                    }
                 }
             }
             TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
@@ -57,6 +59,21 @@ private struct BandOptions: View {
         .scrollDisabled(true)
         .frame(width: 470)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The player's own chord, while the band goes along with it.
+struct FollowedChord: View {
+    let chord: Chord?
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(chord?.symbol ?? "Play a chord").font(.system(size: 40, weight: .semibold, design: .rounded))
+            Text(chord.map { $0.tones.map(\.description).joined(separator: " ") } ?? "Three notes or more, any time. The bass goes along.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

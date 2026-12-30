@@ -62,6 +62,10 @@ public struct BandNote: Sendable, Equatable {
     public var length: Double
     public var note: Int
     public var velocity: Int
+
+    public init(part: BandPart, beat: Double, length: Double, note: Int, velocity: Int) {
+        (self.part, self.beat, self.length, self.note, self.velocity) = (part, beat, length, note, velocity)
+    }
 }
 
 /// What the band plays over a scale: a chord for every bar, repeated for as long as you like. The chords are built from the
@@ -79,11 +83,14 @@ public struct BandTune: Sendable, Equatable {
     public var melody: [BandNote] = []
     /// Off when the player has the chords.
     public var hasChords = true
+    /// The chords are whatever the player's are, so only the drums are known; `BassFollower` plays the bass.
+    public private(set) var followsPlayer = false
 
     public init(scale: Scale, style: BandStyle, form: BandForm = .loop, variation: BandVariation = BandVariation(),
                 ownChords: [Int] = BandSettings.usualChords) {
         self.scale = scale
         self.variation = variation
+        followsPlayer = form == .follow
         self.style = style
         var chords: [SpelledChord] = [], sections: [BandSection] = []
         for part in form.plan(scale.type, style, variation: variation.progression, own: ownChords) {
@@ -160,7 +167,8 @@ public struct BandTune: Sendable, Equatable {
     // MARK: What each part plays
 
     public var parts: [BandPart] {
-        BandPart.accompaniment.filter { hasChords || ($0 != .chords && $0 != .pad) } + (melody.isEmpty ? [] : [.lead])
+        if followsPlayer { return [.drums] }
+        return BandPart.accompaniment.filter { hasChords || ($0 != .chords && $0 != .pad) } + (melody.isEmpty ? [] : [.lead])
     }
 
     /// Every note of the form, in order.
@@ -169,7 +177,9 @@ public struct BandTune: Sendable, Equatable {
         var all = melody
         for (index, section) in sections.enumerated() {
             for bar in section.bars {
-                all += drums(patterns, bar: bar, section: index) + bass(patterns, bar: bar, energy: section.energy)
+                all += drums(patterns, bar: bar, section: index)
+                if followsPlayer { continue }
+                all += bass(patterns, bar: bar, energy: section.energy)
                 if hasChords { all += comping(patterns, bar: bar, energy: section.energy) + pad(bar: bar, energy: section.energy) }
             }
         }
@@ -208,6 +218,14 @@ public struct BandTune: Sendable, Equatable {
             let leads = patterns.bassLeads && step / 4 == beatsPerBar - 1 && next.root.pitchClass != chord.root.pitchClass
             return BandNote(part: .bass, beat: start + beat(ofStep: step), length: length, note: leads ? leadingNote(to: next) : Self.bassNote(tone, of: chord),
                             velocity: Self.touch(step == 0 ? 96 : 84, energy: energy, bar, step, 1))
+        }
+    }
+
+    /// The bass's rhythm in a bar, for whatever chord there will be.
+    func bassHits(bar: Int) -> [(beat: Double, length: Double, tone: BandPatterns.BassTone, velocity: Int)] {
+        let patterns = BandPatterns(style, variation: variation), energy = sections[section(ofBar: bar)].energy
+        return patterns.bass[bar % patterns.bass.count].map { step, length, tone in
+            (beat(ofStep: step), length, tone, Self.touch(step == 0 ? 96 : 84, energy: energy, bar, step, 1))
         }
     }
 
