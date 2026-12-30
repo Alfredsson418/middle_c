@@ -232,7 +232,6 @@ enum BandRenderer {
     /// General MIDI programs, counted from 0. For drums, the kit.
     private static func program(_ part: BandPart, _ style: BandStyle) -> UInt8 {
         switch (part, style) {
-        case (.drums, .lofi): 25 // the drum machine
         case (.drums, .swing), (.drums, .waltz): 40 // brushes
         case (.drums, _): 0
         case (.bass, .swing), (.bass, .waltz), (.bass, .bossa): 32 // "Acoustic Bass"
@@ -241,10 +240,13 @@ enum BandRenderer {
         case (.chords, .waltz), (.chords, .bossa): 24 // "Acoustic Guitar (nylon)"
         case (.chords, .swing): 26 // "Electric Guitar (jazz)"
         case (.chords, .blues): 27 // "Electric Guitar (clean)"
-        case (.chords, _): 4 // "Electric Piano 1"
+        case (.chords, .lofi): 4 // "Electric Piano 1"
+        case (.chords, .pop): 5 // "Electric Piano 2"
         case (.pad, .blues), (.pad, .swing): 16 // "Drawbar Organ"
-        case (.pad, .waltz), (.pad, .bossa): 48 // "String Ensemble 1"
-        case (.pad, _): 89 // "Pad 2 (warm)"
+        case (.pad, .waltz): 21 // "Accordion"
+        case (.pad, .bossa): 48 // "String Ensemble 1"
+        case (.pad, .pop): 50 // "Synth Strings 1"
+        case (.pad, .lofi): 89 // "Pad 2 (warm)"
         case (.lead, _): 11 // "Vibraphone"
         }
     }
@@ -274,19 +276,29 @@ enum BandRenderer {
         let chunk: AVAudioFrameCount = 4096
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: chunk)
         // One room for all of them but the bass, which would get muddy. It adds no delay, so notes still start on their own sample.
-        let room = AVAudioUnitReverb()
-        room.loadFactoryPreset(.mediumRoom)
-        room.wetDryMix = 16
+        let tone = BandTone(style), room = AVAudioUnitReverb()
+        room.loadFactoryPreset(tone.room)
+        room.wetDryMix = tone.wetness
         let hall = AVAudioMixerNode()
         engine.attach(room)
         engine.attach(hall)
         engine.connect(hall, to: room, format: format)
-        engine.connect(room, to: engine.mainMixerNode, format: format)
+        let everyone = AVAudioMixerNode(), filter = AVAudioUnitEQ(numberOfBands: 1)
+        engine.attach(everyone)
+        engine.attach(filter)
+        engine.connect(room, to: everyone, format: format)
+        engine.connect(everyone, to: filter, format: format)
+        engine.connect(filter, to: engine.mainMixerNode, format: format)
+        if let highCut = tone.highCut {
+            filter.bands[0].filterType = .lowPass
+            filter.bands[0].frequency = highCut
+            filter.bands[0].bypass = false
+        }
         var samplers: [BandPart: AVAudioUnitSampler] = [:]
         for part in parts {
             let sampler = AVAudioUnitSampler()
             engine.attach(sampler)
-            engine.connect(sampler, to: part == .bass ? engine.mainMixerNode : hall, format: format)
+            engine.connect(sampler, to: part == .bass ? everyone : hall, format: format)
             try sampler.loadSoundBankInstrument(
                 at: AudioEngineSink.generalMIDIBank, program: program(part, style),
                 bankMSB: UInt8(part == .drums ? kAUSampler_DefaultPercussionBankMSB : kAUSampler_DefaultMelodicBankMSB),
@@ -343,6 +355,8 @@ enum BandRenderer {
             }
             frame += count
         }
+        // A count-in or a phrase on its own has no record running under it.
+        tone.finish(result, addsCrackle: parts.contains(.drums) && parts.count > 1)
         return result
     }
 }

@@ -59,15 +59,16 @@ enum SoundCheck {
             let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style, form: form)
             do {
                 let start = ContinuousClock.now
-                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style))
+                let mix = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style)
+                let full = peak(mix), bright = brightness(mix), seam = seam(mix)
                 let took = start.duration(to: .now).seconds
                 var parts: [Float] = []
                 for part in BandPart.accompaniment {
                     parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, parts: [part])))
                 }
-                let ok = full < 1 && parts.allSatisfy { $0 > 0.02 }
+                let ok = full < 1 && seam < 0.1 && parts.allSatisfy { $0 > 0.02 }
                 print("\(ok ? "✔" : "✘") Band, \(style.title), \(form.title): peak \(String(format: "%.2f", full)), drums, bass, chords and pad "
-                      + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", rendered in \(String(format: "%.2f", took)) s")
+                      + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", brightness \(String(format: "%.3f", bright)), rendered in \(String(format: "%.2f", took)) s")
             } catch {
                 print("✘ Band, \(style.title), \(form.title): \(error)")
             }
@@ -164,6 +165,23 @@ enum SoundCheck {
             samples += UnsafeBufferPointer(start: piece.floatChannelData![0], count: Int(piece.frameLength))
         }
         return (samples.firstIndex { $0 > 0.2 }, samples.count { $0 < 0.05 })
+    }
+
+    /// How much of the sound is high: the step from sample to sample, next to the level.
+    private static func brightness(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData?[0] else { return 0 }
+        var steps: Float = 0, level: Float = 0
+        for i in 1..<Int(buffer.frameLength) {
+            steps += (samples[i] - samples[i - 1]) * (samples[i] - samples[i - 1])
+            level += samples[i] * samples[i]
+        }
+        return (steps / max(level, 1e-9)).squareRoot()
+    }
+
+    /// The jump where a loop comes round.
+    private static func seam(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData?[0] else { return 0 }
+        return abs(samples[0] - samples[Int(buffer.frameLength) - 1])
     }
 
     private static func peak(_ buffer: AVAudioPCMBuffer) -> Float {

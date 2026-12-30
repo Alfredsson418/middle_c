@@ -18,6 +18,8 @@ struct BandPatterns {
     var comping: [Comping]
     /// How far apart a chord's notes come, as under a guitarist's hand, in beats.
     var strum = 0.0
+    /// How late the snare is, in beats.
+    var snareDelay = 0.0
 
     init(_ style: BandStyle) {
         switch style {
@@ -58,14 +60,16 @@ struct BandPatterns {
             comping = [[(0, 1.2), (6, 0.4)], [(6, 0.4), (12, 0.6)], [(0, 0.4), (10, 0.9)], [(2, 0.4), (8, 1.2)]]
             strum = 0.02
         case .lofi:
-            drums = [[(.closedHat, "o.o. o.oo o.o. o.o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")],
-                     [(.closedHat, "o.o. o.o. o.oo o.o."), (.sideStick, ".... x... .... x..o"), (.kick, "x... .... ..x. .o..")]]
-            turn = [(.closedHat, "o.o. o.oo o.o. ...."), (.openHat, ".... .... .... ..o."), (.sideStick, ".... x... .... x..."), (.kick, "x... ...x ..x. ....")]
-            fills = [[(.closedHat, "o.o. o.oo .... ...."), (.openHat, ".... .... .... ..x."), (.sideStick, ".... x... ..x. x..."), (.kick, "x... ...x x... ....")],
-                     [(.closedHat, "o.o. o.o. oooo ...."), (.clap, ".... .... .... x..."), (.sideStick, ".... x... .... ..xx"), (.kick, "x... .... ..x. ....")]]
+            // A dusty hip-hop beat: the snare drags a little (`snareDelay`).
+            drums = [[(.closedHat, "o.o. o.oo o.o. o.o."), (.snare, ".... x... .... x..."), (.kick, "X... ...x ..x. ....")],
+                     [(.closedHat, "o.o. o.o. o.oo o.o."), (.snare, ".... x..o .... x..o"), (.kick, "X... .... ..x. .o..")]]
+            turn = [(.closedHat, "o.o. o.oo o.o. ...."), (.openHat, ".... .... .... ..o."), (.snare, ".... x... .... x..."), (.kick, "X... ...x ..x. ....")]
+            fills = [[(.closedHat, "o.o. o.oo .... ...."), (.openHat, ".... .... .... ..x."), (.snare, ".... x... ..o. x..."), (.kick, "X... ...x x... ....")],
+                     [(.closedHat, "o.o. o.o. oooo ...."), (.snare, ".... x... .... x.ox"), (.kick, "X... .... ..x. ....")]]
             bass = [[(0, 1.6, .root), (7, 0.4, .root), (10, 1.2, .fifth)], [(0, 2.2, .root), (10, 0.7, .octave), (14, 0.4, .fifth)]]
             comping = [[(0, 2.3), (10, 1.3)], [(0, 1.6), (7, 2.0)]]
-            strum = 0.03
+            strum = 0.04
+            snareDelay = 0.035
         case .waltz:
             drums = [[(.kick, "X... .... ...."), (.closedHat, ".... x... x..."), (.snare, ".... o... o...")],
                      [(.kick, "X... .... ...."), (.closedHat, ".... x... x.o."), (.snare, ".... o... o...")]]
@@ -92,7 +96,7 @@ struct BandPatterns {
     static func drums(_ bar: Drums, style: BandStyle, energy: BandSection.Energy) -> Drums {
         bar.map { piece, row in
             switch (energy, piece, style) {
-            case (.light, .snare, .pop), (.light, .snare, .blues): (.sideStick, row.replacingOccurrences("X", with: "x"))
+            case (.light, .snare, .pop), (.light, .snare, .blues), (.light, .snare, .lofi): (.sideStick, row.replacingOccurrences("X", with: "x"))
             case (.light, .ride, .blues): (.closedHat, row)
             // Off the hi-hat and on to the ride, for a wider sound.
             case (.full, .closedHat, .pop), (.full, .closedHat, .waltz): (.ride, row)

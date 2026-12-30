@@ -176,7 +176,7 @@ public struct BandTune: Sendable, Equatable {
             else { patterns.drums[place % patterns.drums.count] }
         var notes = BandPatterns.drums(pattern, style: style, energy: section.energy).flatMap { piece, row in
             Self.hits(row).map { step, velocity in
-                BandNote(part: .drums, beat: start + beat(ofStep: step), length: 0.25, note: piece.note,
+                BandNote(part: .drums, beat: start + beat(ofStep: step) + (piece == .snare ? patterns.snareDelay : 0), length: 0.25, note: piece.note,
                          velocity: Self.touch(velocity, energy: section.energy, bar, step, piece.note))
             }
         }
