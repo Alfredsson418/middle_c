@@ -165,7 +165,7 @@ private struct InputStatusInspector: View {
             } header: {
                 Text("Musical Typing")
             } footer: {
-                Text("Key caps are shown on the piano below. Z and X shift the octave. Inactive while a text field has focus.")
+                Text("Key caps are shown on the piano below. Z and X shift the octave, and ⇧ is the sustain pedal. Inactive while a text field has focus.")
             }
 
             if let fake = input.fake {

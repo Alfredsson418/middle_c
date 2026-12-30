@@ -25,6 +25,7 @@ final class PathController {
     fileprivate let tunes: TuneController
     fileprivate let backings: BackingController
     fileprivate let dynamics: DynamicsController
+    fileprivate let connection: ConnectionController
     fileprivate let chords: ChordController
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
@@ -52,6 +53,7 @@ final class PathController {
         tunes = TuneController(settings: own, stats: stats, band: band, input: input)
         backings = BackingController(settings: own, stats: stats, band: band, input: input)
         dynamics = DynamicsController(settings: own, stats: stats, input: input)
+        connection = ConnectionController(settings: own, stats: stats, sound: sound, input: input)
         chords = .chords(settings: own, stats: stats, sound: sound, input: input)
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
@@ -151,6 +153,7 @@ extension View {
             .environment(path.tunes)
             .environment(path.backings)
             .environment(path.dynamics)
+            .environment(path.connection)
             .environment(path.chords)
             .environment(path.keySignatures)
             .environment(path.sightReading)

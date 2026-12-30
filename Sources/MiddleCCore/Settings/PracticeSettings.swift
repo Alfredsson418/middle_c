@@ -56,6 +56,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var backing = BackingSettings()
     /// Loud and Soft's own settings.
     public var dynamics = DynamicsSettings()
+    public var connection = ConnectionSettings()
     public var endless = EndlessSettings()
     /// Interval Reading's own settings.
     public var intervals = IntervalSettings()
@@ -160,7 +161,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, jam, firstTunes, namesFade, backing, dynamics, endless
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, jam, firstTunes, namesFade, backing, dynamics, connection, endless
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -186,6 +187,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         firstTunes = (try? c.decodeIfPresent(FirstTunesSettings.self, forKey: .firstTunes)) ?? d.firstTunes
         backing = (try? c.decodeIfPresent(BackingSettings.self, forKey: .backing)) ?? d.backing
         dynamics = (try? c.decodeIfPresent(DynamicsSettings.self, forKey: .dynamics)) ?? d.dynamics
+        connection = (try? c.decodeIfPresent(ConnectionSettings.self, forKey: .connection)) ?? d.connection
         endless = (try? c.decodeIfPresent(EndlessSettings.self, forKey: .endless)) ?? d.endless
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales

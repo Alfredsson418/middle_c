@@ -53,6 +53,9 @@ struct SettingsView: View {
             Tab("Touch", systemImage: "speaker.wave.3", value: DynamicsItem.mode) {
                 DynamicsSettingsForm()
             }
+            Tab("Pedal", systemImage: "link", value: ConnectionItem.mode) {
+                ConnectionSettingsForm()
+            }
             Tab("Drums", systemImage: "square.grid.3x3.fill", value: "drums") {
                 DrumSettingsForm()
             }
@@ -66,7 +69,7 @@ struct SettingsView: View {
                 GeneralSettingsForm()
             }
         }
-        .frame(width: 1080)
+        .frame(width: 1140)
         .frame(minHeight: 420)
     }
 }

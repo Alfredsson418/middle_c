@@ -77,6 +77,7 @@ struct LearningPathTests {
             odd.backing.level = .twoChords
             odd.backing.shape = .close
             odd.dynamics.shapings = [.soft]
+            odd.connection.joinings = [.staccato]
             odd.scalePractice.types = [.blues]
             odd.scalePractice.octaves = 2
             odd.volume = 0.3

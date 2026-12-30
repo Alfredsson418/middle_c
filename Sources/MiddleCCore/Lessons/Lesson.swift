@@ -249,6 +249,8 @@ public enum LessonTask: Sendable, Equatable {
     case playRhythm
     /// Hit these pads one after another, at any speed.
     case hitPads([DrumPiece])
+    /// Press the sustain pedal and let it up. Not everyone has one, so it never holds anyone back.
+    case pressPedal
 
     public func isSolved(byClicking position: Int) -> Bool {
         if case .clickStaff(let target) = self { position == target } else { false }
@@ -257,7 +259,7 @@ public enum LessonTask: Sendable, Equatable {
     /// Keys the task accepts; nil for click tasks.
     public var targets: Set<Int>? {
         switch self {
-        case .clickStaff, .playRhythm, .hitPads: nil
+        case .clickStaff, .playRhythm, .hitPads, .pressPedal: nil
         case .play(let keys), .playEach(let keys): keys
         case .playInOrder(let keys): Set(keys)
         }
@@ -266,7 +268,7 @@ public enum LessonTask: Sendable, Equatable {
     /// How many notes finish the task, for "2 of 5".
     public var noteCount: Int {
         switch self {
-        case .clickStaff, .playRhythm: 0
+        case .clickStaff, .playRhythm, .pressPedal: 0
         case .play: 1
         case .playEach(let keys): keys.count
         case .playInOrder(let keys): keys.count
@@ -306,7 +308,7 @@ public struct LessonTaskState: Sendable, Equatable {
     public mutating func handle(note: Int) -> Outcome {
         guard !isSolved else { return .ignored }
         switch task {
-        case .clickStaff, .playRhythm:
+        case .clickStaff, .playRhythm, .pressPedal:
             return .ignored
         case .play(let keys):
             guard keys.contains(note) else { return .wrong }
@@ -335,7 +337,7 @@ public struct LessonTaskState: Sendable, Equatable {
         return isSolved ? .solved : .progress
     }
 
-    /// For tasks that aren't answered one key at a time: a click on the staff, or a rhythm.
+    /// For tasks that aren't answered one key at a time: a click on the staff, a rhythm, or the pedal.
     public mutating func markSolved() {
         isSolved = true
     }

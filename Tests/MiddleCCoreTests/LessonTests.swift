@@ -5,7 +5,7 @@ import Testing
 struct LessonTests {
     static let allLessons = NoteIdentificationLessons.all + KeyboardGeographyLessons.all + PlayBackLessons.all
         + IntervalLessons.all + ScaleLessons.all + ChordLessons.all + KeySignatureLessons.all + SightReadingLessons.all
-        + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all
+        + RhythmLessons.all + ScalePracticeLessons.all + DrumLessons.all + FirstTunesLessons.all + BackingLessons.all + DynamicsLessons.all + ConnectionLessons.all
 
     @Test("Lines and spaces are named from the bottom")
     func names() {
@@ -48,7 +48,7 @@ struct LessonTests {
                     #expect(pieces == groove.hits.map(\.piece), "\(lesson.id): what's hit is what the grid shows")
                     #expect(Set(groove.hits.map(\.step)).count == groove.hits.count, "\(lesson.id): hits to play in order don't fall together")
                 }
-            case nil: break
+            case .pressPedal, nil: break
             }
             if let rhythm = step.rhythm { checkLabels(rhythm, in: lesson) }
             // Illustrations stay within two ledger lines, so they fit the drawing.

@@ -129,7 +129,7 @@ struct LessonPlayerView: View {
     private var step: LessonStep { lesson.steps[index] }
     private var isLast: Bool { index == lesson.steps.count - 1 }
     /// Nobody gets stuck on timing (a delay in the headphones would do it): two tries at a rhythm are enough to go on.
-    private var canContinue: Bool { step.task == nil || task?.isSolved == true || rhythmTries >= 2 }
+    private var canContinue: Bool { step.task == nil || step.task == .pressPedal || task?.isSolved == true || rhythmTries >= 2 }
     private var showsKeyboard: Bool { step.keyboard != nil || step.task?.targets != nil || step.task == .playRhythm }
     private var rhythm: RhythmSession { lessonInput.rhythm }
 
@@ -204,7 +204,7 @@ struct LessonPlayerView: View {
         .goesOnWithMiddleC { goOn(with: $0) }
         .animation(.easeOut(duration: 0.2), value: index)
         .onAppear {
-            lessonInput.begin(inputOwner, onFinish: { run in rhythmFinished(run) }, handler: { event in handle(event) })
+            lessonInput.begin(inputOwner, onFinish: { run in rhythmFinished(run) }, onPedalUp: { pedalUp() }, handler: { event in handle(event) })
             guard !loaded else { return }
             loaded = true
             enter(store.progress.startStep(for: lesson))
@@ -354,6 +354,12 @@ struct LessonPlayerView: View {
         }
     }
 
+    private func pedalUp() {
+        guard step.task == .pressPedal, task?.isSolved == false else { return }
+        task?.markSolved()
+        show(.right)
+    }
+
     private func show(_ newFeedback: Feedback) {
         feedback = newFeedback
         if newFeedback == .right { readySince = .now }
@@ -474,6 +480,7 @@ private struct LessonFooter: View {
                     case .play, .playEach: Text("Play it on your keyboard").foregroundStyle(.tertiary)
                     case .playInOrder: Text("Play the notes in order").foregroundStyle(.tertiary)
                     case .hitPads(let pieces): Text(pieces.count == 1 ? "Hit the pad" : "Hit the pads in order").foregroundStyle(.tertiary)
+                    case .pressPedal: Text("Press the pedal and let it up, or just go on").foregroundStyle(.tertiary)
                     case .playRhythm: Text("Play any key to start the count-in").foregroundStyle(.tertiary)
                     case nil: EmptyView()
                     }

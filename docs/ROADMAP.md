@@ -54,11 +54,12 @@ place in the order are under [Future work](#future-work).
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
 | More of Endless: rhythm (24 steps with something new, among them triplets, which are only here), playing by ear (33) and chords, alone and in a row in a key (27), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
-| Learning paths: First Steps (9 stages), Sheet Music (16), Improvising (17) and Producing (15), each stage with lessons, practice in its own setup and a goal | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (19), Improvising (19) and Producing (16), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
-| Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor. Not yet: a lesson, and practice in changing it with the chords | Done |
+| Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor; ⇧ in Musical Typing | Done |
+| Legato and Pedal: seven ways of joining notes, four with the fingers and three with the pedal, judged by when keys and pedal come up; says where the gap or the blur was; stats per way; three lessons | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
 key carries its mode's prefix, and the sidebar comes from a mode registry. G2 is done too: `StaffView` draws chords

@@ -204,6 +204,9 @@ public struct Milestone: Identifiable, Sendable {
         Milestone("masteringTouch", "Mastering Touch", "Have every way of shaping a line rated Mastered", symbol: "hand.point.up.braille", level: .mastery) {
             $0.mastered(of: Set(DynamicsSettings().candidates().map(\.statsKey)))
         },
+        Milestone("masteringConnection", "Seamless", "Have every way of joining notes, with fingers and pedal, rated Mastered", symbol: "link.circle", level: .mastery) {
+            $0.mastered(of: Set(ConnectionSettings().candidates().map(\.statsKey)))
+        },
         Milestone("masteringPads", "Mastering the Pads", "Master finding eight drums on your pads", symbol: "circle.grid.3x3.fill", level: .mastery, on: .drums) { $0.mastered(DrumSettings.padsMode, total: 8) },
         Milestone("fiftyMastered", "Fifty Mastered", "Get fifty things rated Mastered, of any kind", symbol: "star.leadinghalf.filled", on: nil) { $0.mastered(total: 50) },
         Milestone("twoHundredMastered", "Two Hundred Mastered", "Get two hundred things rated Mastered, of any kind", symbol: "star.fill", level: .mastery, on: nil) { $0.mastered(total: 200) },
@@ -270,6 +273,9 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstShape", "More Than Notes", "Give a line its shape: louder, softer, or both", symbol: "speaker.wave.3") {
             !$0.found(DynamicsItem.mode, suffixes: ["louder", "softer", "swell"]).isEmpty
+        },
+        Milestone("firstPedal", "Foot and Hand", "Change the pedal cleanly from chord to chord", symbol: "link") {
+            !$0.found(ConnectionItem.mode, suffixes: [Joining.changes.rawValue]).isEmpty
         },
         Milestone("positions", "At Home Anywhere", "Play a tune from each of C, G, D and A", symbol: "hand.raised.fingers.spread") { facts in
             Set(facts.tunes.compactMap { Tune.tune(id: $0)?.position }).count == HandPosition.allCases.count

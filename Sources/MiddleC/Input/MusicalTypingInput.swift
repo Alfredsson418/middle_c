@@ -24,6 +24,8 @@ final class MusicalTypingInput: NoteInputSource {
     @ObservationIgnored let events: AsyncStream<InputEvent>
     @ObservationIgnored private let continuation: AsyncStream<InputEvent>.Continuation
     @ObservationIgnored private var monitor: Any?
+    /// ⇧ is held, as the sustain pedal.
+    @ObservationIgnored private var isPedalDown = false
     @ObservationIgnored private var resignObserver: NSObjectProtocol?
 
     init() {
@@ -34,7 +36,7 @@ final class MusicalTypingInput: NoteInputSource {
         guard monitor == nil else { return }
         // Local monitors are always called on the main thread, but the SDK doesn't mark the handler
         // @MainActor, so assert it. Only a Bool crosses back: NSEvent isn't Sendable.
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] event in
             let consumed = MainActor.assumeIsolated { self?.handle(event) ?? false }
             return consumed ? nil : event
         }
@@ -56,6 +58,10 @@ final class MusicalTypingInput: NoteInputSource {
 
     /// Returns true if the event was handled and should be consumed.
     private func handle(_ event: NSEvent) -> Bool {
+        if event.type == .flagsChanged {
+            pedal(event)
+            return false
+        }
         let isOurs = padKeyboard == nil ? MusicalTypingKeyboard.handles(keyCode: event.keyCode) : PadTypingKeyboard.keyPads[event.keyCode] != nil
         guard isEnabled, isOurs else { return false }
         // Let shortcuts (⌘Q, ⌃⌘F, …) through untouched.
@@ -75,7 +81,22 @@ final class MusicalTypingInput: NoteInputSource {
         return true
     }
 
+    /// ⇧ is the sustain pedal, but not in a shortcut or a text field.
+    private func pedal(_ event: NSEvent) {
+        let isEditing = (event.window?.firstResponder as? NSText)?.isEditable ?? false
+        let isDown = isEnabled && padKeyboard == nil && !isEditing
+            && event.modifierFlags.intersection([.shift, .command, .control, .option]) == .shift
+        setPedal(isDown, at: event.pressTime)
+    }
+
+    private func setPedal(_ isDown: Bool, at time: ContinuousClock.Instant = .now) {
+        guard isDown != isPedalDown else { return }
+        isPedalDown = isDown
+        continuation.yield(.pedal(PedalEvent(value: isDown ? 127 : 0, timestamp: time, source: .musicalTyping)))
+    }
+
     private func releaseAll() {
+        setPedal(false)
         for output in keyboard.releaseAll() + (padKeyboard?.releaseAll() ?? []) { emit(output) }
     }
 
