@@ -86,8 +86,13 @@ private struct MusicXMLReader {
                 return event
             }
         }
-        let score = Score(clefs: staves.map(\.clef), key: lead.key, beatsPerBar: lead.beats, beatUnit: lead.beatUnit,
+        var score = Score(clefs: staves.map(\.clef), key: lead.key, beatsPerBar: lead.beats, beatUnit: lead.beatUnit,
                           barLines: lead.barLines, events: events.filter { $0.start < lead.barLines.last! })
+        // Marks are mostly for both hands. Where a hand has its own, the upper one's count.
+        let upper = staves[0].marks, starts = Set(upper.map(\.tick))
+        let lower = staves.count > 1 ? staves[1].marks.filter { !upper.contains($0) } : []
+        if lower.contains(where: { starts.contains($0.tick) }) { omit("Dynamics of its own for the left hand aren’t shown.") }
+        score.dynamics = (upper + lower.filter { !starts.contains($0.tick) }).filter { $0.tick < lead.barLines.last! }
         func text(_ path: XMLNode?) -> String? { path.map(\.string).flatMap { $0.isEmpty ? nil : $0 } }
         let composer = root["identification"]?.all("creator").first { $0.attributes["type"] == "composer" }
         return Song(title: text(root["work", "work-title"]) ?? text(root["movement-title"]) ?? name, composer: text(composer), score: score,
@@ -107,6 +112,7 @@ private struct MusicXMLReader {
         var barLines: [Int]
         var quartersPerMinute: Double?
         var events: [Score.Event] = []
+        var marks: [DynamicMark] = []
     }
 
     // MARK: Reading
@@ -123,6 +129,9 @@ private struct MusicXMLReader {
         var clefs: [Int: Clef] = [:]
         var barLines = [0]
         var events: [Int: [Score.Event]] = [:]
+        var marks: [Int: [DynamicMark]] = [:]
+        // Wedges that haven't ended yet, by staff and number.
+        var open: [String: (tick: Int, staff: Int, isLouder: Bool)] = [:]
         let measures = part.all("measure")
 
         for (index, measure) in measures.enumerated() {
@@ -168,6 +177,26 @@ private struct MusicXMLReader {
                     position += node["duration"]?.int ?? 0
                     reached = max(reached, position)
                 case "direction", "sound":
+                    // An offset puts it elsewhere than where the file has got to.
+                    let shifted = max(0, position + (node["offset"]?.int ?? 0)), staff = node["staff"]?.int ?? 1
+                    // It's a place, not a note's length, so the nearest tick will do.
+                    let at = barStart + shifted * Score.ticksPerQuarter / divisions
+                    for type in node.all("direction-type") {
+                        for level in type.all("dynamics").flatMap(\.children).compactMap({ DynamicMark.Level(rawValue: $0.name) }) {
+                            marks[staff, default: []].append(DynamicMark(tick: at, .level(level)))
+                        }
+                        for wedge in type.all("wedge") {
+                            let id = wedge.attributes["number"] ?? "1"
+                            switch wedge.attributes["type"] {
+                            case "crescendo", "diminuendo": open[id] = (at, staff, wedge.attributes["type"] == "crescendo")
+                            case "stop":
+                                if let from = open.removeValue(forKey: id), from.tick < at {
+                                    marks[from.staff, default: []].append(DynamicMark(tick: from.tick, from.isLouder ? .louder(until: at) : .softer(until: at)))
+                                }
+                            default: break
+                            }
+                        }
+                    }
                     tempo = tempo ?? (node.name == "sound" ? node : node["sound"])?.attributes["tempo"].flatMap(Double.init).flatMap { $0 > 0 ? $0 : nil }
                 case "barline":
                     if node["repeat"] != nil || node["ending"] != nil { omit("Repeats aren’t followed: the piece is played once from beginning to end.") }
@@ -215,7 +244,7 @@ private struct MusicXMLReader {
         guard barLines.count > 1 else { throw SongImportError.noNotes }
         return (1...max(1, Self.staffCount(part))).map { staff in
             StaffPart(clef: clefs[staff] ?? (staff == 1 ? .treble : .bass), key: key ?? .none, beats: meter?.0 ?? 4, beatUnit: meter?.1 ?? 4,
-                      barLines: barLines, quartersPerMinute: tempo, events: events[staff] ?? [])
+                      barLines: barLines, quartersPerMinute: tempo, events: events[staff] ?? [], marks: marks[staff] ?? [])
         }
     }
 

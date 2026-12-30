@@ -6,6 +6,8 @@
 /// after it for a dot, or `t` for one of a triplet. `C3+E+G-` is a chord, `~` at the end ties it to the next, and `r` is a rest.
 /// `s` is a gap where nothing is written, for a second voice that comes and goes. A bar with only `r` rests throughout, and with
 /// only `s` stays empty. Every sign is written out, whatever the key: a B♭ in F major is `Bb`.
+///
+/// `dynamics` are the composer's, by bar and beat: `1p 5<7:3 9:2f` (see `Score.dynamics(from:)`).
 public struct IncludedSong: Identifiable, Sendable {
     public enum Level: Int, CaseIterable, Sendable {
         case easy, medium, hard
@@ -36,9 +38,11 @@ public struct IncludedSong: Identifiable, Sendable {
     let rightLower: String?, leftLower: String?
     /// What the composer wrote that isn't here, for the player to read.
     let omissions: [String]
+    let dynamics: String
 
     init(_ id: String, _ title: String, _ composer: String, _ level: Level, fifths: Int = 0, _ beats: Int = 4, _ unit: Int = 4, bpm: Int,
-         right: String, rightLower: String? = nil, left: String, leftLower: String? = nil, omissions: [String] = []) {
+         right: String, rightLower: String? = nil, left: String, leftLower: String? = nil, dynamics: String = "",
+         omissions: [String] = []) {
         self.id = "included:\(id)"
         self.title = title
         self.composer = composer
@@ -51,6 +55,7 @@ public struct IncludedSong: Identifiable, Sendable {
         self.left = left
         self.leftLower = leftLower
         self.omissions = omissions
+        self.dynamics = dynamics
     }
 
     /// Read from the text. The first and the last bar can be short, and the hands always have to agree.
@@ -72,7 +77,11 @@ public struct IncludedSong: Identifiable, Sendable {
         var lower = try Self.events(try Self.read(left, hand: "left"), staff: 1, voice: 0, barLines: barLines, hand: "left")
         if let leftLower { lower += try Self.events(try Self.read(leftLower, hand: "lower"), staff: 1, voice: 1, barLines: barLines, hand: "lower") }
         events += Score.Event.withSigns(lower, key: key, barLines: barLines)
-        let score = Score(clefs: [.treble, .bass], key: key, beatsPerBar: meter.beats, beatUnit: meter.unit, barLines: barLines, events: events)
+        var score = Score(clefs: [.treble, .bass], key: key, beatsPerBar: meter.beats, beatUnit: meter.unit, barLines: barLines, events: events)
+        guard let marks = Score.dynamics(from: dynamics, barLines: barLines, ticksPerBeat: score.ticksPerBeat, hasPickup: score.hasPickup) else {
+            throw NotationError(hand: "dynamics", bar: 0, text: dynamics)
+        }
+        score.dynamics = marks
         return Song(title: title, composer: composer, score: score, bpm: bpm, omissions: omissions)
     }
 

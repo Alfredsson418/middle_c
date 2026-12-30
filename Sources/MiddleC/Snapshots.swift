@@ -26,7 +26,7 @@ enum Snapshots {
                                            ("lesson-scores", AnyView(lessonScoreSheet)),
                                            ("keys", AnyView(keySignatureSheet)),
                                            ("key-mode", AnyView(keySignatureModeSheet)),
-                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("drums", AnyView(drumSheet)),
+                                           ("phrases", AnyView(phraseSheet)), ("score", AnyView(scoreSheet)), ("hands", AnyView(handsSheet)), ("song", AnyView(songSheet)), ("song-touch", AnyView(songTouchSheet)), ("drums", AnyView(drumSheet)),
                                            ("rhythm", AnyView(rhythmSheet)), ("rhythm-mode", AnyView(rhythmModeSheet)),
                                            ("today", AnyView(todaySheet)), ("progress", AnyView(progressSheet))] + includedSongs + [("songs-fitted", AnyView(fittedSong)), ("songs-fingers", AnyView(fingeredSongs))]
         // The printed page, US Letter, for checking the print layout.
@@ -320,6 +320,30 @@ enum Snapshots {
     }
 
     /// What only songs have: a pickup, 6/8, two voices on a staff, triplets with and without a beam, a tie over a line break.
+    /// Signs on the page, over line breaks too, and how strong a run was.
+    private static var songTouchSheet: some View {
+        let pieces = ["included:prelude-e-minor", "included:candeur"].compactMap { id in try? IncludedSong.all.first { $0.id == id }?.song() }
+        return VStack(alignment: .leading, spacing: 30) {
+            ForEach(pieces, id: \.title) { song in
+                let engraver = ScoreEngraver(score: song.score), systems = Array(engraver.systems(width: 96))
+                VStack(spacing: 0) {
+                    ForEach(0..<min(5, systems.count), id: \.self) { ScoreLineView(engraver: engraver, systems: systems, index: $0, spacing: 9) }
+                }
+            }
+            if let score = pieces.first?.score, let touch = playedTouch(score) { SongTouchView(touch: touch, score: score).frame(width: 440) }
+        }
+        .frame(width: 900)
+    }
+
+    /// Louder and louder, with the left hand well back, whatever the signs say.
+    private static func playedTouch(_ score: Score) -> SongTouch? {
+        let passage = SongPassage(score)
+        let velocities = passage.moments.enumerated().map { index, moment in
+            (index, Dictionary(uniqueKeysWithValues: moment.keys.map { ($0, 40 + 30 * index / passage.moments.count + ($0 == moment.keys.max() ? 25 : 0) + index % 5) }))
+        }
+        return SongTouch(passage, velocities: Dictionary(uniqueKeysWithValues: velocities), range: .usual)
+    }
+
     private static var songSheet: some View {
         @MainActor func event(_ staff: Int, _ start: Int, _ symbol: RhythmSymbol, _ names: String = "", voice: Int = 0, tied: Bool = false) -> Score.Event {
             Score.Event(staff: staff, start: start, symbol: symbol,

@@ -25,8 +25,10 @@ extension Score {
         // The lower staff first, so the upper one can keep out of its way.
         var fitted: [[Event]] = []
         for staff in clefs.indices.reversed() { fitted.insert(fit(staff: staff, to: range, below: fitted.first ?? []), at: 0) }
-        return Score(clefs: clefs, key: key, beatsPerBar: beatsPerBar, beatUnit: beatUnit, barLines: barLines,
-                     events: fitted.flatMap { Event.withSigns($0, key: key, barLines: barLines) })
+        var score = Score(clefs: clefs, key: key, beatsPerBar: beatsPerBar, beatUnit: beatUnit, barLines: barLines,
+                          events: fitted.flatMap { Event.withSigns($0, key: key, barLines: barLines) })
+        score.dynamics = dynamics
+        return score
     }
 
     private func fit(staff: Int, to range: ClosedRange<Int>, below: [Event]) -> [Event] {

@@ -60,6 +60,10 @@ public struct Score: Sendable, Hashable {
     public let barLines: [Int]
     /// By start, then by staff.
     public let events: [Event]
+    /// How strong it's meant to be, by where they begin. Few pieces need them, so they're added after making the score.
+    public var dynamics: [DynamicMark] = [] {
+        didSet { dynamics.sort { ($0.tick, $0.end ?? 0) < ($1.tick, $1.end ?? 0) } }
+    }
 
     public init(clefs: [Clef], key: KeySignature, beatsPerBar: Int, barCount: Int, events: [Event]) {
         self.init(clefs: clefs, key: key, beatsPerBar: beatsPerBar, beatUnit: 4,

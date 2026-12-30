@@ -104,7 +104,8 @@ extension IncludedSong {
                 F#2-. | B1-. | E2-. | E2-. | E2-. | s | s | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | G2-. | D2-. |
                 G2-. | D2-. | G2-. | D2-. | G2-. | D2-. | F#2-. | B1-. | E2-. | E2-. | D2-. | A1-. | D2-. | D2-. | D2-. | D2-. |
                 D2-. | D2-. | D2-. | D2-. | D2-. | E2-. | E2-. | E2-. | E2-. | E2-. | E2-. | s | s
-                """),
+                """,
+            dynamics: "5:2pp 5:2<7:2 7:3>9 9:2f 13:2pp 13:2<15:3 16>19 22:2p 22:2<24:3 25>26 26:3<28:3 29>30 32<33 36:2>38 44:2pp 44:2<46:2 46:3>48 48:2f 52:2pp 52:2<54:3 55>58 61:2p 61:2<63:3 64>65 65:3<67:3 68>69 71<72 75:3>78"),
         IncludedSong("prelude-e-minor", "Prelude in E Minor, Op. 28 No. 4", "Frédéric Chopin", .hard, fifths: 1, bpm: 66,
             right: """
                 B3'. B4'' | B4-. C5 | B4-. C5 | B4-. C5 | B4-. Bb | A4-. B | A4-. B | A4-. B'. A'' | A4-. G#~ |
@@ -140,6 +141,7 @@ extension IncludedSong {
                 s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | s | B1+B2- B1+F#2+B- |
                 E1+E2-.
                 """,
+            dynamics: "0p 9:2<9:3 9:3>10 12:2<12:4 12:4>13 13p 16:3>17 17f 17:3>18:3 19p 20:4<21 21>22 24pp",
             omissions: ["A turn and the grace notes are left out."]),
         IncludedSong("prelude", "Prelude in C", "Johann Sebastian Bach", .hard, bpm: 66,
             right: """
@@ -372,7 +374,8 @@ extension IncludedSong {
                 D3+G' D+G' r' | B2+G3' B2+G3' r' | C3+G' C+G' r' | r | r | G3' Eb' C' | G2 r' | G3+C4 r' | G2 r' | G3+B r' |
                 C3'' B2'' C3'' G2'' A'' B'' | C3'' B2'' C3'' G2'' A'' B'' | C3'' B2'' C3'' G2'' A'' B'' |
                 C3'' B2'' C3'' G2'' A'' B'' | C3 r' | C4+Eb' C+Eb' r' | r | r | C3+G.~ | C3+G
-                """),
+                """,
+            dynamics: "1p 3mp 11mp 24f 36<37 41>43 45>46:3 57pp 59mp 67mp 80f 87f 89>91 92p"),
         IncludedSong("turkish-march", "Rondo alla Turca", "Wolfgang Amadeus Mozart", .hard, 2, 4, bpm: 112,
             right: """
                 B4'' A'' G#'' A'' | C5' r' D'' C'' B4'' C5'' | E5' r' F'' E'' D#'' E'' | B5'' A'' G#'' A'' B'' A'' G#'' A'' |

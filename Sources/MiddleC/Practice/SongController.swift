@@ -14,6 +14,8 @@ final class SongController {
         var summary: String
         var isClean: Bool
         var isNewBest: Bool
+        /// How strong it was; nil without a keyboard that has touch.
+        var touch: SongTouch?
     }
 
     private(set) var item: SongLibrary.Item?
@@ -37,6 +39,10 @@ final class SongController {
     @ObservationIgnored private var again: Task<Void, Never>?
     @ObservationIgnored private var lastKey: ContinuousClock.Instant?
     @ObservationIgnored private var secondsPlayed = 0.0
+    /// How hard the right keys were pressed this time through: by moment, then by key.
+    @ObservationIgnored private var velocities: [Int: [Int: Int]] = [:]
+    /// The same with the click, where it's known only later which moment a key was for: by time and key.
+    @ObservationIgnored private var struck: [ContinuousClock.Instant: [Int: Int]] = [:]
     @ObservationIgnored private var acceptsKeysFrom = ContinuousClock.now
 
     /// A pause at one place counts as practice up to this long.
@@ -131,6 +137,7 @@ final class SongController {
         recordPartial()
         session.cancel()
         result = nil
+        velocities = [:]
         walk = passage.map(SongWalk.init)
     }
 
@@ -150,6 +157,7 @@ final class SongController {
         stopListening()
         again?.cancel()
         result = nil
+        struck = [:]
         let value = settings.value
         session.start(.init(plan: passage.plan, bpm: tempo.bpm, clickVolume: value.metronome.volume, makeRun: { grid in
             KeyRun(moments: passage.keyMoments, beatCount: passage.plan.beatCount, anyOctave: false, grid: grid,
@@ -160,6 +168,7 @@ final class SongController {
     private func handle(_ event: NoteEvent) {
         guard isActive, passage != nil, listening == nil else { return }
         if own.inTime {
+            if event.isNoteOn, event.source != .musicalTyping { struck[event.timestamp, default: [:]][Int(event.midiNote)] = Int(event.velocity) }
             // Any key starts, so hands can stay on the keyboard.
             if session.handle(event) { start() }
             return
@@ -171,7 +180,10 @@ final class SongController {
             guard let fresh = self.walk else { return }
             walk = fresh
         }
-        guard walk.play(Int(event.midiNote)) != .ignored else { return }
+        let moment = walk.next, outcome = walk.play(Int(event.midiNote))
+        guard outcome != .ignored else { return }
+        // The Mac's own keys are always equally strong.
+        if outcome == .right, event.source != .musicalTyping { velocities[moment, default: [:]][Int(event.midiNote)] = Int(event.velocity) }
         if let lastKey { secondsPlayed += min(Self.longestPause, lastKey.duration(to: event.timestamp).seconds) }
         lastKey = event.timestamp
         self.walk = walk
@@ -184,6 +196,8 @@ final class SongController {
     private func finished(_ run: KeyRun) {
         // Nobody played: don't count it.
         guard isActive, let passage, !run.played.isEmpty else { return session.cancel() }
+        velocities = [:]
+        for note in run.found { if let velocity = struck[note.time]?[note.key] { velocities[note.moment, default: [:]][note.key] = velocity } }
         let result = TempoResult(run)
         let right = result.marks.count { $0 == .right }
         finish(share: Double(right) / Double(max(1, result.marks.count + result.extras)), isClean: result.isClean, summary: result.summary,
@@ -202,7 +216,11 @@ final class SongController {
                                          key: SongBest.key(song: item.id, hands: passage.hands, inTime: bpm != nil))
         }
         stats.recordPlaying(mode: SongSettings.mode, isCorrect: isClean, seconds: seconds)
-        result = Result(share: share, summary: summary, isClean: isClean, isNewBest: isNewBest)
+        result = Result(share: share, summary: summary, isClean: isClean, isNewBest: isNewBest,
+                        touch: SongTouch(passage, velocities: velocities, range: settings.value.dynamics.touch ?? .usual))
+        velocities = [:]
+        // Three at least, so that it's more than chance.
+        if passage.isWholeSong, let signs = result?.touch?.signs, signs.all >= 3, signs.heard == signs.all { stats.note(.songSigns) }
         AccessibilityNotification.Announcement(summary).post()
         guard own.loops else { return }
         again = Task { [weak self] in

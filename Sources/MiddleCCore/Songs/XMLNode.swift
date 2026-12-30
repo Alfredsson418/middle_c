@@ -20,7 +20,8 @@ final class XMLNode {
     func all(_ name: String) -> [XMLNode] { children.filter { $0.name == name } }
 
     var string: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    var int: Int? { Int(string) }
+    /// Nothing in music needs more than a billion, and sums of those can't overflow.
+    var int: Int? { Int(string).flatMap { abs($0.clamped(to: -2_000_000_000...2_000_000_000)) <= 1_000_000_000 ? $0 : nil } }
     /// Tempos and alterations can have decimals.
     var double: Double? { Double(string) }
 
