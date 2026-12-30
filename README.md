@@ -61,9 +61,9 @@ MIDI output to Logic or a digital piano.
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
-        <img src="docs/images/today-light.png" alt="The Today page: a ten-minute session in three parts, days in a row, and a calendar with a square for each day of practice.">
+        <img src="docs/images/today-light.png" alt="The Today page: a ten-minute session in three parts, a two-minute warm-up, the week so far, and days in a row.">
       </picture>
-      <br><b>Today</b>: a session picked for you, and your practice calendar
+      <br><b>Today</b>: a session picked for you, and how your week is going
     </td>
     <td width="50%">
       <picture>

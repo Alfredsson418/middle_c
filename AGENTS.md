@@ -80,7 +80,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   Settings aren't kept apart: a debug run changes the player's own, so to try settings out, use a copy with another bundle id.
   Settings are JSON in UserDefaults with hand-written decoding that defaults missing keys: keep that pattern
   when adding settings fields.
-- **README screenshots** (`docs/images/*-{light,dark}.png`; all but `screenshot-*` scaled to 1280 pixels wide) are real window captures, not snapshots:
+- **README screenshots** (`docs/images/*-{light,dark}.png`; on a Retina display, all but `screenshot-*` scaled to 1280 pixels wide; without one they come out 960 wide, never scale up) are real window captures, not snapshots:
   launch with `--open noteID.practice` (with fake input, set `MIDDLEC_DEBUG=1`: `--debug --open …` opens no window) (light: run the binary with `-NSRequiresAquaSystemAppearance YES`, then
   `open build/MiddleC.app` to bring it to the front, since an inactive window greys its controls), and
   `screencapture -l <window id> -o`. Needs Screen Recording permission. `ImageRenderer` and `cacheDisplay` can't
