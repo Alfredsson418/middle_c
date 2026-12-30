@@ -170,6 +170,9 @@ public struct ScoreIllustration: Sendable, Equatable {
 
     /// What sounds and when, for playing it.
     public var moments: [SongPassage.Moment] { SongPassage(score).moments }
+
+    /// Playing it, at any speed.
+    public var task: LessonTask { .playMoments(moments.map(\.keys)) }
 }
 
 public struct GrandStaffIllustration: Sendable, Equatable {
@@ -267,6 +270,8 @@ public enum LessonTask: Sendable, Equatable {
     case playEach(Set<Int>)
     /// Play these keys one after another, as written (a melody; keys may repeat).
     case playInOrder([Int])
+    /// Music for both hands: moments in order, the keys of each in any order. `ScoreIllustration.task` gives it.
+    case playMoments([[Int]])
     /// Play the step's rhythm with the click, on any key.
     case playRhythm
     /// Hit these pads one after another, at any speed.
@@ -284,6 +289,7 @@ public enum LessonTask: Sendable, Equatable {
         case .clickStaff, .playRhythm, .hitPads, .pressPedal: nil
         case .play(let keys), .playEach(let keys): keys
         case .playInOrder(let keys): Set(keys)
+        case .playMoments(let moments): Set(moments.flatMap(\.self))
         }
     }
 
@@ -294,6 +300,7 @@ public enum LessonTask: Sendable, Equatable {
         case .play: 1
         case .playEach(let keys): keys.count
         case .playInOrder(let keys): keys.count
+        case .playMoments(let moments): moments.reduce(0) { $0 + $1.count }
         case .hitPads(let pieces): pieces.count
         }
     }
@@ -322,6 +329,9 @@ public struct LessonTaskState: Sendable, Equatable {
     /// Right notes so far: `found`, counting repeats in a melody.
     public private(set) var progress = 0
     public private(set) var isSolved = false
+    /// In `playMoments`: where it has got to, and which of that moment's keys are down.
+    private var moment = 0
+    private var foundInMoment: Set<Int> = []
 
     public init(task: LessonTask) {
         self.task = task
@@ -345,6 +355,17 @@ public struct LessonTaskState: Sendable, Equatable {
             isSolved = found == keys
             return isSolved ? .solved : .progress
         case .playInOrder(let keys): return handle(note, of: keys)
+        case .playMoments(let moments):
+            guard moments[moment].contains(note) else { return .wrong }
+            guard foundInMoment.insert(note).inserted else { return .ignored }
+            found.insert(note)
+            progress += 1
+            if foundInMoment.count == moments[moment].count {
+                moment += 1
+                foundInMoment = []
+            }
+            isSolved = moment == moments.count
+            return isSolved ? .solved : .progress
         // Pads arrive as their piece's own note.
         case .hitPads(let pieces): return handle(note, of: pieces.map(\.note))
         }

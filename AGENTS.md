@@ -188,8 +188,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   at the end of a round without a gap (`make sound-check` measures it).
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened (`DailyPlanner.waitToBeOpened`). The `first-tunes` snapshot sheet shows it.
-- **Music for both hands in a lesson** is a step's `score` (`ScoreIllustration`, a text per hand as in the included songs), with Listen; the
-  `lesson-scores` snapshot sheet shows them.
+- **Music for both hands in a lesson** is a step's `score` (`ScoreIllustration`, a text per hand as in the included songs), with Listen; its
+  `task` is playing it, with notes together in any order. The `lesson-scores` snapshot sheet shows them.
 - **Melodic minor** (`ScaleType.melodicMinor`) is the way up; down is natural minor, so Scale Practice only goes up in it.
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
   chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`), as it can on the Jam page (`BandSettings.playsChords`). By yourself it's `ExpectedAnswer.chords`, any
@@ -199,7 +199,8 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   its group, a tip in Endless for chords and for ear, and a lesson that explains its symbol. The improvising band keeps to triads and sevenths.
 - **Loud and Soft** (`Sources/MiddleCCore/Dynamics/`): `ShapeReading` judges a line's velocities on the player's own `TouchRange` (set up on
   the practice screen) and puts it into words. Musical Typing has no touch, so its notes aren't judged; the on-screen piano has (lower on
-  a key is stronger). It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
+  a key is stronger). `Shaping.balances` are several notes at once with a melody in front (`Balance`); they're off until picked, as beginners start here.
+  It has no time (`Mastery.Measure.none`). The daily session leaves it out without a MIDI keyboard. The `dynamics`
   snapshot sheet shows every shape and its signs.
 - **Legato and Pedal** (`Sources/MiddleCCore/Connection/`): `ConnectionRecorder` takes down when keys and pedal go down and come up, and
   `ConnectionReading` judges that against how the line is meant to be joined (`Joining`), in words. `ConnectionItem.example` is how it could be played: the

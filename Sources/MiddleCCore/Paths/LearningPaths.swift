@@ -83,13 +83,15 @@ extension LearningPath {
                       practice: .evenScales("Major and minor scales, hands together", types: [.major, .harmonicMinor], hands: [.both]), songs: ["musette"]),
             PathStage("bothHandsTogether", "Two Lines at Once", lessons: ["sightReading.together"],
                       practice: .bothHands("Both hands at the same time", hands: .together), songs: ["candeur", "minuet"]),
+            PathStage("balance", "Melody and Accompaniment", lessons: ["dynamics.balance"],
+                      practice: .dynamics("One voice in front of the others", shapings: Set(Shaping.balances)), songs: ["lullaby-2", "swan-2"]),
             .triplets,
             PathStage("melodicMinor", "Melodic Minor", lessons: ["scales.melodicMinor"],
                       practice: .evenScales("Melodic minor scales, each hand", types: [.melodicMinor], maxAccidentals: 3, hands: [.right, .left]), songs: ["greensleeves-2", "invention-13"]),
             .borrowed,
             .changingKey,
             PathStage("musicality", "From Notes to Music", lessons: ["technique.interpreting", "technique.styles", "technique.memory"],
-                      practice: .dynamics("Every shape of a line", shapings: Set(Shaping.allCases)), songs: ["prelude-e-minor", "gymnopedie", "ballade"]),
+                      practice: .dynamics("Every shape, and the balance", shapings: Set(Shaping.allCases)), songs: ["prelude-e-minor", "gymnopedie", "ballade"]),
         ])
 
     /// For playing without a page: the ear first, then the scales and chords to play with.
