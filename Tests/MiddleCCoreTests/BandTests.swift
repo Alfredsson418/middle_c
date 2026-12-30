@@ -321,7 +321,8 @@ import Testing
         jam.choose(Scale(tonic: PitchName("Db")!, type: .major))
         jam.choose(.naturalMinor)
         // No D♭ minor is written: it's C♯ minor.
-        #expect(jam.scale.name == "C♯ natural minor")
+        #expect(jam.scale.name == "C♯ natural minor" && jam.showsHints)
+        jam.showsHints = false
         #expect(try JSONDecoder().decode(JamSettings.self, from: JSONEncoder().encode(jam)) == jam)
         for type in ScaleType.allCases {
             jam.choose(type)

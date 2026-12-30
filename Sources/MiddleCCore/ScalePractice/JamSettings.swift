@@ -5,6 +5,8 @@ public struct JamSettings: Codable, Sendable, Equatable {
     public var band = BandSettings()
     /// While the band rests. Which notes, and how loud, is as in Scale Practice.
     public var droneIsOn = false
+    /// The notes that fit, on the page and on the keys. Off: by ear.
+    public var showsHints = true
 
     public init() {}
 
@@ -31,7 +33,7 @@ public struct JamSettings: Codable, Sendable, Equatable {
         if let other = others.randomElement(using: &rng) { scale = other }
     }
 
-    private enum CodingKeys: String, CodingKey { case tonic, type, band, droneIsOn }
+    private enum CodingKeys: String, CodingKey { case tonic, type, band, droneIsOn, showsHints }
 
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -39,6 +41,7 @@ public struct JamSettings: Codable, Sendable, Equatable {
         try c.encode(scale.type, forKey: .type)
         try c.encode(band, forKey: .band)
         try c.encode(droneIsOn, forKey: .droneIsOn)
+        try c.encode(showsHints, forKey: .showsHints)
     }
 
     public init(from decoder: any Decoder) throws {
@@ -48,6 +51,7 @@ public struct JamSettings: Codable, Sendable, Equatable {
            let type = try? c.decodeIfPresent(ScaleType.self, forKey: .type) { choose(Scale(tonic: tonic, type: type)) }
         band = (try? c.decodeIfPresent(BandSettings.self, forKey: .band)) ?? d.band
         droneIsOn = (try? c.decodeIfPresent(Bool.self, forKey: .droneIsOn)) ?? d.droneIsOn
+        showsHints = (try? c.decodeIfPresent(Bool.self, forKey: .showsHints)) ?? d.showsHints
     }
 
     /// The band was a part of Scale Practice at first: what was set up there comes along.

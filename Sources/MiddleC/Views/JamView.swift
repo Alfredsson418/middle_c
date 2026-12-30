@@ -28,8 +28,8 @@ struct JamView: View {
 
             Group {
                 switch part {
-                case .improvise: ImproviseContent(vary: { variation = nextVariation() })
-                case .answer: CallContent()
+                case .improvise: ImproviseContent(showsHints: jam.showsHints, vary: { variation = nextVariation() })
+                case .answer: CallContent(showsHints: jam.showsHints)
                 }
             }
             .padding(.horizontal, 24)
@@ -37,13 +37,17 @@ struct JamView: View {
 
             Divider()
 
-            JamKeyboard(part: part)
+            JamKeyboard(part: part, showsHints: jam.showsHints)
                 .frame(height: 130)
                 .padding(12)
         }
         .navigationTitle("Jam")
         .navigationSubtitle(subtitle)
         .toolbar {
+            ToolbarItem {
+                Toggle("Hints", systemImage: "lightbulb", isOn: $settings.value.jam.showsHints)
+                    .help(jam.showsHints ? "Hide the notes that fit, and play by ear" : "Show the notes that fit")
+            }
             // Call and response always has the band instead.
             if part == .improvise {
                 ToolbarItem {
@@ -144,8 +148,8 @@ private struct JamControls: View {
                     jam.chooseAnotherKey(using: &rng)
                 }
                 .labelStyle(.iconOnly)
-                .keyboardShortcut(.return, modifiers: [])
-                .help("The same kind of scale from another key (Return)")
+                .keyboardShortcut(.return, modifiers: .command)
+                .help("The same kind of scale from another key (⌘Return)")
                 Spacer()
                 // Without its label where the button is in this row too.
                 if part == .improvise { stylePicker } else { stylePicker.labelsHidden() }
@@ -195,21 +199,29 @@ private struct JamControls: View {
 }
 
 private struct ImproviseContent: View {
+    let showsHints: Bool
     let vary: () -> Void
     @Environment(ImprovisationController.self) private var improvisation
     @Environment(Band.self) private var band
 
     var body: some View {
         VStack(spacing: band.tune == nil ? 20 : 14) {
-            if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord, isCompact: band.tune != nil) }
+            if let play = improvisation.play {
+                if showsHints {
+                    ImproviseReadout(play: play, chord: band.chord, isCompact: band.tune != nil)
+                } else {
+                    Text(play.scale.name).font(.system(size: 40, weight: .semibold, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
+                    if band.tune == nil { Text("Play by ear. Nothing is marked while hints are off.").font(.title3).foregroundStyle(.secondary) }
+                }
+            }
             if let tune = band.tune {
-                if tune.followsPlayer { FollowedChord(chord: band.playersChord) } else { BandChart(tune: tune, bar: band.bar) }
+                if tune.followsPlayer { FollowedChord(chord: band.playersChord, showsNotes: showsHints) } else { BandChart(tune: tune, bar: band.bar) }
                 // On one line: with a long chart there's no room for two.
                 HStack(spacing: 24) {
                     if !tune.hasChords, !tune.followsPlayer {
                         // From the count-in on, so the first chord can be found in time.
                         let chord = band.chord ?? tune.chords[0]
-                        Text("Your chord: \(chord.symbol), \(chord.noteNames)").font(.title3)
+                        Text("Your chord: \(chord.symbol)" + (showsHints ? ", \(chord.noteNames)" : "")).font(.title3)
                     }
                     Button("Another Variation", systemImage: "shuffle", action: vary)
                         .keyboardShortcut("b", modifiers: [.command, .shift])
@@ -273,6 +285,7 @@ struct ImproviseReadout: View {
 /// response: the phrase's first key, and all of them when it's been hard.
 private struct JamKeyboard: View {
     let part: JamView.Part
+    let showsHints: Bool
     @Environment(CallController.self) private var calls
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
@@ -282,8 +295,8 @@ private struct JamKeyboard: View {
     var body: some View {
         let typing = input.musicalTyping
         let range = PianoLayout.displayRange(covering: [48...83] + (typing.isEnabled ? [typing.keyboard.playableRange] : []), minimumOctaves: 3)
-        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: part == .improvise ? outsideKeys : phraseKeys,
-                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: part == .improvise ? scaleKeys(in: range) : [:],
+        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: !showsHints ? [:] : part == .improvise ? outsideKeys : phraseKeys,
+                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: showsHints && part == .improvise ? scaleKeys(in: range) : [:],
                           naming: settings.value.octaveNaming, noteNames: .none, input: input.onScreen)
     }
 

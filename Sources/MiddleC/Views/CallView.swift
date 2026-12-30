@@ -3,16 +3,17 @@ import SwiftUI
 
 /// Call and response: whose turn it is, the phrase as it's found, and the band's chords.
 struct CallContent: View {
+    let showsHints: Bool
     @Environment(CallController.self) private var calls
     @Environment(Band.self) private var band
 
     var body: some View {
         VStack(spacing: 20) {
             if band.isRunning, let game = calls.game {
-                CallReadout(game: game, phase: calls.phase, answered: calls.answered)
+                CallReadout(game: game, phase: calls.phase, answered: calls.answered, showsHints: showsHints)
                 if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
             } else {
-                Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes, and the first key is marked.")
+                Text("The band plays a short phrase. Play it back when it’s your turn.\nIt starts with two notes" + (showsHints ? ", and the first key is marked." : ". Nothing is marked while hints are off."))
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -29,6 +30,8 @@ struct CallReadout: View {
     let game: CallAndResponse
     let phase: CallController.Phase
     let answered: (phrase: CallPhrase, outcome: CallAndResponse.Outcome)?
+    /// Off: no names or keys before they're found.
+    var showsHints = true
 
     var body: some View {
         // The answer stays up until the next phrase begins.
@@ -42,7 +45,7 @@ struct CallReadout: View {
             HStack(spacing: 8) {
                 ForEach(phrase.notes.indices, id: \.self) { index in
                     let isKnown = isRight || index < found
-                    Text(isKnown || index == 0 || showsAll ? name(phrase.notes[index]) : "·")
+                    Text(isKnown || (showsHints && (index == 0 || showsAll)) ? name(phrase.notes[index]) : "·")
                         .font(.title.weight(.semibold))
                         .frame(width: 64, height: 56)
                         .foregroundStyle(isKnown ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
@@ -93,7 +96,7 @@ struct CallReadout: View {
     }
 
     private var detail: String {
-        if game.showsKeys { return "Watch the keyboard: the keys light up as they’re played" }
+        if game.showsKeys, showsHints { return "Watch the keyboard: the keys light up as they’re played" }
         if game.isEasy { return game.streak > 1 ? "\(game.streak) in a row" : "Only C, D and E" }
         if game.streak > 1 { return "\(game.streak) in a row in \(game.scale.name)" }
         return "\(game.scale.name), in any octave"

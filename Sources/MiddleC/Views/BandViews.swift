@@ -4,13 +4,16 @@ import SwiftUI
 /// The player's own chord, while the band goes along with it.
 struct FollowedChord: View {
     let chord: Chord?
+    var showsNotes = true
 
     var body: some View {
         VStack(spacing: 4) {
             Text(chord?.symbol ?? "Play a chord").font(.system(size: 40, weight: .semibold, design: .rounded))
-            Text(chord.map { $0.tones.map(\.description).joined(separator: " ") } ?? "Three notes or more, any time. The bass goes along.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+            if chord == nil || showsNotes {
+                Text(chord.map { $0.tones.map(\.description).joined(separator: " ") } ?? "Three notes or more, any time. The bass goes along.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
