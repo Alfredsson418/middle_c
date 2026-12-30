@@ -1,6 +1,6 @@
 /// Lessons for Scale Practice.
 public enum ScalePracticeLessons {
-    public static let all: [Lesson] = [evenly, everyKey, handsTogether, arpeggios, overADrone]
+    public static let all: [Lesson] = [evenly, everyKey, handsTogether, arpeggios, twoAtOnce, overADrone]
 
     private static let cMajor = [60, 62, 64, 65, 67, 69, 71, 72]
     private static let fMajor = [65, 67, 69, 70, 72, 74, 76, 77]
@@ -8,6 +8,8 @@ public enum ScalePracticeLessons {
     private static let eFlatMajor = [51, 53, 55, 56, 58, 60, 62, 63]
     private static let dFlatMajor = [61, 63, 65, 66, 68, 70, 72, 73]
     private static let cArpeggio = [60, 64, 67, 72, 76, 79, 84]
+    private static let thirds = ScoreIllustration(right: "C4+E4 D4+F4 E4+G4-", bpm: 60)
+    private static let octaves = ScoreIllustration(right: "C4+C5 D4+D5 E4+E5-", bpm: 60)
     private static func fingers(_ numbers: [Int], on keys: [Int]) -> [Int: String] {
         Dictionary(uniqueKeysWithValues: zip(keys, numbers.map(String.init)))
     }
@@ -148,6 +150,58 @@ public enum ScalePracticeLessons {
                 "First": "Opposite directions from one note: the hands mirror each other.",
                 "Then": "The same way, adding a note at a time.",
                 "Speed": "What the weaker hand can do.",
+            ]
+        )
+    )
+
+    public static let twoAtOnce = Lesson(
+        id: "scalePractice.twoAtOnce",
+        title: "Thirds, Octaves and Repeated Notes",
+        summary: "Three things that tire a hand, and how to do them loosely.",
+        audiences: [.sheetMusic],
+        steps: [
+            LessonStep(
+                "Longer pieces ask for things a plain scale doesn’t: two notes at once in one hand, or the same key again and again. They’re hard because the hand wants to **stiffen**. So the rule here is: short, slow and loose, a few minutes a day.",
+                symbol: "hand.raised"
+            ),
+            LessonStep(
+                "**Thirds** are every other note of the scale, played together. In C the right hand takes C and E with **1 and 3**, D and F with **2 and 4**, E and G with **3 and 5**. Then the whole hand moves on to F with 1 and 3.",
+                score: thirds,
+                task: thirds.task
+            ),
+            LessonStep(
+                "Both notes have to land **at the same moment**. If they don’t, one finger is lifting higher than the other. Rest both on their keys first, and press them as one. Practice shows how far apart they were."
+            ),
+            LessonStep(
+                "It helps to play the **lower** notes legato alone, and then the **upper** ones, with the same fingers as in the thirds. The upper line is mostly the one that sings."
+            ),
+            LessonStep(
+                "In **octaves** the hand is a fixed frame: thumb and little finger, with the wrist as a loose hinge. Move from the **forearm** and let the hand fall. On black keys many use the 4th finger instead of the 5th.",
+                score: octaves,
+                task: octaves.task
+            ),
+            LessonStep(
+                "Don’t hold the stretch between two octaves: let the hand **close** a little on the way. If your hand can’t reach an octave without strain, leave them out. A piece loses little when you play only the outer note."
+            ),
+            LessonStep(
+                "For **fast repeated notes**, change the finger each time: **3 2 1, 3 2 1**. Each one brushes the key and slides off towards you, so the next has room. On some keyboards a key has to come most of the way up before it sounds again.",
+                keyboard: KeyboardIllustration(labels: [67: "3 2 1"]),
+                sound: [67, 67, 67, 67, 67, 67],
+                task: .playInOrder([67, 67, 67, 67, 67, 67])
+            ),
+            LessonStep(
+                "**Stop when it burns.** An ache in the forearm means the muscles are holding on: shake the arm out, and come back slower or tomorrow. Real pain means stop for the day. The app hears how even it was, but not how tense.",
+                symbol: "cross.case"
+            ),
+        ],
+        cheatSheet: CheatSheet(
+            [
+                "Thirds": "1 3, 2 4, 3 5, and the hand moves on. Both notes at one moment.",
+                "Practising thirds": "The lower notes alone, then the upper, with the same fingers.",
+                "Octaves": "A loose wrist, the forearm moves. Close the hand on the way.",
+                "Repeated notes": "Change fingers: 3 2 1. Brush the key and slide off.",
+                "How much": "A few minutes, slow and loose.",
+                "Burning or pain": "Stop, and shake the arm out.",
             ]
         )
     )

@@ -38,7 +38,7 @@ import Testing
     @Test func everyRunFitsItsStaffAndRises() {
         for type in [ScaleType.major, .naturalMinor, .harmonicMinor, .melodicMinor] {
             for tonic in Scale.tonics(for: type) {
-                for (figure, hands) in RunFigure.allCases.flatMap({ figure in RunHands.allCases.map { (figure, $0) } }) {
+                for (figure, hands) in RunFigure.allCases.filter({ !$0.isForOneHand }).flatMap({ figure in RunHands.allCases.map { (figure, $0) } }) {
                     for octaves in 1...2 {
                         let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: figure, hands: hands, octaves: octaves)
                         let written = item.written
@@ -53,6 +53,55 @@ import Testing
                 }
             }
         }
+    }
+
+    @Test("Thirds, octaves and repeated notes fit the staff, in one hand, and are measured")
+    func oneHandFigures() throws {
+        for type in [ScaleType.major, .naturalMinor, .harmonicMinor, .melodicMinor] {
+            for tonic in Scale.tonics(for: type) {
+                for (figure, hands) in RunFigure.allCases.filter(\.isForOneHand).flatMap({ figure in RunHands.allCases.map { (figure, $0) } }) {
+                    let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: figure, hands: hands, octaves: 2)
+                    #expect(item.hands != .both && item.octaves == 1 && item.written.count == 8)
+                    let all = item.written + (item.writtenAbove ?? [])
+                    #expect(all.allSatisfy { (-7...17).contains(item.clef.staffPosition(of: $0)) }, "\(item.statsKey)")
+                    let black: Set = [1, 3, 6, 8, 10]
+                    if let above = item.writtenAbove {
+                        let apart = zip(item.written, above).map { $1.midiNumber - $0.midiNumber }
+                        #expect(apart.allSatisfy { figure == .octaves ? $0 == 12 : (3...4).contains($0) }, "\(item.statsKey)")
+                        #expect(item.fingers?.count == item.fingersAbove?.count)
+                        // No thumb on a black key in thirds.
+                        for (pitches, fingers) in [(item.written, item.fingers), (above, item.fingersAbove)] where figure == .thirds {
+                            #expect(zip(pitches, fingers ?? []).allSatisfy { $1 != 1 || !black.contains($0.midiNumber % 12) }, "\(item.statsKey)")
+                        }
+                    }
+                }
+            }
+        }
+        let thirds = ScaleRunItem(scale: scale("C"), figure: .thirds, goesDown: false)
+        #expect(thirds.name == "C major in thirds" && thirds.statsKey == "scalePractice:C-major-thirds")
+        #expect(thirds.fingers == [1, 2, 3, 1, 2, 1, 2, 3] && thirds.fingersAbove == [3, 4, 5, 3, 4, 3, 4, 5])
+        #expect(thirds.expectation(acceptAnyOctave: true) == .groups([[60, 64], [62, 65], [64, 67], [65, 69], [67, 71], [69, 72], [71, 74], [72, 76]]))
+        let onsets = (0..<8).flatMap { step in [0.0, 0.01].map { ContinuousClock.now + .seconds(Double(step) * 0.5 + $0) } }.sorted()
+        #expect(thirds.evenness(onsets) != nil)
+        #expect(abs(try #require(thirds.handGap(onsets)).seconds - 0.01) < 0.001)
+
+        let repeated = ScaleRunItem(scale: scale("C"), figure: .repeated)
+        #expect(repeated.pitches.map(\.midiNumber).prefix(7) == [60, 60, 60, 62, 62, 62, 64] && repeated.pitches.count == 24)
+        var judge = AnswerJudge(repeated.expectation(acceptAnyOctave: true))
+        for key in repeated.pitches.map(\.midiNumber).dropLast() { #expect(judge.handle(noteOn: key) == .step(note: key, correct: true)) }
+        #expect(judge.handle(noteOn: 72) == .finished(correct: true))
+    }
+
+    @Test("Figures for one hand are asked of one hand, and only of major and minor scales")
+    func oneHandCandidates() {
+        var settings = ScalePracticeSettings()
+        settings.figures = [.thirds]
+        settings.hands = [.both]
+        settings.types = [.major, .blues]
+        #expect(Set(settings.candidates().map(\.hands)) == [.right, .left])
+        #expect(settings.candidates().allSatisfy { $0.scale.type == .major })
+        settings.hands = [.both, .left]
+        #expect(Set(settings.candidates().map(\.hands)) == [.left])
     }
 
     @Test func arpeggiosAndBrokenChords() {

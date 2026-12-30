@@ -12,11 +12,11 @@ public struct ScaleRunItem: QuizItem {
     public init(scale: Scale, figure: RunFigure = .scale, hands: RunHands = .right, octaves: Int = 1, goesDown: Bool = true) {
         self.scale = scale
         self.figure = figure
-        self.hands = hands
-        // Broken chords reach a fifth past the top already.
-        self.octaves = figure == .brokenChords ? 1 : octaves
-        // Melodic minor comes down as natural minor, which is a scale of its own here.
-        self.goesDown = goesDown && !(figure == .scale && scale.type == .melodicMinor)
+        self.hands = figure.allowedHands.contains(hands) ? hands : .right
+        // Broken chords reach a fifth past the top already, and the others are work enough.
+        self.octaves = figure == .brokenChords || figure.isForOneHand ? 1 : octaves
+        // Melodic minor comes down as natural minor, which is a scale of its own here. Three times each is long enough one way.
+        self.goesDown = goesDown && figure != .repeated && !(figure.isScale && scale.type == .melodicMinor)
     }
 
     public static let statsPrefix = "scalePractice:"
@@ -37,6 +37,9 @@ public struct ScaleRunItem: QuizItem {
         case .scale: scale.name
         case .arpeggio: "\(chord) arpeggio"
         case .brokenChords: "\(chord) broken chords"
+        case .thirds: "\(scale.name) in thirds"
+        case .octaves: "\(scale.name) in octaves"
+        case .repeated: "\(scale.name), repeated notes"
         }
     }
 
@@ -45,6 +48,8 @@ public struct ScaleRunItem: QuizItem {
     /// The octave each hand begins in, chosen to keep ledger lines few.
     private var starts: (right: Int, left: Int) {
         let letter = scale.tonic.letter, isHigh = letter >= .f, isHighest = letter == .a || letter == .b
+        // Another octave on top of these.
+        if figure == .octaves { return (isHighest ? 3 : 4, letter >= .g ? 1 : 2) }
         switch (hands, octaves > 1) {
         case (.both, false) where figure == .brokenChords: return letter >= .e ? (3, 2) : (4, 3)
         case (.both, false): return isHighest ? (3, 2) : (4, 3)
@@ -57,8 +62,8 @@ public struct ScaleRunItem: QuizItem {
     /// How far apart the hands are, with both.
     public var octavesApart: Int { starts.right - starts.left }
 
-    /// The way up, from the tonic in an octave.
-    private func written(from start: Int) -> [SpelledPitch] {
+    /// The way up, from the tonic in an octave, or so many steps above it.
+    private func written(from start: Int, offset: Int = 0) -> [SpelledPitch] {
         func note(_ step: Int, of degrees: [(name: PitchName, letters: Int)]) -> SpelledPitch {
             let degree = degrees[step % degrees.count]
             let tonic = scale.tonic.pitch(octave: start + step / degrees.count)
@@ -66,7 +71,7 @@ public struct ScaleRunItem: QuizItem {
         }
         let degrees = Array(zip(scale.notes ?? [], scale.type.letterSteps)).map { (name: $0, letters: $1) }
         guard !degrees.isEmpty else { return [] }
-        if figure == .scale { return (0...octaves * degrees.count).map { note($0, of: degrees) } }
+        if figure.isScale { return (0...octaves * degrees.count).map { note($0 + offset, of: degrees) } }
         let triad = [0, 2, 4].map { degrees[$0] }
         if figure == .arpeggio { return (0...octaves * 3).map { note($0, of: triad) } }
         return (0...octaves * 3).flatMap { root in (root..<root + 3).map { note($0, of: triad) } }
@@ -80,9 +85,21 @@ public struct ScaleRunItem: QuizItem {
     /// The left hand's, with both.
     public var writtenBelow: [SpelledPitch]? { hands == .both ? written(from: starts.left) : nil }
 
+    /// The upper note of each two in one hand.
+    public var writtenAbove: [SpelledPitch]? {
+        let start = isLeft ? starts.left : starts.right
+        return switch figure {
+        case .thirds: written(from: start, offset: 2)
+        case .octaves: written(from: start + 1)
+        default: nil
+        }
+    }
+
     /// The usual fingers for `written` and `writtenBelow`.
     public var fingers: [Int]? { RunFingering.fingers(figure, scale, isLeft: isLeft, octaves: octaves) }
     public var fingersBelow: [Int]? { hands == .both ? RunFingering.fingers(figure, scale, isLeft: true, octaves: octaves) : nil }
+
+    public var fingersAbove: [Int]? { RunFingering.upperFingers(figure, scale, isLeft: isLeft) }
 
     /// Every note in the order it's played.
     public var pitches: [SpelledPitch] {
@@ -93,7 +110,7 @@ public struct ScaleRunItem: QuizItem {
     /// For each note played, which of the written ones it is.
     public var writtenIndices: [Int] {
         let top = written.count - 1
-        return Array(0...top) + (goesDown ? (0..<top).reversed() : [])
+        return (0...top).flatMap { Array(repeating: $0, count: figure.times) } + (goesDown ? (0..<top).reversed() : [])
     }
 
     public var pitch: SpelledPitch { written[0] }
@@ -102,14 +119,22 @@ public struct ScaleRunItem: QuizItem {
 
     /// In any octave, but without jumping between them. Both hands play what's written.
     public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
-        guard let below = writtenBelow else { return .run(pitches.map(\.midiNumber)) }
-        let above = written
-        return .groups(writtenIndices.map { [below[$0].midiNumber, above[$0].midiNumber] })
+        if let below = writtenBelow { return .groups(pairs(below, written)) }
+        if let above = writtenAbove { return .groups(pairs(written, above)) }
+        return .run(pitches.map(\.midiNumber))
+    }
+
+    private func pairs(_ below: [SpelledPitch], _ above: [SpelledPitch]) -> [[Int]] {
+        writtenIndices.map { [below[$0].midiNumber, above[$0].midiNumber] }
+    }
+
+    /// Two keys at a time, with one hand or both.
+    public var isPaired: Bool { hands == .both || figure.isDoubled
     }
 
     /// When each note was played, or each pair of notes: from the first of its keys. Nil when there are other keys in between.
     private func moments(_ onsets: [ContinuousClock.Instant]) -> [ContinuousClock.Instant]? {
-        guard hands == .both else { return onsets }
+        guard isPaired else { return onsets }
         guard onsets.count == 2 * writtenIndices.count else { return nil }
         return stride(from: 0, to: onsets.count, by: 2).map { onsets[$0] }
     }
@@ -117,9 +142,9 @@ public struct ScaleRunItem: QuizItem {
     /// Of a run without a slip.
     public func evenness(_ onsets: [ContinuousClock.Instant]) -> Evenness? { moments(onsets).flatMap { Evenness(onsets: $0) } }
 
-    /// How far one hand was behind the other on average.
+    /// How far one hand was behind the other on average, or one of two notes in the same hand.
     public func handGap(_ onsets: [ContinuousClock.Instant]) -> Duration? {
-        guard hands == .both, onsets.count == 2 * writtenIndices.count else { return nil }
+        guard isPaired, onsets.count == 2 * writtenIndices.count else { return nil }
         let gaps = stride(from: 0, to: onsets.count, by: 2).map { onsets[$0].duration(to: onsets[$0 + 1]).seconds }
         return .seconds(gaps.reduce(0, +) / Double(gaps.count))
     }
@@ -188,9 +213,11 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
     public func candidates() -> [ScaleRunItem] {
         let hands = RunHands.allCases.filter(hands.contains)
         func items(_ figure: RunFigure, _ scales: [Scale]) -> [ScaleRunItem] {
-            hands.flatMap { hand in scales.map { ScaleRunItem(scale: $0, figure: figure, hands: hand, octaves: octaves, goesDown: goesDown) } }
+            // Both hands is for later here: each by itself.
+            let own = hands.filter(figure.allowedHands.contains), hands = own.isEmpty ? figure.allowedHands : own
+            return hands.flatMap { hand in scales.map { ScaleRunItem(scale: $0, figure: figure, hands: hand, octaves: octaves, goesDown: goesDown) } }
         }
-        let chosen = RunFigure.allCases.filter(figures.contains).flatMap { items($0, $0 == .scale ? scales : keys) }
+        let chosen = RunFigure.allCases.filter(figures.contains).flatMap { items($0, $0 == .scale ? scales : $0.isScale ? scales.filter { $0.type.isMinorKey != nil } : keys) }
         // Only broken chords, of scales without one.
         return chosen.isEmpty ? items(.scale, scales) : chosen
     }

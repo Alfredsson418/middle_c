@@ -581,7 +581,7 @@ enum Snapshots {
 
     /// Lesson steps with music for both hands.
     private static var lessonScoreSheet: some View {
-        let steps = (DynamicsLessons.all + OrnamentLessons.all + CrossRhythmLessons.all + SightReadingLessons.all).flatMap { lesson in
+        let steps = (DynamicsLessons.all + OrnamentLessons.all + CrossRhythmLessons.all + ScalePracticeLessons.all + SightReadingLessons.all).flatMap { lesson in
             lesson.steps.enumerated().compactMap { index, step in step.score.map { ("\(lesson.title) \(index + 1)", $0) } }
         }
         return VStack(spacing: 12) {
@@ -853,6 +853,11 @@ enum Snapshots {
             ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("C")!, type: .major), hands: .both, octaves: 2), played: [60, 36], progress: 1, attempt: nil).frame(height: 260)
             ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("E")!, type: .major), figure: .brokenChords, hands: .left), played: [], progress: 0, attempt: nil).frame(height: 160)
             ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("F#")!, type: .naturalMinor), figure: .arpeggio, octaves: 2), played: [], progress: 0, attempt: nil).frame(height: 160)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("G")!, type: .major), figure: .thirds), played: [67, 71], progress: 1, attempt: nil).frame(height: 200)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("C")!, type: .major), figure: .thirds, hands: .left), played: [], progress: 0, attempt: nil).frame(height: 200)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("F")!, type: .major), figure: .octaves), played: [], progress: 0, attempt: nil).frame(height: 200)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("G")!, type: .major), figure: .octaves, hands: .left), played: [], progress: 0, attempt: nil).frame(height: 200)
+            ScaleRunStaff(item: ScaleRunItem(scale: Scale(tonic: PitchName("D")!, type: .major), figure: .repeated), played: [62, 62, 62, 64], progress: 4, attempt: nil).frame(height: 160)
             ScaleRunFeedback(item: one, attempt: waited).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt(Array(repeating: 0.2, count: 14))).frame(height: 130)
             ScaleRunFeedback(item: one, attempt: attempt([0.2, 0.2], mistakes: 2)).frame(height: 60)

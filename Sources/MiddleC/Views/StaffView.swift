@@ -20,6 +20,8 @@ struct StaffEvent: Hashable {
     var color: Color = .primary
     /// Written above the note, or below it on the lower of two staves.
     var finger: Int?
+    /// Under the other number, for the lower of two notes in one hand.
+    var lowerFinger: Int?
     /// Played with the event before it, on the other staff, so it's drawn right under it.
     var isWithPrevious = false
 
@@ -175,8 +177,12 @@ private struct StaffRenderer {
             if let finger = event.finger {
                 let positions = layout.heads.map(\.position), isBelow = isGrand && event.clef == .bass
                 let position = isBelow ? min(-4.5, Double(positions.min() ?? 0) - 3) : max(11, Double(positions.max() ?? 0) + 3)
-                context.draw(Text(verbatim: "\(finger)").font(.system(size: 1.5 * s, weight: .medium, design: .rounded)).foregroundStyle(.secondary),
-                             at: CGPoint(x: x, y: staff.geometry.y(forPosition: position)))
+                func draw(_ finger: Int, at position: Double) {
+                    context.draw(Text(verbatim: "\(finger)").font(.system(size: 1.5 * s, weight: .medium, design: .rounded)).foregroundStyle(.secondary),
+                                 at: CGPoint(x: x, y: staff.geometry.y(forPosition: position)))
+                }
+                if let lower = event.lowerFinger { draw(lower, at: position) }
+                draw(finger, at: position + (event.lowerFinger == nil ? 0 : 3))
             }
         }
         if let name, let event = events.first, let position = layouts[0].heads.first?.position, let x = xs.first,
