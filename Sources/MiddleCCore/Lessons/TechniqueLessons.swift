@@ -151,7 +151,7 @@ public enum TechniqueLessons {
                 symbol: "arrow.left.and.right"
             ),
             LessonStep(
-                "**Write it down**, just the numbers that aren’t obvious: where the thumb goes, and the first note after a leap. Printed fingerings are suggestions for an average hand. Change them if yours is different.",
+                "**Write it down**, just the numbers that aren’t obvious: where the thumb goes, and the first note after a leap. Printed fingerings are suggestions for an average hand. Change them if yours is different. The same goes for the ones the app suggests with **Fingers** on the Songs page.",
                 symbol: "pencil"
             ),
         ],
