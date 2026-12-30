@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Toolbar items for the band: start/stop, and a popover with style, form, chords, tempo and volume.
 struct BandControl: View {
+    /// What the chords are chosen from. Nil in call and response, where form and chords are always the same.
+    var scale: MiddleCCore.Scale?
     let start: () -> Void
     @Environment(Band.self) private var band
     @Environment(SettingsStore.self) private var settings
@@ -16,13 +18,14 @@ struct BandControl: View {
             .keyboardShortcut("b", modifiers: .command)
             .help(band.isRunning ? "Stop the band (⌘B)" : "Play with drums, bass and chords (⌘B)")
             Button(settings.value.scalePractice.band.style.title) { showsOptions = true }
-                .help("The band’s style, form, chords, tempo and volume")
-                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions() }
+                .help("The band’s style, tempo and volume")
+                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions(scale: scale) }
         }
     }
 }
 
 private struct BandOptions: View {
+    let scale: MiddleCCore.Scale?
     @Environment(SettingsStore.self) private var settings
 
     var body: some View {
@@ -32,15 +35,20 @@ private struct BandOptions: View {
                 ForEach(BandStyle.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
-            Picker(selection: $settings.value.scalePractice.band.form) {
-                ForEach(BandForm.choices(for: settings.value.scalePractice.band.style), id: \.self) { Text($0.title) }
-            } label: {
-                Text("Form")
-                Text(settings.value.scalePractice.band.form.explanation)
-            }
-            Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
-                Text("Band plays the chords")
-                Text("Turn this off to play them yourself, over drums and bass.")
+            if let scale {
+                Picker(selection: $settings.value.scalePractice.band.form) {
+                    ForEach(BandForm.choices(for: settings.value.scalePractice.band.style), id: \.self) { Text($0.title) }
+                } label: {
+                    Text("Form")
+                    Text(settings.value.scalePractice.band.form.explanation)
+                }
+                if settings.value.scalePractice.band.form == .own {
+                    OwnChordsEditor(band: $settings.value.scalePractice.band, scale: scale)
+                }
+                Toggle(isOn: $settings.value.scalePractice.band.playsChords) {
+                    Text("Band plays the chords")
+                    Text("Turn this off to play them yourself, over drums and bass.")
+                }
             }
             TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
             LabeledContent("Volume") { Slider(value: $settings.value.scalePractice.band.volume, in: 0...1).labelsHidden() }
@@ -49,6 +57,39 @@ private struct BandOptions: View {
         .scrollDisabled(true)
         .frame(width: 470)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A menu for each bar, with the scale's chords.
+private struct OwnChordsEditor: View {
+    @Binding var band: BandSettings
+    let scale: MiddleCCore.Scale
+
+    var body: some View {
+        let choices = BandTune.choices(in: scale, style: band.style)
+        VStack(alignment: .leading, spacing: 10) {
+            Stepper("\(band.ownLength) bars", value: $band.ownLength, in: BandSettings.ownLengths)
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(stride(from: 0, to: band.ownLength, by: 4)), id: \.self) { row in
+                    GridRow {
+                        ForEach(row..<row + 4, id: \.self) { bar in
+                            if bar < band.ownLength {
+                                Picker("Bar \(bar + 1)", selection: Binding { band.ownChords[min(bar, band.ownLength - 1)] } set: { band.setChord($0, inBar: bar) }) {
+                                    ForEach(choices.indices, id: \.self) { Text(choices[$0].symbol).tag($0 + 1) }
+                                }
+                                .labelsHidden()
+                                .frame(width: 96)
+                            } else {
+                                Color.clear.frame(width: 96, height: 1)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("These are the chords of \(scale.name). In another scale they move along.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

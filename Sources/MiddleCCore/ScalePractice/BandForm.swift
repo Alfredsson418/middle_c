@@ -7,6 +7,8 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
     /// Eight bars, the same again, eight others, and the first once more.
     case aaba
     case verseChorus
+    /// The player's own chords, round and round.
+    case own
 
     public var title: String {
         switch self {
@@ -14,6 +16,7 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
         case .twelveBars: "12-Bar Blues"
         case .aaba: "AABA"
         case .verseChorus: "Verse & Chorus"
+        case .own: "My Chords"
         }
     }
 
@@ -23,11 +26,12 @@ public enum BandForm: String, CaseIterable, Codable, Sendable {
         case .twelveBars: "Twelve bars, twice: the second time is fuller."
         case .aaba: "Eight bars, twice, then eight that go somewhere else, and home again."
         case .verseChorus: "A quiet verse, a full chorus, a bridge, and the chorus again."
+        case .own: "A chord of your choice for each bar."
         }
     }
 
     /// A blues is twelve bars to begin with, so it has no shorter loop to choose.
-    public static func choices(for style: BandStyle) -> [BandForm] { style == .blues ? [.twelveBars, .aaba, .verseChorus] : allCases }
+    public static func choices(for style: BandStyle) -> [BandForm] { style == .blues ? [.twelveBars, .aaba, .verseChorus, .own] : allCases }
 }
 
 /// A stretch of the form that belongs together.
@@ -47,10 +51,12 @@ public struct BandSection: Sendable, Equatable {
 
 extension BandForm {
     /// Sections as scale degrees from 1, one for each bar.
-    func plan(_ type: ScaleType, _ style: BandStyle, variation: Int = 0) -> [(title: String?, energy: BandSection.Energy, degrees: [Int])] {
+    func plan(_ type: ScaleType, _ style: BandStyle, variation: Int = 0, own: [Int]) -> [(title: String?, energy: BandSection.Energy, degrees: [Int])] {
         switch self {
         case .loop:
             return [(nil, .normal, style == .blues ? Self.twelve(type, variation, isVaried: false) : Self.fourBars(type, style, variation))]
+        case .own:
+            return [(nil, .normal, own)]
         case .twelveBars:
             return [("First Time", .normal, Self.twelve(type, variation, isVaried: false)), ("Second Time", .full, Self.twelve(type, variation, isVaried: true))]
         case .aaba:

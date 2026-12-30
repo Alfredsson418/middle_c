@@ -80,12 +80,13 @@ public struct BandTune: Sendable, Equatable {
     /// Off when the player has the chords.
     public var hasChords = true
 
-    public init(scale: Scale, style: BandStyle, form: BandForm = .loop, variation: BandVariation = BandVariation()) {
+    public init(scale: Scale, style: BandStyle, form: BandForm = .loop, variation: BandVariation = BandVariation(),
+                ownChords: [Int] = BandSettings.usualChords) {
         self.scale = scale
         self.variation = variation
         self.style = style
         var chords: [SpelledChord] = [], sections: [BandSection] = []
-        for part in form.plan(scale.type, style, variation: variation.progression) {
+        for part in form.plan(scale.type, style, variation: variation.progression, own: ownChords) {
             sections.append(BandSection(title: part.title, bars: chords.count..<chords.count + part.degrees.count, energy: part.energy))
             chords += part.degrees.map { Self.chord(on: $0, of: scale, style: style) }
         }
@@ -115,6 +116,11 @@ public struct BandTune: Sendable, Equatable {
     public func section(ofBar bar: Int) -> Int { sections.firstIndex { $0.bars.contains(bar) } ?? 0 }
 
     // MARK: Chords
+
+    /// The chords a player can choose from: one on each of the seven notes, in order.
+    public static func choices(in scale: Scale, style: BandStyle) -> [SpelledChord] {
+        (1...7).map { chord(on: $0, of: scale, style: style) }
+    }
 
     /// The seven-note scale its chords are stacked from.
     private static func parent(_ type: ScaleType) -> ScaleType {
@@ -308,6 +314,11 @@ public struct BandSettings: Codable, Sendable, Equatable {
     private var chosenForm = BandForm.loop
     /// Off: drums and bass alone, and the chords are the player's.
     public var playsChords = true
+    /// For `BandForm.own`: scale degrees from 1, one for each bar, so they go along to another scale.
+    public private(set) var ownChords = usualChords
+
+    public static let usualChords = [1, 5, 6, 4]
+    public static let ownLengths = 2...16
     public var bpm = BandStyle.pop.usualTempo
     /// 0…1.
     public var volume = 0.6
@@ -322,6 +333,21 @@ public struct BandSettings: Codable, Sendable, Equatable {
         set { chosenForm = newValue }
     }
 
+    /// Another chord in a bar, by its degree.
+    public mutating func setChord(_ degree: Int, inBar bar: Int) {
+        guard ownChords.indices.contains(bar), (1...7).contains(degree) else { return }
+        ownChords[bar] = degree
+    }
+
+    /// More bars start out on the first chord.
+    public var ownLength: Int {
+        get { ownChords.count }
+        set {
+            let length = newValue.clamped(to: Self.ownLengths)
+            ownChords = Array(ownChords.prefix(length)) + Array(repeating: 1, count: max(0, length - ownChords.count))
+        }
+    }
+
     /// Another style, at the tempo that suits it.
     public mutating func choose(_ new: BandStyle) {
         guard new != style else { return }
@@ -329,7 +355,7 @@ public struct BandSettings: Codable, Sendable, Equatable {
         bpm = new.usualTempo
     }
 
-    private enum CodingKeys: String, CodingKey { case style, bpm, volume, playsChords, chosenForm = "form" }
+    private enum CodingKeys: String, CodingKey { case style, bpm, volume, playsChords, ownChords, chosenForm = "form" }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -337,6 +363,8 @@ public struct BandSettings: Codable, Sendable, Equatable {
         style = (try? c.decodeIfPresent(BandStyle.self, forKey: .style)) ?? d.style
         chosenForm = (try? c.decodeIfPresent(BandForm.self, forKey: .chosenForm)) ?? d.chosenForm
         playsChords = (try? c.decodeIfPresent(Bool.self, forKey: .playsChords)) ?? d.playsChords
+        let own = (try? c.decodeIfPresent([Int].self, forKey: .ownChords)) ?? d.ownChords
+        ownChords = Self.ownLengths.contains(own.count) && own.allSatisfy((1...7).contains) ? own : d.ownChords
         bpm = ((try? c.decodeIfPresent(Int.self, forKey: .bpm)) ?? style.usualTempo).clamped(to: Self.tempoRange)
         volume = ((try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? d.volume).clamped(to: 0...1)
     }

@@ -199,6 +199,36 @@ import Testing
         }
     }
 
+    /// Own chords are degrees: they follow the scale, and no variation changes them.
+    @Test func ownChords() throws {
+        func symbols(_ tonic: String, _ type: MiddleCCore.ScaleType, _ variation: Int = 0) -> [String] {
+            BandTune(scale: Scale(tonic: PitchName(tonic)!, type: type), style: .pop, form: .own, variation: BandVariation(all: variation),
+                     ownChords: [2, 5, 1]).chords.map(\.symbol)
+        }
+        #expect(symbols("C", .major) == ["Dm", "G", "C"] && symbols("C", .major, 2) == ["Dm", "G", "C"])
+        #expect(symbols("D", .major) == ["Em", "A", "D"])
+        for tune in everyTune where tune.sections.count == 1 {
+            #expect(Set(BandTune.choices(in: tune.scale, style: tune.style)).isSuperset(of: tune.chords))
+        }
+        var settings = BandSettings()
+        settings.choose(.blues)
+        settings.form = .own
+        #expect(settings.form == .own)
+        settings.ownLength = 6
+        settings.setChord(4, inBar: 5)
+        settings.setChord(9, inBar: 0)
+        settings.setChord(2, inBar: 6)
+        #expect(settings.ownChords == [1, 5, 6, 4, 1, 4])
+        settings.ownLength = 40
+        #expect(settings.ownChords.count == 16)
+        settings.ownLength = 0
+        #expect(settings.ownChords == [1, 5])
+        #expect(try JSONDecoder().decode(BandSettings.self, from: JSONEncoder().encode(settings)) == settings)
+        for odd in ["[]", "[1,8]", "[0,1]", #""C G""#] {
+            #expect(try JSONDecoder().decode(BandSettings.self, from: Data(#"{"ownChords":\#(odd)}"#.utf8)).ownChords == BandSettings.usualChords)
+        }
+    }
+
     @Test func popHasTheKickOnEveryBeat() {
         let kicks = tune("C", .major, .pop).notes.filter { $0.part == .drums && $0.note == DrumPiece.kick.note && $0.beat < 4 }.map(\.beat)
         #expect(kicks == [0, 1, 2, 3])

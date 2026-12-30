@@ -66,7 +66,7 @@ struct ScaleRunView: View {
             }
             // In call and response the page has it: next to three exercises there's no room here.
             if exercise == .improvise {
-                ToolbarItem { BandControl(start: startBand) }
+                ToolbarItem { BandControl(scale: scale, start: startBand) }
                 ToolbarItem { MetronomeControl().disabled(band.isRunning) }
             }
             if let fake = input.fake {
@@ -131,7 +131,8 @@ struct ScaleRunView: View {
         guard exercise != .run, let scale else { return nil }
         let own = settings.value.scalePractice.band
         // In call and response, fills would play over the player's turn.
-        var tune = BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop, variation: variation)
+        var tune = BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop, variation: variation,
+                            ownChords: own.ownChords)
         tune.hasChords = exercise != .improvise || own.playsChords
         return tune
     }
@@ -347,14 +348,17 @@ private struct ImproviseContent: View {
             if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
             if let tune = band.tune {
                 BandChart(tune: tune, bar: band.bar)
-                if !tune.hasChords {
-                    // From the count-in on, so the first chord can be found in time.
-                    let chord = band.chord ?? tune.chords[0]
-                    Text("Your chord: \(chord.symbol), \(chord.noteNames)").font(.title3)
+                // On one line: with a long chart there's no room for two.
+                HStack(spacing: 24) {
+                    if !tune.hasChords {
+                        // From the count-in on, so the first chord can be found in time.
+                        let chord = band.chord ?? tune.chords[0]
+                        Text("Your chord: \(chord.symbol), \(chord.noteNames)").font(.title3)
+                    }
+                    Button("Another Variation", systemImage: "shuffle", action: vary)
+                        .keyboardShortcut("b", modifiers: [.command, .shift])
+                        .help("Other rhythms and instruments in the same style, and other chords unless you chose them (⇧⌘B)")
                 }
-                Button("Another Variation", systemImage: "shuffle", action: vary)
-                    .keyboardShortcut("b", modifiers: [.command, .shift])
-                    .help("Other chords, rhythms and instruments in the same style (⇧⌘B)")
             }
             if let problem = band.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
