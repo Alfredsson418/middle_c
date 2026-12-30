@@ -80,7 +80,7 @@ final class Band {
 
     /// Goes over to another tune or tempo, from its first bar. The old one plays until the new one is ready.
     func change(to tune: BandTune, bpm: Int) {
-        guard isRunning else { return }
+        guard isRunning, wanted.map({ $0 != (tune, bpm) }) ?? true else { return }
         prepare(tune, bpm: bpm, countsIn: false, after: .milliseconds(250))
     }
 
@@ -118,7 +118,7 @@ final class Band {
         getsReady?.cancel()
         getsReady = Task { [weak self] in
             for bpm in missing {
-                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, parts: tune.parts), !Task.isCancelled,
+                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, variation: tune.variation, parts: tune.parts), !Task.isCancelled,
                       let self, self.take == take else { return }
                 self.ready[bpm] = form
             }
@@ -147,14 +147,18 @@ final class Band {
 
     // MARK: Private
 
+    /// What was last asked for, so asking again doesn't begin again.
+    @ObservationIgnored private var wanted: (tune: BandTune, bpm: Int)?
+
     /// `delay` lets a slider being dragged settle.
     private func prepare(_ tune: BandTune, bpm: Int, countsIn: Bool, after delay: Duration = .zero) {
+        wanted = (tune, bpm)
         preparation?.cancel()
         preparation = Task { [weak self] in
             do {
                 try await Task.sleep(for: delay)
                 let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm, style: tune.style, parts: [.drums]) : nil
-                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, parts: tune.parts)
+                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, variation: tune.variation, parts: tune.parts)
                 try Task.checkCancellation()
                 try self?.play(form, after: countIn, tune: tune, bpm: bpm)
             } catch is CancellationError {
@@ -229,26 +233,30 @@ final class Band {
 enum BandRenderer {
     static var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)! }
 
-    /// General MIDI programs, counted from 0. For drums, the kit.
-    private static func program(_ part: BandPart, _ style: BandStyle) -> UInt8 {
-        switch (part, style) {
-        case (.drums, .swing), (.drums, .waltz): 40 // brushes
-        case (.drums, _): 0
-        case (.bass, .swing), (.bass, .waltz), (.bass, .bossa), (.bass, .lofi): 32 // "Acoustic Bass"
-        case (.bass, .pop): 38 // "Synth Bass 1"
-        case (.bass, _): 33 // "Electric Bass (finger)"
-        case (.chords, .waltz), (.chords, .bossa): 24 // "Acoustic Guitar (nylon)"
-        case (.chords, .swing): 26 // "Electric Guitar (jazz)"
-        case (.chords, .blues): 27 // "Electric Guitar (clean)"
-        case (.chords, .lofi): 4 // "Electric Piano 1"
-        case (.chords, .pop): 1 // "Bright Acoustic Piano"
-        case (.pad, .blues), (.pad, .swing): 16 // "Drawbar Organ"
-        case (.pad, .waltz): 21 // "Accordion"
-        case (.pad, .bossa): 48 // "String Ensemble 1"
-        case (.pad, .pop): 90 // "Pad 3 (polysynth)"
-        case (.pad, .lofi): 49 // "String Ensemble 2"
-        case (.lead, _): 11 // "Vibraphone"
+    /// General MIDI programs, counted from 0, one for each `BandVariation.sound`. For drums, the kit. Nothing that sounds like voices.
+    private static func program(_ part: BandPart, _ style: BandStyle, _ variation: BandVariation) -> UInt8 {
+        let programs: [UInt8] = switch (part, style) {
+        case (.drums, .swing), (.drums, .waltz): [40] // brushes
+        case (.drums, _): [0]
+        case (.bass, .pop): [38, 39, 33] // synth basses, finger bass
+        case (.bass, .blues): [33]
+        case (.bass, .lofi): [32, 33, 35] // acoustic, finger, fretless
+        case (.bass, _): [32]
+        case (.chords, .pop): [1, 5, 27] // bright piano, electric piano 2, clean guitar
+        case (.chords, .blues): [27, 4, 17] // clean guitar, electric piano, percussive organ
+        case (.chords, .swing): [26, 0, 4] // jazz guitar, piano, electric piano
+        case (.chords, .lofi): [4, 26, 5] // electric piano, jazz guitar, electric piano 2
+        case (.chords, .waltz): [24, 0, 46] // nylon guitar, piano, harp
+        case (.chords, .bossa): [24, 4, 26] // nylon guitar, electric piano, jazz guitar
+        case (.pad, .pop): [90, 50, 48] // polysynth, synth strings, strings
+        case (.pad, .blues): [16, 16, 61] // organ, brass section
+        case (.pad, .swing): [16, 48, 16] // organ, strings
+        case (.pad, .lofi): [49, 16, 48] // slow strings, organ, strings
+        case (.pad, .waltz): [21, 48, 71] // accordion, strings, clarinet
+        case (.pad, .bossa): [48, 73, 16] // strings, flute, organ
+        case (.lead, _): [11] // vibraphone
         }
+        return programs[variation.sound % programs.count]
     }
 
     private static func level(_ part: BandPart, _ style: BandStyle) -> Float {
@@ -275,7 +283,7 @@ enum BandRenderer {
     }
 
     /// A buffer of exactly `beats`, to be looped: what still rings at the end is mixed into the start.
-    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, style: BandStyle, parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
+    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, style: BandStyle, variation: BandVariation = BandVariation(), parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
         let engine = AVAudioEngine()
         let chunk: AVAudioFrameCount = 4096
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: chunk)
@@ -304,7 +312,7 @@ enum BandRenderer {
             engine.attach(sampler)
             engine.connect(sampler, to: part == .bass ? everyone : hall, format: format)
             try sampler.loadSoundBankInstrument(
-                at: AudioEngineSink.generalMIDIBank, program: program(part, style),
+                at: AudioEngineSink.generalMIDIBank, program: program(part, style, variation),
                 bankMSB: UInt8(part == .drums ? kAUSampler_DefaultPercussionBankMSB : kAUSampler_DefaultMelodicBankMSB),
                 bankLSB: UInt8(kAUSampler_DefaultBankLSB))
             sampler.volume = level(part, style)

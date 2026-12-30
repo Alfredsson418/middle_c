@@ -47,39 +47,49 @@ public struct BandSection: Sendable, Equatable {
 
 extension BandForm {
     /// Sections as scale degrees from 1, one for each bar.
-    func plan(_ type: ScaleType, _ style: BandStyle) -> [(title: String?, energy: BandSection.Energy, degrees: [Int])] {
+    func plan(_ type: ScaleType, _ style: BandStyle, variation: Int = 0) -> [(title: String?, energy: BandSection.Energy, degrees: [Int])] {
         switch self {
         case .loop:
-            return [(nil, .normal, style == .blues ? Self.twelve(type, isVaried: false) : Self.fourBars(type, style))]
+            return [(nil, .normal, style == .blues ? Self.twelve(type, variation, isVaried: false) : Self.fourBars(type, style, variation))]
         case .twelveBars:
-            return [("First Time", .normal, Self.twelve(type, isVaried: false)), ("Second Time", .full, Self.twelve(type, isVaried: true))]
+            return [("First Time", .normal, Self.twelve(type, variation, isVaried: false)), ("Second Time", .full, Self.twelve(type, variation, isVaried: true))]
         case .aaba:
-            let a = Self.fourBars(type, style) + Self.fourBars(type, style)
+            let a = Self.fourBars(type, style, variation) + Self.fourBars(type, style, variation)
             return [("A", .light, a), ("A", .normal, a), ("B", .normal, Self.bridge(type)), ("A", .full, a)]
         case .verseChorus:
             let chorus = Self.chorus(type)
-            return [("Verse", .normal, Self.fourBars(type, style) + Self.fourBars(type, style)), ("Chorus", .full, chorus),
+            return [("Verse", .normal, Self.fourBars(type, style, variation) + Self.fourBars(type, style, variation)), ("Chorus", .full, chorus),
                     ("Bridge", .light, Self.bridge(type)), ("Chorus", .full, chorus)]
         }
     }
 
     /// `isVaried`: to the 4 and back in the second bar, as many blues do.
-    private static func twelve(_ type: ScaleType, isVaried: Bool) -> [Int] {
+    private static func twelve(_ type: ScaleType, _ variation: Int, isVaried: Bool) -> [Int] {
         // Phrygian's 5 and Lydian's 4 are diminished chords, so a neighbour stands in.
         let four = type == .lydian ? 2 : 4, five = type == .phrygian ? 2 : 5
-        return [1, isVaried ? four : 1, 1, 1, four, four, 1, 1, five, four, 1, five]
+        let ending = [[five, four, 1, five], [five, four, 1, 1], [five, five, 1, five], [five, four, 1, four]][variation % 4]
+        return [1, isVaried || variation % 2 == 1 ? four : 1, 1, 1, four, four, 1, 1] + ending
     }
 
-    private static func fourBars(_ type: ScaleType, _ style: BandStyle) -> [Int] {
-        switch type {
-        case .major, .majorPentatonic: style.usesTriads ? [1, 5, 6, 4] : [1, 6, 2, 5]
-        case .naturalMinor, .minorPentatonic, .blues: style.usesTriads ? [1, 6, 3, 7] : [1, 4, 6, 5]
-        case .harmonicMinor: style.usesTriads ? [1, 6, 4, 5] : [1, 6, 2, 5]
-        case .dorian: style.usesTriads ? [1, 7, 4, 1] : [1, 4, 1, 4]
-        case .phrygian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .lydian: style.usesTriads ? [1, 2, 3, 2] : [1, 2, 1, 2]
-        case .mixolydian: style.usesTriads ? [1, 7, 4, 1] : [1, 5, 7, 4]
+    /// The first is the usual one.
+    private static func fourBars(_ type: ScaleType, _ style: BandStyle, _ variation: Int) -> [Int] {
+        let all: [[Int]] = switch (type, style.usesTriads) {
+        case (.major, true), (.majorPentatonic, true): [[1, 5, 6, 4], [1, 6, 4, 5], [6, 4, 1, 5], [1, 4, 6, 5]]
+        case (.major, false), (.majorPentatonic, false): [[1, 6, 2, 5], [2, 5, 1, 6], [4, 3, 2, 1], [1, 4, 3, 6]]
+        case (.naturalMinor, true), (.minorPentatonic, true), (.blues, true): [[1, 6, 3, 7], [1, 7, 6, 7], [1, 4, 6, 5], [6, 7, 1, 1]]
+        case (.naturalMinor, false), (.minorPentatonic, false), (.blues, false): [[1, 4, 6, 5], [6, 5, 1, 1], [1, 3, 4, 5], [4, 1, 6, 5]]
+        case (.harmonicMinor, true): [[1, 6, 4, 5], [1, 4, 1, 5], [1, 1, 4, 5], [6, 4, 1, 5]]
+        case (.harmonicMinor, false): [[1, 6, 2, 5], [1, 4, 2, 5], [1, 4, 6, 5], [6, 5, 1, 1]]
+        case (.dorian, true): [[1, 7, 4, 1], [1, 4, 1, 4], [1, 3, 7, 4], [1, 2, 3, 4]]
+        case (.dorian, false): [[1, 4, 1, 4], [1, 2, 3, 2], [1, 3, 4, 1], [2, 1, 4, 1]]
+        case (.phrygian, true): [[1, 2, 3, 2], [1, 2, 1, 2], [1, 7, 2, 1], [1, 6, 2, 1]]
+        case (.phrygian, false): [[1, 2, 1, 2], [1, 3, 2, 1], [1, 7, 2, 1], [6, 2, 1, 1]]
+        case (.lydian, true): [[1, 2, 3, 2], [1, 2, 1, 2], [1, 2, 6, 2], [1, 5, 2, 1]]
+        case (.lydian, false): [[1, 2, 1, 2], [1, 7, 2, 1], [1, 3, 2, 1], [6, 2, 1, 1]]
+        case (.mixolydian, true): [[1, 7, 4, 1], [1, 4, 7, 4], [1, 5, 7, 4], [1, 7, 1, 4]]
+        case (.mixolydian, false): [[1, 5, 7, 4], [1, 7, 1, 7], [1, 4, 1, 7], [1, 2, 7, 1]]
         }
+        return all[variation % all.count]
     }
 
     /// Starts away from home, and ends on what leads back there.

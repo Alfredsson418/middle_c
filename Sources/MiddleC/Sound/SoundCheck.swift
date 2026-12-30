@@ -56,10 +56,11 @@ enum SoundCheck {
     /// `MiddleC --band-samples <folder>`: every style as a sound file, to listen to and compare.
     static func writeBandSamples(to folder: URL) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for style in BandStyle.allCases {
-            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: style == .blues ? .twelveBars : .verseChorus)
-            let sound = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, parts: tune.parts)
-            let url = folder.appending(path: "\(style.rawValue).wav")
+        for (style, number) in BandStyle.allCases.flatMap({ style in (0..<BandVariation.ways).map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: style == .blues ? .twelveBars : .verseChorus,
+                                variation: BandVariation(all: number))
+            let sound = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, variation: tune.variation, parts: tune.parts)
+            let url = folder.appending(path: "\(style.rawValue)-\(number + 1).wav")
             let file = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: sound.format.sampleRate,
                                                                    AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16])
             try file.write(from: sound)
@@ -85,6 +86,20 @@ enum SoundCheck {
                       + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", brightness \(String(format: "%.3f", bright)), rendered in \(String(format: "%.2f", took)) s")
             } catch {
                 print("✘ Band, \(style.title), \(form.title): \(error)")
+            }
+        }
+        // The other instruments: each must sound, and not far louder than the usual ones.
+        for (style, number) in BandStyle.allCases.flatMap({ style in (1..<BandVariation.ways).map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style, variation: BandVariation(all: number))
+            do {
+                var peaks: [Float] = []
+                for parts in [tune.parts, [.bass], [.chords], [.pad]] {
+                    peaks.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, variation: tune.variation, parts: parts)))
+                }
+                print("\(peaks[0] < 0.8 && peaks.allSatisfy { $0 > 0.015 } ? "✔" : "✘") Band, \(style.title), variation \(number + 1): peak, bass, chords and pad "
+                      + peaks.map { String(format: "%.2f", $0) }.joined(separator: ", "))
+            } catch {
+                print("✘ Band, \(style.title), variation \(number + 1): \(error)")
             }
         }
         do {

@@ -13,11 +13,15 @@ import Testing
 
     private var everyTune: [BandTune] { BandStyle.allCases.flatMap(tunes) }
 
-    /// In every scale and form.
+    /// In every scale and form; the variations in a few keys of each.
     private func tunes(_ style: BandStyle) -> [BandTune] {
         ScaleType.allCases.flatMap { type in
-            Scale.tonics(for: type).flatMap { tonic in
-                BandForm.allCases.map { BandTune(scale: Scale(tonic: tonic, type: type), style: style, form: $0) }
+            (0..<BandVariation.progressions).flatMap { number in
+                Scale.tonics(for: type).prefix(number == 0 ? .max : 3).flatMap { tonic in
+                    BandForm.allCases.map {
+                        BandTune(scale: Scale(tonic: tonic, type: type), style: style, form: $0, variation: BandVariation(all: number))
+                    }
+                }
             }
         }
     }
@@ -155,6 +159,34 @@ import Testing
         let ride = tune("C", .major, .swing).notes.filter { $0.note == DrumPiece.ride.note && $0.beat < 4 }.map(\.beat)
         let expected: [Double] = [0, 1, 1 + 2.0 / 3, 2, 3, 3 + 2.0 / 3]
         #expect(ride == expected)
+    }
+
+    @Test func variationsDiffer() {
+        let scale = Scale(tonic: PitchName("C")!, type: .major)
+        for style in BandStyle.allCases {
+            let all = (0..<BandVariation.ways).map { BandTune(scale: scale, style: style, variation: BandVariation(all: $0)) }
+            for part in BandPart.accompaniment where part != .pad {
+                let played = all.map { tune in tune.notes.filter { $0.part == part }.map { "\($0.beat) \($0.note)" } }
+                #expect(Set(played).count == all.count, "\(style), \(part)")
+            }
+            for number in 0..<BandVariation.ways {
+                for (_, row) in BandPatterns(style, variation: BandVariation(all: number)).drums.joined() {
+                    #expect(row.filter { $0 != " " }.count == style.beatsPerBar * 4, "\(style): \(row)")
+                }
+            }
+        }
+    }
+
+    /// Never the same chords, drums or instruments twice in a row, and all of them come up.
+    @Test func nextVariationIsAnother() {
+        var rng = SeededRandomNumberGenerator(seed: 7), last: BandVariation?, seen: Set<BandVariation> = []
+        for _ in 0..<200 {
+            let new = BandVariation.next(after: last, using: &rng)
+            if let last { #expect(new.progression != last.progression && new.drums != last.drums && new.sound != last.sound) }
+            seen.insert(new)
+            last = new
+        }
+        #expect(seen.count > 100 && Set(seen.map(\.progression)).count == BandVariation.progressions)
     }
 
     @Test func popHasTheKickOnEveryBeat() {

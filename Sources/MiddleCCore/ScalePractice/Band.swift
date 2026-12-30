@@ -70,6 +70,7 @@ public struct BandNote: Sendable, Equatable {
 public struct BandTune: Sendable, Equatable {
     public let scale: Scale
     public let style: BandStyle
+    public let variation: BandVariation
     /// One for each bar.
     public let chords: [SpelledChord]
     /// In order, over all the bars.
@@ -79,11 +80,12 @@ public struct BandTune: Sendable, Equatable {
     /// Off when the player has the chords.
     public var hasChords = true
 
-    public init(scale: Scale, style: BandStyle, form: BandForm = .loop) {
+    public init(scale: Scale, style: BandStyle, form: BandForm = .loop, variation: BandVariation = BandVariation()) {
         self.scale = scale
+        self.variation = variation
         self.style = style
         var chords: [SpelledChord] = [], sections: [BandSection] = []
-        for part in form.plan(scale.type, style) {
+        for part in form.plan(scale.type, style, variation: variation.progression) {
             sections.append(BandSection(title: part.title, bars: chords.count..<chords.count + part.degrees.count, energy: part.energy))
             chords += part.degrees.map { Self.chord(on: $0, of: scale, style: style) }
         }
@@ -94,6 +96,7 @@ public struct BandTune: Sendable, Equatable {
     /// Chords of your own: for a melody that has some already.
     public init(scale: Scale, style: BandStyle, chords: [SpelledChord]) {
         precondition(!chords.isEmpty, "at least a bar")
+        variation = BandVariation()
         self.scale = scale
         self.style = style
         self.chords = chords
@@ -156,7 +159,7 @@ public struct BandTune: Sendable, Equatable {
 
     /// Every note of the form, in order.
     public var notes: [BandNote] {
-        let patterns = BandPatterns(style)
+        let patterns = BandPatterns(style, variation: variation)
         var all = melody
         for (index, section) in sections.enumerated() {
             for bar in section.bars {
@@ -181,7 +184,7 @@ public struct BandTune: Sendable, Equatable {
             }
         }
         // A chorus in pop opens the hi-hat between the beats.
-        if style == .pop, section.energy == .full, !isLast {
+        if style == .pop, section.energy == .full, !isLast, !pattern.contains(where: { $0.piece == .openHat }) {
             notes += (0..<beatsPerBar).map {
                 BandNote(part: .drums, beat: start + Double($0) + 0.5, length: 0.25, note: DrumPiece.openHat.note, velocity: 80)
             }

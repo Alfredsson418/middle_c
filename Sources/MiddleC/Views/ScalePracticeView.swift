@@ -18,6 +18,8 @@ struct ScaleRunView: View {
     @Environment(Metronome.self) private var metronome
     /// Not a setting, so a daily session always opens on what it counts.
     @State private var exercise = Exercise.run
+    /// Another one each time the band starts.
+    @State private var variation: BandVariation?
 
     var body: some View {
         @Bindable var settings = settings
@@ -25,7 +27,7 @@ struct ScaleRunView: View {
             Group {
                 switch exercise {
                 case .run: ScaleRunContent()
-                case .improvise: ImproviseContent()
+                case .improvise: ImproviseContent(vary: { variation = nextVariation() })
                 case .answer: CallContent(scale: scale, start: startBand)
                 }
             }
@@ -123,15 +125,24 @@ struct ScaleRunView: View {
 
     private var scale: Scale? { exercise == .run ? quiz.session.currentItem?.scale : improvisation.play?.scale }
 
-    private var bandTune: BandTune? {
+    private var bandTune: BandTune? { tune(variation ?? BandVariation()) }
+
+    private func tune(_ variation: BandVariation) -> BandTune? {
         guard exercise != .run, let scale else { return nil }
         let own = settings.value.scalePractice.band
         // In call and response, fills would play over the player's turn.
-        return BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop)
+        return BandTune(scale: scale, style: own.style, form: exercise == .improvise ? own.form : .loop, variation: variation)
+    }
+
+    private func nextVariation() -> BandVariation {
+        var rng = SystemRandomNumberGenerator()
+        return .next(after: variation, using: &rng)
     }
 
     private func startBand() {
-        guard let bandTune else { return }
+        let new = nextVariation()
+        guard let bandTune = tune(new) else { return }
+        variation = new
         metronome.stop()
         band.start(bandTune, bpm: settings.value.scalePractice.band.bpm)
     }
@@ -325,13 +336,19 @@ private struct GapChart: View {
 // MARK: Improvising
 
 private struct ImproviseContent: View {
+    let vary: () -> Void
     @Environment(ImprovisationController.self) private var improvisation
     @Environment(Band.self) private var band
 
     var body: some View {
         VStack(spacing: 20) {
             if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
-            if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
+            if let tune = band.tune {
+                BandChart(tune: tune, bar: band.bar)
+                Button("Another Variation", systemImage: "shuffle", action: vary)
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+                    .help("Other chords, rhythms and instruments in the same style (⇧⌘B)")
+            }
             if let problem = band.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
