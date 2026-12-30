@@ -215,16 +215,14 @@ struct OrnamentStatisticsView: View {
 
 // MARK: Settings
 
-struct OrnamentSettingsForm: View {
+/// In the Phrasing settings, with Legato and Pedal.
+struct OrnamentSettingsSection: View {
     @Environment(SettingsStore.self) private var settings
 
     var body: some View {
         @Bindable var settings = settings
-        Form {
-            Section("Ornaments to Practise") {
-                ForEach(OrnamentKind.allCases, id: \.self) { OrnamentToggle(kind: $0, picked: $settings.value.ornaments.kinds) }
-            }
+        Section("Ornaments") {
+            ForEach(OrnamentKind.allCases, id: \.self) { OrnamentToggle(kind: $0, picked: $settings.value.ornaments.kinds) }
         }
-        .formStyle(.grouped)
     }
 }

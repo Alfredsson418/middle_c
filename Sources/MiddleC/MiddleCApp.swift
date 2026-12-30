@@ -46,6 +46,7 @@ struct MiddleCApp: App {
     @State private var dynamics: DynamicsController
     @State private var connection: ConnectionController
     @State private var ornaments: OrnamentController
+    @State private var crossRhythm: CrossRhythmController
     @State private var improvisation: ImprovisationController
     @State private var chords: ChordController
     @State private var keySignatures: KeySignatureController
@@ -94,6 +95,7 @@ struct MiddleCApp: App {
         _backings = State(initialValue: BackingController(settings: settings, stats: stats, band: band, input: input))
         _dynamics = State(initialValue: DynamicsController(settings: settings, stats: stats, input: input))
         _connection = State(initialValue: ConnectionController(settings: settings, stats: stats, sound: sound, input: input))
+        _crossRhythm = State(initialValue: CrossRhythmController(settings: settings, stats: stats, sound: sound, input: input))
         _ornaments = State(initialValue: OrnamentController(settings: settings, stats: stats, sound: sound, input: input))
         _calls = State(initialValue: CallController(settings: settings, stats: stats, band: band, input: input))
         _improvisation = State(initialValue: ImprovisationController(input: input, band: band))
@@ -139,6 +141,7 @@ struct MiddleCApp: App {
                 .environment(dynamics)
                 .environment(connection)
                 .environment(ornaments)
+                .environment(crossRhythm)
                 .environment(improvisation)
                 .environment(chords)
                 .environment(keySignatures)

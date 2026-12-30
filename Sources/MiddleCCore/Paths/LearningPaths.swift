@@ -88,6 +88,8 @@ extension LearningPath {
             .triplets,
             PathStage("melodicMinor", "Melodic Minor", lessons: ["scales.melodicMinor"],
                       practice: .evenScales("Melodic minor scales, each hand", types: [.melodicMinor], maxAccidentals: 3, hands: [.right, .left]), songs: ["greensleeves-2", "invention-13"]),
+            PathStage("crossRhythm", "Two Against Three", lessons: ["crossRhythm.twoAgainstThree", "crossRhythm.inMusic"],
+                      practice: .crossRhythms("Two against three, either way round", rhythms: [.wideThreeRight, .wideThreeLeft, .threeRight, .threeLeft])),
             PathStage("ornaments", "Ornaments", lessons: ["ornaments.smallNotes", "ornaments.signs", "ornaments.trills"],
                       practice: .ornaments("Small notes, mordents, turns and trills")),
             .borrowed,
@@ -263,6 +265,10 @@ extension PathPractice {
     /// On the player's own touch.
     static func dynamics(_ title: String, shapings: Set<Shaping>) -> PathPractice {
         PathPractice(DynamicsItem.mode, title) { settings in settings.dynamics.shapings = shapings }
+    }
+
+    static func crossRhythms(_ title: String, rhythms: Set<CrossRhythm>) -> PathPractice {
+        PathPractice(CrossRhythmItem.mode, title) { settings in settings.crossRhythm.rhythms = rhythms }
     }
 
     static func ornaments(_ title: String, kinds: Set<OrnamentKind> = Set(OrnamentKind.allCases)) -> PathPractice {

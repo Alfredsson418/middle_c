@@ -206,6 +206,10 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   `ConnectionReading` judges that against how the line is meant to be joined (`Joining`), in words. `ConnectionItem.example` is how it could be played: the
   chart, Listen and the tests use it. It has no time either. A lesson's `.pressPedal` never holds anyone back, as not everyone has one.
   The `connection` snapshot sheet shows every way.
+- **Two Against Three** (`Sources/MiddleCCore/CrossRhythm/`): `CrossRun` is a `TimedRun` of two `RhythmRun`s, one per hand, so a note of one is never taken for one
+  of the other; keys below E4 are the left hand's. The tolerance is never wider than 40% of the gap between the hands. `CrossRun.gaveIn` finds the usual
+  slip. Bars with a cross rhythm (`Score.crossedBars`) are engraved true to time, in songs too. Its time is the distance from the beat (`Mastery.Measure.beatDistance`), and it uses the strictness and calibration of Rhythm Reading. The
+  `cross-rhythm` snapshot sheet shows every one.
 - **Ornaments** (`Notation/Ornament.swift`, `Sources/MiddleCCore/Ornaments/`): a `Score.Event` can have an `ornament` and `graces`; `Decoration.strikes` is
   a usual way to play them, used by every Listen. In songs their keys are `free`: neither asked for nor counted as slips, in `SongWalk` and `KeyRun`.
   In text: `E4:tr` (`:m`, `:i`, `:s` for mordent, upper mordent, turn), `(D4)E4` crushed, `{F4}E4` leaning. The mode asks a short line with one ornament;

@@ -27,6 +27,7 @@ final class PathController {
     fileprivate let dynamics: DynamicsController
     fileprivate let connection: ConnectionController
     fileprivate let ornaments: OrnamentController
+    fileprivate let crossRhythm: CrossRhythmController
     fileprivate let chords: ChordController
     fileprivate let keySignatures: KeySignatureController
     fileprivate let sightReading: SightReadingController
@@ -56,6 +57,7 @@ final class PathController {
         dynamics = DynamicsController(settings: own, stats: stats, input: input)
         connection = ConnectionController(settings: own, stats: stats, sound: sound, input: input)
         ornaments = OrnamentController(settings: own, stats: stats, sound: sound, input: input)
+        crossRhythm = CrossRhythmController(settings: own, stats: stats, sound: sound, input: input)
         chords = .chords(settings: own, stats: stats, sound: sound, input: input)
         keySignatures = .keySignatures(settings: own, stats: stats, sound: sound, input: input)
         sightReading = .sightReading(settings: own, stats: stats, sound: sound, input: input)
@@ -123,6 +125,7 @@ final class PathController {
         own.backing.bpm = changed.backing.bpm
         own.backing.bandVolume = changed.backing.bandVolume
         own.backing.tempoFollows = changed.backing.tempoFollows
+        own.crossRhythm.bpm = changed.crossRhythm.bpm
         own.dynamics.touch = changed.dynamics.touch
         if own != settings.value { settings.value = own }
     }
@@ -157,6 +160,7 @@ extension View {
             .environment(path.dynamics)
             .environment(path.connection)
             .environment(path.ornaments)
+            .environment(path.crossRhythm)
             .environment(path.chords)
             .environment(path.keySignatures)
             .environment(path.sightReading)

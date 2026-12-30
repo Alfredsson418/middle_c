@@ -476,6 +476,8 @@ struct RhythmSettingsForm: View {
                 Text("The first four levels each include the ones before; Triplets mixes them with quarters and eighths. In 6/8 the click is a dotted quarter, three eighths long, and 9/8 and 12/8 are there too. Note values you often miss come up more. With swing, pairs of eighths go long-short; it’s for Eighths and Dotted and Off-Beat. The click volume is shared with the metronome in Play Freely.")
             }
 
+            CrossRhythmSettingsSection()
+
             Section {
                 Picker("On time", selection: $settings.value.rhythm.strictness) {
                     ForEach(RhythmStrictness.allCases, id: \.self) { Text($0.title) }

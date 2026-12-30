@@ -61,6 +61,7 @@ place in the order are under [Future work](#future-work).
 | Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor; ⇧ in Musical Typing | Done |
 | Legato and Pedal: seven ways of joining notes, four with the fingers and three with the pedal, judged by when keys and pedal come up; says where the gap or the blur was; stats per way; three lessons | Done |
 | Ornaments: crushed and leaning notes, mordents, turns and trills, judged against the player's own beat; signs and small notes in scores, imported songs and lessons, where playing them is up to the player; three lessons | Done |
+| Two Against Three: a rhythm in each hand with the click, two over three and four over three, either way round; each hand judged by itself, and it says when one gave in to the other; two lessons | Done |
 | Suggested fingers in Songs: for each hand, where it moves; what an imported file has written is kept | Done |
 | Harmony and rhythm of longer pieces: lessons on cadences, secondary dominants, changing key, melodic minor, triplets, 6/8 and reading both staves; backings with cadences, borrowed chords and changes of key; triplets and compound time in Rhythm Reading | Done |
 | Technique: seven lessons on what the app can't judge (sitting, loose hands, choosing fingers, practising, interpreting, styles, memory and performing), in a section without practice | Done |
