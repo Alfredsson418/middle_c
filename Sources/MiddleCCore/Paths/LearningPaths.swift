@@ -91,13 +91,13 @@ extension LearningPath {
             PathStage("crossRhythm", "Two Against Three", lessons: ["crossRhythm.twoAgainstThree", "crossRhythm.inMusic"],
                       practice: .crossRhythms("Two against three, either way round", rhythms: [.wideThreeRight, .wideThreeLeft, .threeRight, .threeLeft])),
             PathStage("ornaments", "Ornaments", lessons: ["ornaments.smallNotes", "ornaments.signs", "ornaments.trills"],
-                      practice: .ornaments("Small notes, mordents, turns and trills")),
+                      practice: .ornaments("Small notes, mordents, turns and trills"), songs: ["pastorale"]),
             PathStage("harderTechnique", "Thirds, Octaves and Repeated Notes", lessons: ["scalePractice.twoAtOnce"],
-                      practice: .evenScales("C, G and F major in thirds, in octaves and with repeated notes", figures: [.thirds, .octaves, .repeated], hands: [.right, .left])),
+                      practice: .evenScales("C, G and F major in thirds, in octaves and with repeated notes", figures: [.thirds, .octaves, .repeated], hands: [.right, .left]), songs: ["prelude-c-minor"]),
             .borrowed,
             .changingKey,
             PathStage("musicality", "From Notes to Music", lessons: ["technique.interpreting", "technique.styles", "technique.memory"],
-                      practice: .dynamics("Every shape, and the balance", shapings: Set(Shaping.allCases)), songs: ["prelude-e-minor", "gymnopedie", "ballade"]),
+                      practice: .dynamics("Every shape, and the balance", shapings: Set(Shaping.allCases)), songs: ["prelude-e-minor", "gymnopedie", "ballade", "prelude-b-minor", "sonata-g"]),
         ])
 
     /// For playing without a page: the ear first, then the scales and chords to play with.
@@ -214,7 +214,7 @@ extension PathStage {
     static let changingKey = PathStage("changingKey", "Changing Key", lessons: ["keySignatures.changing"],
         practice: .backing("Backings that change key", level: .changingKey, shape: .close), songs: ["sonatina"])
     static let triplets = PathStage("triplets", "Triplets", lessons: ["rhythm.triplets"],
-        practice: .rhythm("Triplets among quarters and eighths", level: .triplets), songs: ["elise-2"])
+        practice: .rhythm("Triplets among quarters and eighths", level: .triplets), songs: ["elise-2", "adieu"])
     static let arpeggios = PathStage("arpeggios", "Arpeggios", lessons: ["scalePractice.arpeggios"],
         practice: .evenScales("Arpeggios and broken chords", types: [.major, .naturalMinor], figures: [.arpeggio, .brokenChords]))
     static let offBeats = PathStage("offBeats", "Eighths and Off-Beats", lessons: ["rhythm.eighths", "rhythm.offBeats"],

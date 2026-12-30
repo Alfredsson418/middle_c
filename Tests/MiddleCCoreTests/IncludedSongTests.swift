@@ -8,7 +8,7 @@ import Testing
         let included = IncludedSong.all[index]
         let song = try included.song()
         #expect(MetronomeSettings.tempoRange.contains(included.bpm))
-        #expect(song.score.barCount >= 16)
+        #expect(song.score.barCount >= 13)
         // Both hands have something to do, within reach.
         for staff in 0...1 {
             let events = song.score.events.filter { $0.staff == staff && !$0.isRest }

@@ -2,7 +2,7 @@
 /// left hands are our own, and some tunes are in easier keys than they were written in, or shortened. They’re long enough to
 /// settle into: a verse that comes again has another left hand, or the tune changes hands or becomes a round.
 extension IncludedSong {
-    public static let all = easySongs + mediumSongs + mediumPieces + hardPieces
+    public static let all = easySongs + mediumSongs + mediumPieces + hardPieces + furtherPieces
 
     static let easySongs: [IncludedSong] = [
         IncludedSong("clair", "Au clair de la lune", "French traditional", .easy, bpm: 104,

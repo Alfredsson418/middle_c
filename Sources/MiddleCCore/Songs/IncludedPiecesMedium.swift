@@ -125,5 +125,28 @@ extension IncludedSong {
                 A3+E4-
                 """,
             dynamics: "1p 5<7 11p 13<15 19f 25>27 27p 29<31 31p 35f 41>43 43p 45<47 47p 51<54 54f"),
+        IncludedSong("pastorale", "La Pastorale, Op. 100 No. 3", "Friedrich Burgmüller", .medium, fifths: 1, 6, 8, bpm: 132,
+            right: """
+                G4' B' C5' D' B4' E5' | D' G' E' D' B4' C5' | D. B4' D5' (F#5)E' | D. G' D' B4' | A. (A4,B4)C5' A4' B' | G. G'
+                B' C5' | D. B4' D5' (F#5)E' | D. D' B4' G5' | F#. E' F#' E' | D. D6 r' | A5. C' E' D' | B4. D5' C#' D' | A. C'
+                E' D' | B4. D5' E' D' | C#-. | D' Eb' Eb' Eb' D' C' | B4' C5' D' F#' E' C' | B4. A' D5' D' | D. B4' D5' (F#5)E'
+                | D. G' D' B4' | A. (A4,B4)C5' A4' B' | G. G' B' C5' | D. B4' D5' E' | D. C' E' G' | G' D' B4' B A' | G. (B4)A'
+                E' F#' | G. (B4)A' E' F#' | G' B' D5' G' B' D6' | G r' r r'
+                """,
+            left: """
+                r | r | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. | G3+C4+D' G3+C4+D' G3+C4+D'
+                G3+C4+D. | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. | G3+B+D4' G3+B+D4'
+                G3+B+D4' G3+B+D4. | A3' A4' A' G' A' G' | F#' A' F#' D r' | r' D' D' D. | r' D' D' D. | r' D' D' D. | r' D' D'
+                D. | r' Bb' Bb' Bb' A' G' | F#-. | G. C+E. | r' G' G' F# r' | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. | G3+B+D4'
+                G3+B+D4' G3+B+D4' G3+B+D4. | G3+C4+D' G3+C4+D' G3+C4+D' G3+C4+D. | G3+B+D4' G3+B+D4' G3+B+D4' G3+B+D4. |
+                F3+G+B+D4' F3+G+B+D4' F3+G+B+D4' F3+G+B+D4. | E3+G+C4' E3+G+C4' E3+G+C4' E3+G+C4. | D3+G+B. D' D4' C' | G3+B'
+                G+B+D4' G3+B+D4' G3+C4+D. | G3+B+D4' G3+B+D4' G3+B+D4' G3+C4+D. | G3+B+D4 r' G3+B+D4 r' | G2 r' r r'
+                """,
+            leftLower: """
+                s | s | s | s | s | s | s | s | s | s | F#3+C4-. | G3+B-. | F#+C4-. | G3+B-. | s | s | s | D4.~ D s' | s | s | s
+                | s | s | s | s | s | s | s | s
+                """,
+            dynamics: "1p 3p 9<9:4 11mf 15:2>15:6 16:2>16:6 17>17:3 17:4>17:6 19p 23<23:2 24:4>24:6 25>25:3 26p 29pp",
+            omissions: ["Repeated parts are written once."]),
     ]
 }
