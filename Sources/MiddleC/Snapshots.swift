@@ -772,7 +772,7 @@ enum Snapshots {
         }
     }
 
-    /// Scale Practice: on the way up, on the way down after a wrong key, finished with a wait, improvising, statistics.
+    /// Scale Practice: on the way up, on the way down after a wrong key, finished with a wait, statistics; and what the Jam page shows.
     private static var scaleRunSheet: some View {
         let one = ScaleRunItem(scale: Scale(tonic: PitchName("D")!, type: .major))
         let two = ScaleRunItem(scale: Scale(tonic: PitchName("Eb")!, type: .harmonicMinor), octaves: 2)
@@ -808,6 +808,10 @@ enum Snapshots {
             ImproviseReadout(play: outside)
             BandChart(tune: BandTune(scale: Scale(tonic: PitchName("Eb")!, type: .major), style: .lofi), bar: 1)
             BandChart(tune: BandTune(scale: play.scale, style: .blues), bar: 4)
+            BandChart(tune: BandTune(scale: play.scale, style: .blues, form: .twelveBars), bar: 13)
+            BandChart(tune: BandTune(scale: Scale(tonic: PitchName("G")!, type: .major), style: .pop, form: .verseChorus), bar: 10)
+            FollowedChord(chord: nil)
+            FollowedChord(chord: { if case .chord(let chord, _) = ChordAnalyzer.analyze([57, 60, 64, 67]) { chord } else { nil } }())
             ScaleRunHeatmap(settings: settings, book: book)
         }
     }

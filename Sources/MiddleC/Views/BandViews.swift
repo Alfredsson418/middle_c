@@ -1,44 +1,54 @@
 import MiddleCCore
 import SwiftUI
 
-/// Toolbar items for the band: start/stop, and a popover with style, tempo and volume.
-struct BandControl: View {
-    let start: () -> Void
-    @Environment(Band.self) private var band
-    @Environment(SettingsStore.self) private var settings
-    @State private var showsOptions = false
+/// The player's own chord, while the band goes along with it.
+struct FollowedChord: View {
+    let chord: Chord?
+    var showsNotes = true
 
     var body: some View {
-        ControlGroup {
-            Button(band.isRunning ? "Stop Band" : "Start Band", systemImage: band.isRunning ? "stop.fill" : "music.quarternote.3") {
-                if band.isRunning { band.stop() } else { start() }
+        VStack(spacing: 4) {
+            Text(chord?.symbol ?? "Play a chord").font(.system(size: 40, weight: .semibold, design: .rounded))
+            if chord == nil || showsNotes {
+                Text(chord.map { $0.tones.map(\.description).joined(separator: " ") } ?? "Three notes or more, any time. The bass goes along.")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
             }
-            .keyboardShortcut("b", modifiers: .command)
-            .help(band.isRunning ? "Stop the band (⌘B)" : "Play with drums, bass and chords (⌘B)")
-            Button(settings.value.scalePractice.band.style.title) { showsOptions = true }
-                .help("The band’s style, tempo and volume")
-                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { BandOptions() }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct BandOptions: View {
-    @Environment(SettingsStore.self) private var settings
+/// A menu for each bar, with the scale's chords.
+struct OwnChordsEditor: View {
+    @Binding var band: BandSettings
+    let scale: MiddleCCore.Scale
 
     var body: some View {
-        @Bindable var settings = settings
-        Form {
-            Picker("Style", selection: Binding { settings.value.scalePractice.band.style } set: { settings.value.scalePractice.band.choose($0) }) {
-                ForEach(BandStyle.allCases, id: \.self) { Text($0.title) }
+        let choices = BandTune.choices(in: scale, style: band.style)
+        VStack(alignment: .leading, spacing: 10) {
+            Stepper("\(band.ownLength) bars", value: $band.ownLength, in: BandSettings.ownLengths)
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(stride(from: 0, to: band.ownLength, by: 4)), id: \.self) { row in
+                    GridRow {
+                        ForEach(row..<row + 4, id: \.self) { bar in
+                            if bar < band.ownLength {
+                                Picker("Bar \(bar + 1)", selection: Binding { band.ownChords[min(bar, band.ownLength - 1)] } set: { band.setChord($0, inBar: bar) }) {
+                                    ForEach(choices.indices, id: \.self) { Text(choices[$0].symbol).tag($0 + 1) }
+                                }
+                                .labelsHidden()
+                                .frame(width: 96)
+                            } else {
+                                Color.clear.frame(width: 96, height: 1)
+                            }
+                        }
+                    }
+                }
             }
-            .pickerStyle(.segmented)
-            TempoRow(bpm: $settings.value.scalePractice.band.bpm, range: BandSettings.tempoRange)
-            LabeledContent("Volume") { Slider(value: $settings.value.scalePractice.band.volume, in: 0...1).labelsHidden() }
+            Text("These are the chords of \(scale.name). In another scale they move along.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
-        .frame(width: 470)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -46,7 +56,8 @@ private struct BandOptions: View {
 struct BandTempoMenu: View {
     @Binding var bpm: Int
     let range: ClosedRange<Int>
-    @Binding var follows: Bool
+    /// Nil where it can't.
+    let follows: Binding<Bool>?
     @Binding var volume: Double
     @Environment(Band.self) private var band
     @State private var isShown = false
@@ -58,9 +69,11 @@ struct BandTempoMenu: View {
             .popover(isPresented: $isShown, arrowEdge: .bottom) {
                 Form {
                     TempoRow(bpm: $bpm, range: range)
-                    Toggle(isOn: $follows) {
-                        Text("Follow my playing")
-                        Text("Starts at this tempo. A little faster after each round with nothing missing, and slower if it gets hard.")
+                    if let follows {
+                        Toggle(isOn: follows) {
+                            Text("Follow my playing")
+                            Text("Starts at this tempo. A little faster after each round with nothing missing, and slower if it gets hard.")
+                        }
                     }
                     LabeledContent("Volume") { Slider(value: $volume, in: 0...1).labelsHidden() }
                 }
@@ -72,24 +85,42 @@ struct BandTempoMenu: View {
     }
 }
 
-/// The band's chords, four bars to a line, with the one being heard lit.
+/// The band's chords, four bars to a line, with the one being heard lit. A form with sections shows the one being played.
 struct BandChart: View {
     let tune: BandTune
     let bar: Int?
 
+    private var current: Int { bar.map(tune.section) ?? 0 }
+
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(104), spacing: 6), count: 4), spacing: 6) {
-            ForEach(tune.chords.indices, id: \.self) { index in
-                Text(tune.chords[index].symbol)
-                    .font(.title3.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 34)
-                    .foregroundStyle(index == bar ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    .background(index == bar ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .rect(cornerRadius: 6))
+        VStack(spacing: 10) {
+            if tune.sections.count > 1 {
+                HStack(spacing: 16) {
+                    ForEach(tune.sections.indices, id: \.self) { index in
+                        Text(tune.sections[index].title ?? "")
+                            .fontWeight(index == current ? .semibold : .regular)
+                            .foregroundStyle(index == current ? .primary : .tertiary)
+                    }
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(104), spacing: 6), count: 4), spacing: 6) {
+                ForEach(Array(tune.sections[current].bars), id: \.self) { index in
+                    Text(tune.chords[index].symbol)
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .foregroundStyle(index == bar ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                        .background(index == bar ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .rect(cornerRadius: 6))
+                }
             }
         }
         .fixedSize()
         .accessibilityElement()
         .accessibilityLabel("The band’s chords")
-        .accessibilityValue(bar.map { "\(tune.chords[$0].name), bar \($0 + 1) of \(tune.chords.count)" } ?? "Counting in")
+        .accessibilityValue(bar.map(description) ?? "Counting in")
+    }
+
+    private func description(_ bar: Int) -> String {
+        let section = tune.sections[current]
+        return (section.title.map { "\($0), " } ?? "") + "\(tune.chords[bar].name), bar \(bar - section.bars.lowerBound + 1) of \(section.bars.count)"
     }
 }

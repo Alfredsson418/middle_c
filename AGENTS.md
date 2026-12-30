@@ -27,6 +27,7 @@ make bundle             # build/MiddleC.app
 make install            # release build, copied to /Applications/Middle C.app (INSTALL_DIR=... to change)
 make snapshot           # renders staff, keyboard, heatmap (light/dark) to build/snapshots/*.png (ONLY=songs for some of them)
 make sound-check        # loads built-in piano, every AU instrument, MIDI virtual port, metronome timing; plays nothing
+make band-samples       # every style of the improvising band as build/band/*.wav, to listen to
 make clean
 ```
 
@@ -148,9 +149,20 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Scale Practice** (`Sources/MiddleCCore/ScalePractice/`): `ExpectedAnswer.run` is a sequence that stays in the octave it starts in.
   `Evenness` needs no click: it compares `Attempt.onsets` with the steady pace that fits them best. Its stats keep the unevenness
   (`QuizItem.statsTime`) where others keep seconds, so show it with `Mastery.Measure.unevenness`. `Drone` has an audio engine of its
-  own. Improvising is never scored or recorded.
+  own.
+- **Jam** (`Views/JamView.swift`; Core in `ScalePractice/`): improvising with a band, and call and response. A page of its own like Songs, not a
+  `PracticeMode`: nothing there is scored or recorded. Its scale and band are `JamSettings`, and each kind of help is a
+  `JamHint` the player can switch off: new help there needs one. A mode's practice page can go there with
+  `\.openPage`, which is nil in a daily session and on a path.
   The band there is a `BandTune` (Core: a chord for each bar, built from the scale, and what each part plays) that `Band` renders to a
   buffer and loops (`BandRenderer` renders one at a time: CoreAudio crashes when two samplers load a bank at once); `BandTests` checks that every chord fits its scale, and `make sound-check` that every style sounds.
+  `BandForm` (Core) is how long it goes on: a short loop, 12-bar blues twice, AABA, verse and chorus, or the player's own chords (degrees, so they follow the scale), as `BandSection`s with an `Energy` that
+  decides how full the band plays. `BandPatterns` is data: bars that take turns, and fills that end sections. Everything else (First Tunes, Chord
+  Backing, call and response) uses the loop, without fills. `BandVariation` picks progression, patterns and instruments, another each time the
+  band starts to improvise or for call and response; 0 is the usual one, and all that First Tunes and Chord Backing use. A style's instruments are in `BandRenderer.program`, its room, tone and tape or record sound in `BandTone`, and pop and lo-fi have synthesised drums (`BandDrums`); velocities vary by place, never
+  at random, so a tune always renders the same.
+  With `BandForm.follow` the chords are the player's: `ChordListener` finds them, and `BassFollower` (Core) decides each bass note just ahead of time
+  and moves it when a chord comes late. `Band` plays those on a live sampler, by `grid`; only the drums are rendered. `make sound-check` measures it.
   The style decides the beats in a bar (`beatsPerBar`: a waltz has three) and how long a turn is in call and response (`phraseBeats`).
   Call and response is on the same page, and isn't recorded either: `CallAndResponse` (Core) makes up the phrases and decides what comes
   next, `CallController` schedules them on `Band.grid`, which follows the audio device's clock (the Mac's drifts away from it).
@@ -168,7 +180,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
   A round only goes into the tune's stats when every note was found. "Answer the Band" is `CallAndResponse` with `isEasy`.
   The daily session leaves the mode out until it's been opened (`DailyPlanner.waitToBeOpened`). The `first-tunes` snapshot sheet shows it.
 - **Chord Backing** (`Sources/MiddleCCore/Backing/`): `Backing.all` is data: a chord per bar, a style and a scale; the melody is made from the
-  chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`). By yourself it's `ExpectedAnswer.chords`, any
+  chords, or is a tune's. The band leaves the chords out (`BandTune.hasChords`, `melody`), as it can on the Jam page (`BandSettings.playsChords`). By yourself it's `ExpectedAnswer.chords`, any
   voicing, together or broken; with the band `BackingRun` judges by the bar, so any rhythm counts. The `backing` snapshot sheet shows it.
 - **Kinds of chords**: `ChordQuality.Group` sorts them, and decides their lesson and where they stand in menus and settings. Use a quality's
   `tones`, not its template's: a 9th belongs on top, an octave up. Chords with one have fewer inversions (`inversionCount`). A new kind needs
@@ -233,7 +245,7 @@ Always run tests through `make test`. Under Command Line Tools, SwiftPM doesn't 
 - **Instruments** (`Instrument` in Core): the menu on top of the sidebar decides which modes, daily session and Progress are shown;
   `Instrument(mode:)` says which one a mode belongs to. The history is shared, so the calendar and days in a row count everything.
   A new instrument is a case there, its modes in `PracticeMode.all` and a symbol. Opening a page brings its instrument along.
-- **App structure**: under the instrument menu, the sidebar is Today (daily practice), Learning Path and Endless (piano), Progress (every mode's statistics over time, Swift Charts), Play Freely and Songs (piano), then one row per practice mode under the headings of
+- **App structure**: under the instrument menu, the sidebar is Today (daily practice), Learning Path and Endless (piano), Progress (every mode's statistics over time, Swift Charts), Play Freely, Jam and Songs (piano), then one row per practice mode under the headings of
   `PracticeMode.Group`. A mode's Lessons, Practice and Statistics are switched in the `PageBar` under the toolbar, and
   each mode remembers its page. Modes are registered in `PracticeMode.all` (`Views/ContentView.swift`); the sidebar and
   detail view are built from it. The Input Monitor is a window of its own; while it's in front `InputHub` holds back

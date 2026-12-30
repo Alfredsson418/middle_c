@@ -21,12 +21,21 @@ final class Band {
     @ObservationIgnored private(set) var take = 0
 
     /// The chord being heard.
-    var chord: SpelledChord? { bar.flatMap { bar in tune.map { $0.chords[bar] } } }
+    var chord: SpelledChord? {
+        if tune?.followsPlayer == true { return playersChord?.spelled }
+        return bar.flatMap { bar in tune.map { $0.chords[bar] } }
+    }
+    /// What the bass follows, when it follows the player.
+    private(set) var playersChord: Chord?
 
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let player = AVAudioPlayerNode()
     /// On the same clock as the other, for phrases that are decided as it goes.
     @ObservationIgnored private let lead = AVAudioPlayerNode()
+    /// Played live, for chords nobody knows beforehand. The rest is rendered.
+    @ObservationIgnored private(set) var bass: AVAudioUnitSampler?
+    @ObservationIgnored private var bassFollower: BassFollower?
+    @ObservationIgnored private var bassTask: Task<Void, Never>?
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var follower: Task<Void, Never>?
     @ObservationIgnored private var configObserver: NSObjectProtocol?
@@ -67,6 +76,7 @@ final class Band {
         didSet {
             player.volume = Float(volume)
             lead.volume = Float(volume)
+            bass?.volume = Float(volume) * BandRenderer.level(.bass, .pop)
         }
     }
 
@@ -80,7 +90,7 @@ final class Band {
 
     /// Goes over to another tune or tempo, from its first bar. The old one plays until the new one is ready.
     func change(to tune: BandTune, bpm: Int) {
-        guard isRunning else { return }
+        guard isRunning, wanted.map({ $0 != (tune, bpm) }) ?? true else { return }
         prepare(tune, bpm: bpm, countsIn: false, after: .milliseconds(250))
     }
 
@@ -88,6 +98,8 @@ final class Band {
         preparation?.cancel()
         getsReady?.cancel()
         follower?.cancel()
+        endBass()
+        playersChord = nil
         player.stop()
         lead.stop()
         engine.stop()
@@ -118,7 +130,7 @@ final class Band {
         getsReady?.cancel()
         getsReady = Task { [weak self] in
             for bpm in missing {
-                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts), !Task.isCancelled,
+                guard let form = try? await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, variation: tune.variation, parts: tune.parts), !Task.isCancelled,
                       let self, self.take == take else { return }
                 self.ready[bpm] = form
             }
@@ -147,16 +159,21 @@ final class Band {
 
     // MARK: Private
 
+    /// What was last asked for, so asking again doesn't begin again.
+    @ObservationIgnored private var wanted: (tune: BandTune, bpm: Int)?
+
     /// `delay` lets a slider being dragged settle.
     private func prepare(_ tune: BandTune, bpm: Int, countsIn: Bool, after delay: Duration = .zero) {
+        wanted = (tune, bpm)
         preparation?.cancel()
         preparation = Task { [weak self] in
             do {
                 try await Task.sleep(for: delay)
-                let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm) : nil
-                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, parts: tune.parts)
+                let countIn = countsIn ? try await BandRenderer.render(tune.countIn, beats: tune.beatsPerBar, bpm: bpm, style: tune.style, parts: [.drums]) : nil
+                let form = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: bpm, style: tune.style, variation: tune.variation, parts: tune.parts)
+                let bass = tune.followsPlayer ? try await BandRenderer.bass(style: tune.style, variation: tune.variation) : nil
                 try Task.checkCancellation()
-                try self?.play(form, after: countIn, tune: tune, bpm: bpm)
+                try self?.play(form, after: countIn, bass: bass, tune: tune, bpm: bpm)
             } catch is CancellationError {
             } catch {
                 self?.stop()
@@ -165,11 +182,18 @@ final class Band {
         }
     }
 
-    private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, tune: BandTune, bpm: Int) throws {
+    private func play(_ form: AVAudioPCMBuffer, after countIn: AVAudioPCMBuffer?, bass newBass: AVAudioUnitSampler?, tune: BandTune, bpm: Int) throws {
         follower?.cancel()
         getsReady?.cancel()
         ready = [:]
         before = nil
+        endBass()
+        if let newBass {
+            if let bass { engine.detach(bass) }
+            engine.attach(newBass)
+            engine.connect(newBass, to: engine.mainMixerNode, format: Self.format)
+            bass = newBass
+        }
         player.stop()
         lead.stop()
         if !engine.isRunning {
@@ -178,6 +202,7 @@ final class Band {
         }
         player.volume = Float(volume)
         lead.volume = Float(volume)
+        bass?.volume = Float(volume) * BandRenderer.level(.bass, .pop)
         if let countIn { player.scheduleBuffer(countIn, completionHandler: nil) }
         player.scheduleBuffer(form, at: nil, options: .loops, completionHandler: nil)
         let start = ContinuousClock.now + Self.leadIn, time = AVAudioTime(hostTime: HostClock.hostTime(start))
@@ -191,12 +216,65 @@ final class Band {
         self.tune = tune
         self.bpm = bpm
         bar = nil
+        if tune.followsPlayer {
+            bassFollower = BassFollower(tune, chord: playersChord)
+            bassTask = Task(priority: .high) { [weak self] in
+                while !Task.isCancelled {
+                    self?.playBass()
+                    try? await Task.sleep(for: .milliseconds(12))
+                }
+            }
+        }
         follower = Task { [weak self] in
             while !Task.isCancelled {
                 self?.follow()
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
+    }
+
+    // MARK: Following the player
+
+    /// The player has gone to another chord.
+    func follow(_ chord: Chord) {
+        guard tune?.followsPlayer == true, chord != playersChord else { return }
+        playersChord = chord
+        guard let beat = beatPlayedNow else { return }
+        send(bassFollower?.change(to: chord, at: beat) ?? [])
+    }
+
+    /// Sent this far ahead, in seconds: enough for a busy moment, little enough to stay undecided.
+    private static let bassLead = 0.07
+
+    /// What goes to the output now; it's heard a moment later.
+    private var beatPlayedNow: Double? {
+        grid.map { $0.beat(at: .now + .seconds(engine.outputNode.presentationLatency)) }
+    }
+
+    private func playBass() {
+        guard let grid, let beat = beatPlayedNow else { return }
+        send(bassFollower?.advance(to: beat, horizon: beat + Self.bassLead * grid.bpm / 60) ?? [])
+    }
+
+    private func send(_ events: [BassFollower.Event]) {
+        guard !events.isEmpty, let grid, let bass, let schedule = bass.auAudioUnit.scheduleMIDIEventBlock,
+              let last = bass.lastRenderTime, last.isSampleTimeValid, last.isHostTimeValid else { return }
+        let latency = Duration.seconds(engine.outputNode.presentationLatency), rendered = HostClock.instant(hostTime: last.hostTime)
+        for event in events {
+            let ahead = rendered.duration(to: grid.time(ofBeat: event.beat) - latency).seconds
+            let frame = last.sampleTime + AVAudioFramePosition((ahead * last.sampleRate).rounded())
+            // Nothing can be put into what has been rendered already.
+            let isDue = grid.time(ofBeat: event.beat) - latency < ContinuousClock.now + .milliseconds(12)
+            let bytes: [UInt8] = [event.velocity > 0 ? 0x90 : 0x80, UInt8(clamping: event.note), UInt8(clamping: event.velocity)]
+            schedule(isDue ? AUEventSampleTimeImmediate : frame, 0, 3, bytes)
+        }
+    }
+
+    private func endBass() {
+        bassTask?.cancel()
+        bassTask = nil
+        bassFollower = nil
+        bass?.sendController(123, withValue: 0, onChannel: 0) // all notes off
     }
 
     /// Finds the bar from the player's own clock. Set only when it changes, so views aren't redrawn for nothing.
@@ -229,40 +307,98 @@ final class Band {
 enum BandRenderer {
     static var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)! }
 
-    /// General MIDI programs, counted from 0: "Electric Bass (finger)", "Electric Piano 1" and "Vibraphone".
-    private static func program(_ part: BandPart) -> UInt8 {
-        switch part {
-        case .drums: 0
-        case .bass: 33
-        case .chords: 4
-        case .lead: 11
+    /// General MIDI programs, counted from 0, one for each `BandVariation.sound`. For drums, the kit. Nothing that sounds like voices.
+    private static func program(_ part: BandPart, _ style: BandStyle, _ variation: BandVariation) -> UInt8 {
+        let programs: [UInt8] = switch (part, style) {
+        case (.drums, .swing), (.drums, .waltz): [40] // brushes
+        case (.drums, _): [0]
+        case (.bass, .pop): [38, 39, 33] // synth basses, finger bass
+        case (.bass, .blues): [33]
+        case (.bass, .lofi): [32, 33, 35] // acoustic, finger, fretless
+        case (.bass, _): [32]
+        case (.chords, .pop): [1, 5, 27] // bright piano, electric piano 2, clean guitar
+        case (.chords, .blues): [27, 4, 17] // clean guitar, electric piano, percussive organ
+        case (.chords, .swing): [26, 0, 4] // jazz guitar, piano, electric piano
+        case (.chords, .lofi): [4, 26, 5] // electric piano, jazz guitar, electric piano 2
+        case (.chords, .waltz): [24, 0, 46] // nylon guitar, piano, harp
+        case (.chords, .bossa): [24, 4, 26] // nylon guitar, electric piano, jazz guitar
+        case (.pad, .pop): [90, 50, 48] // polysynth, synth strings, strings
+        case (.pad, .blues): [16, 16, 61] // organ, brass section
+        case (.pad, .swing): [16, 48, 16] // organ, strings
+        case (.pad, .lofi): [49, 16, 48] // slow strings, organ, strings
+        case (.pad, .waltz): [21, 48, 71] // accordion, strings, clarinet
+        case (.pad, .bossa): [48, 73, 16] // strings, flute, organ
+        case (.lead, _): [11] // vibraphone
+        }
+        return programs[variation.sound % programs.count]
+    }
+
+    static func level(_ part: BandPart, _ style: BandStyle) -> Float {
+        switch (part, style) {
+        case (.drums, _): 0.7
+        case (.bass, _): 0.9
+        // These two have drums that take more room.
+        case (.chords, .pop): 1
+        case (.chords, .lofi): 0.8
+        case (.chords, _): 0.6
+        case (.pad, .pop): 0.8
+        case (.pad, _): 0.35
+        case (.lead, _): 1
         }
     }
 
-    private static func level(_ part: BandPart) -> Float {
+    /// Where it stands, from -100 (left) to 100. What's low or leads is in the middle.
+    private static func pan(_ part: BandPart) -> Float {
         switch part {
-        case .drums: 0.7
-        case .bass: 0.9
-        case .chords: 0.6
-        case .lead: 1
+        case .drums, .bass, .lead: 0
+        case .chords: -30
+        case .pad: 35
         }
+    }
+
+    /// For the bass that's played live.
+    @RenderQueue static func bass(style: BandStyle, variation: BandVariation) throws -> sending AVAudioUnitSampler {
+        let sampler = AVAudioUnitSampler()
+        try sampler.loadSoundBankInstrument(at: AudioEngineSink.generalMIDIBank, program: program(.bass, style, variation),
+                                            bankMSB: UInt8(kAUSampler_DefaultMelodicBankMSB), bankLSB: UInt8(kAUSampler_DefaultBankLSB))
+        return sampler
     }
 
     /// A buffer of exactly `beats`, to be looped: what still rings at the end is mixed into the start.
-    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
+    @RenderQueue static func render(_ notes: [BandNote], beats: Int, bpm: Int, style: BandStyle, variation: BandVariation = BandVariation(), parts: [BandPart] = BandPart.accompaniment) async throws -> sending AVAudioPCMBuffer {
         let engine = AVAudioEngine()
         let chunk: AVAudioFrameCount = 4096
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: chunk)
+        // One room for all of them but the bass, which would get muddy. It adds no delay, so notes still start on their own sample.
+        let tone = BandTone(style), room = AVAudioUnitReverb()
+        room.loadFactoryPreset(tone.room)
+        room.wetDryMix = tone.wetness
+        let hall = AVAudioMixerNode()
+        engine.attach(room)
+        engine.attach(hall)
+        engine.connect(hall, to: room, format: format)
+        let everyone = AVAudioMixerNode(), filter = AVAudioUnitEQ(numberOfBands: 1)
+        engine.attach(everyone)
+        engine.attach(filter)
+        engine.connect(room, to: everyone, format: format)
+        engine.connect(everyone, to: filter, format: format)
+        engine.connect(filter, to: engine.mainMixerNode, format: format)
+        if let highCut = tone.highCut {
+            filter.bands[0].filterType = .lowPass
+            filter.bands[0].frequency = highCut
+            filter.bands[0].bypass = false
+        }
         var samplers: [BandPart: AVAudioUnitSampler] = [:]
-        for part in parts {
+        for part in parts where part != .drums || tone.kit == nil {
             let sampler = AVAudioUnitSampler()
             engine.attach(sampler)
-            engine.connect(sampler, to: engine.mainMixerNode, format: nil)
+            engine.connect(sampler, to: part == .bass ? everyone : hall, format: format)
             try sampler.loadSoundBankInstrument(
-                at: AudioEngineSink.generalMIDIBank, program: program(part),
+                at: AudioEngineSink.generalMIDIBank, program: program(part, style, variation),
                 bankMSB: UInt8(part == .drums ? kAUSampler_DefaultPercussionBankMSB : kAUSampler_DefaultMelodicBankMSB),
                 bankLSB: UInt8(kAUSampler_DefaultBankLSB))
-            sampler.volume = level(part)
+            sampler.volume = level(part, style)
+            sampler.stereoPan = pan(part)
             samplers[part] = sampler
         }
         try engine.start()
@@ -313,6 +449,16 @@ enum BandRenderer {
             }
             frame += count
         }
+        if let kit = tone.kit, parts.contains(.drums) {
+            let hits = notes.filter { $0.part == .drums }.map { (frame: Int(($0.beat * framesPerBeat).rounded()), note: $0) }
+            // A melody to follow isn't pushed about as much.
+            BandDrums.duck(output, count: length, kicks: hits.filter { $0.note.note == DrumPiece.kick.note }.map(\.frame),
+                           depth: parts.contains(.lead) ? tone.ducking / 3 : tone.ducking, rate: format.sampleRate)
+            var drums = BandDrums(kit, rate: format.sampleRate)
+            for hit in hits { drums.add(hit.note, at: hit.frame, to: output, count: length) }
+        }
+        // A count-in or a phrase on its own has no record running under it.
+        tone.finish(result, addsCrackle: parts.contains(.drums) && beats > 4)
         return result
     }
 }

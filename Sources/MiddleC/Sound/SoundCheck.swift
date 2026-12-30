@@ -53,30 +53,60 @@ enum SoundCheck {
         print("  MIDI destinations: \(MIDIOutputSink.destinations().map(\.name))")
     }
 
+    /// `MiddleC --band-samples <folder>`: every style as a sound file, to listen to and compare.
+    static func writeBandSamples(to folder: URL) async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (style, number) in BandStyle.allCases.flatMap({ style in (0..<BandVariation.ways).map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: style, form: style == .blues ? .twelveBars : .verseChorus,
+                                variation: BandVariation(all: number))
+            let sound = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, variation: tune.variation, parts: tune.parts)
+            let url = folder.appending(path: "\(style.rawValue)-\(number + 1).wav")
+            let file = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: sound.format.sampleRate,
+                                                                   AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16])
+            try file.write(from: sound)
+            print("Wrote \(url.path)")
+        }
+    }
+
     /// Renders each style, and each part of it alone: all must sound, without clipping, and quickly enough to wait for.
     private static func checkBand() async {
-        for style in BandStyle.allCases {
-            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style)
+        for (style, form) in BandStyle.allCases.flatMap({ style in [BandForm.loop, .verseChorus].map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style, form: form)
             do {
                 let start = ContinuousClock.now
-                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo))
+                let mix = try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style)
+                let full = peak(mix), bright = brightness(mix), seam = seam(mix)
                 let took = start.duration(to: .now).seconds
                 var parts: [Float] = []
                 for part in BandPart.accompaniment {
-                    parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, parts: [part])))
+                    parts.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, parts: [part])))
                 }
-                let ok = full < 1 && parts.allSatisfy { $0 > 0.02 }
-                print("\(ok ? "✔" : "✘") Band, \(style.title): peak \(String(format: "%.2f", full)), drums, bass and chords "
-                      + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", rendered in \(String(format: "%.2f", took)) s")
+                let ok = full < 1 && seam < 0.1 && parts.allSatisfy { $0 > 0.02 }
+                print("\(ok ? "✔" : "✘") Band, \(style.title), \(form.title): peak \(String(format: "%.2f", full)), drums, bass, chords and pad "
+                      + parts.map { String(format: "%.2f", $0) }.joined(separator: ", ") + ", brightness \(String(format: "%.3f", bright)), rendered in \(String(format: "%.2f", took)) s")
             } catch {
-                print("✘ Band, \(style.title): \(error)")
+                print("✘ Band, \(style.title), \(form.title): \(error)")
+            }
+        }
+        // The other instruments: each must sound, and not far louder than the usual ones.
+        for (style, number) in BandStyle.allCases.flatMap({ style in (1..<BandVariation.ways).map { (style, $0) } }) {
+            let tune = BandTune(scale: Scale(tonic: PitchName("A")!, type: .blues), style: style, variation: BandVariation(all: number))
+            do {
+                var peaks: [Float] = []
+                for parts in [tune.parts, [.bass], [.chords], [.pad]] {
+                    peaks.append(peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: style.usualTempo, style: style, variation: tune.variation, parts: parts)))
+                }
+                print("\(peaks[0] < 0.8 && peaks.allSatisfy { $0 > 0.015 } ? "✔" : "✘") Band, \(style.title), variation \(number + 1): peak, bass, chords and pad "
+                      + peaks.map { String(format: "%.2f", $0) }.joined(separator: ", "))
+            } catch {
+                print("✘ Band, \(style.title), variation \(number + 1): \(error)")
             }
         }
         do {
             var rng = SystemRandomNumberGenerator()
             let phrase = CallPhrase.make(in: Scale(tonic: PitchName("C")!, type: .major), length: 6, style: .pop, using: &rng)
             let start = ContinuousClock.now
-            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: 100, parts: [.lead]))
+            let level = peak(try await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: 100, style: .pop, parts: [.lead]))
             print("\(level > 0.02 && level < 1 ? "✔" : "✘") Call and response: peak \(String(format: "%.2f", level)), "
                   + "rendered in \(String(format: "%.2f", start.duration(to: .now).seconds)) s")
         } catch {
@@ -85,8 +115,8 @@ enum SoundCheck {
         for id in ["twelveBars", "cuckoo"] {
             let tune = Backing.backing(id: id)!.bandTune
             do {
-                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: tune.parts))
-                let lead = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, parts: [.lead]))
+                let full = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, style: tune.style, parts: tune.parts))
+                let lead = peak(try await BandRenderer.render(tune.notes, beats: tune.beats, bpm: 80, style: tune.style, parts: [.lead]))
                 print("\(full < 1 && lead > 0.05 ? "✔" : "✘") Backing, \(id): peak \(String(format: "%.2f", full)), melody \(String(format: "%.2f", lead))")
             } catch {
                 print("✘ Backing, \(id): \(error)")
@@ -107,8 +137,48 @@ enum SoundCheck {
         let changed = band.tune == second && band.bar == 0
         band.stop()
         await checkNewTempo()
+        await checkFollowing()
         let ok = countsIn && later == 1 && changed && band.chord == nil
         print("\(ok ? "✔" : "✘") Band plays: count-in \(countsIn), then bar \(later.map { "\($0 + 1)" } ?? "none"), changes tune \(changed)")
+    }
+
+    /// The bass that follows the player: on the beat, and quickly on another chord.
+    private static func checkFollowing() async {
+        guard case .chord(let a, _) = ChordAnalyzer.analyze([57, 60, 64]), case .chord(let f, _) = ChordAnalyzer.analyze([53, 57, 60]) else { return }
+        let band = Band(), onsets = OnsetRecorder()
+        band.volume = 0
+        // Two long notes a bar.
+        var variation = BandVariation()
+        variation.bass = 1
+        band.start(BandTune(scale: Scale(tonic: PitchName("C")!, type: .major), style: .swing, form: .follow, variation: variation), bpm: 120)
+        while band.isRunning, band.tune == nil { try? await Task.sleep(for: .milliseconds(5)) }
+        guard let bass = band.bass else { return print("✘ Band follows: \(band.problem ?? "no bass")") }
+        bass.installTap(onBus: 0, bufferSize: 1024, format: nil, block: onsets.makeTapBlock())
+        band.follow(a)
+        while band.isRunning, band.bar != 3 { try? await Task.sleep(for: .milliseconds(5)) }
+        guard let grid = band.grid else { return print("✘ Band follows: \(band.problem ?? "no grid")") }
+        band.follow(f)
+        let isF = band.chord?.symbol == "F"
+        try? await Task.sleep(for: .milliseconds(400))
+        bass.removeTap(onBus: 0)
+        band.stop()
+        let beats = onsets.hostTimes.map { grid.beat(at: HostClock.instant(hostTime: $0)) }
+        // A low string takes a moment to get loud enough to be found: as long as it does in the rendered band.
+        func swell(_ note: Int, _ velocity: Int) async -> Double {
+            let sound = try? await BandRenderer.render([BandNote(part: .bass, beat: 0, length: 1.8, note: note, velocity: velocity)], beats: 4, bpm: 120,
+                                                       style: .swing, parts: [.bass])
+            guard let sound, let samples = sound.floatChannelData?[0] else { return 0 }
+            return Double((0..<Int(sound.frameLength)).first { abs(samples[$0]) > 0.1 * BandRenderer.level(.bass, .swing) } ?? 0) / 44.1
+        }
+        // A1 on the first beat and E2 on the third, about as strong as the pattern has them.
+        let swells = [await swell(33, 96), await swell(40, 84)]
+        let errors = beats.filter { $0 < 11.9 }.map { beat in
+            let half = (beat / 2).rounded()
+            return abs((beat - half * 2) * 500 - swells[Int(half) % 2])
+        }
+        let ok = errors.count >= 5 && (errors.max() ?? 99) < 15 && isF
+        print("\(ok ? "✔" : "✘") Band follows: \(errors.count) bass notes, at most \(String(format: "%.1f", errors.max() ?? -1)) ms off, after \(swells.map { String(format: "%.0f", $0) }.joined(separator: " and ")) ms to swell; at beats "
+              + beats.map { String(format: "%.2f", $0) }.joined(separator: ", "))
     }
 
     /// The band goes over to another tempo when the form comes round: exactly there, and heard when `grid` says so.
@@ -164,6 +234,23 @@ enum SoundCheck {
             samples += UnsafeBufferPointer(start: piece.floatChannelData![0], count: Int(piece.frameLength))
         }
         return (samples.firstIndex { $0 > 0.2 }, samples.count { $0 < 0.05 })
+    }
+
+    /// How much of the sound is high: the step from sample to sample, next to the level.
+    private static func brightness(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData?[0] else { return 0 }
+        var steps: Float = 0, level: Float = 0
+        for i in 1..<Int(buffer.frameLength) {
+            steps += (samples[i] - samples[i - 1]) * (samples[i] - samples[i - 1])
+            level += samples[i] * samples[i]
+        }
+        return (steps / max(level, 1e-9)).squareRoot()
+    }
+
+    /// The jump where a loop comes round.
+    private static func seam(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let samples = buffer.floatChannelData?[0] else { return 0 }
+        return abs(samples[0] - samples[Int(buffer.frameLength) - 1])
     }
 
     private static func peak(_ buffer: AVAudioPCMBuffer) -> Float {

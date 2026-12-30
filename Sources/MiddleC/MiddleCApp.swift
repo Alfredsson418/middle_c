@@ -12,6 +12,14 @@ enum Main {
             Snapshots.render(to: URL(fileURLWithPath: args[flag + 1]), only: args.dropFirst(flag + 2).first ?? "")
             return
         }
+        if let index = args.firstIndex(of: "--band-samples"), args.indices.contains(index + 1) {
+            let folder = URL(filePath: args[index + 1])
+            Task { @MainActor in
+                do { try await SoundCheck.writeBandSamples(to: folder) } catch { print("✘ \(error)"); exit(1) }
+                exit(0)
+            }
+            RunLoop.main.run()
+        }
         if args.contains("--sound-check") {
             Task { @MainActor in
                 await SoundCheck.run()
@@ -84,7 +92,7 @@ struct MiddleCApp: App {
         _backings = State(initialValue: BackingController(settings: settings, stats: stats, band: band, input: input))
         _dynamics = State(initialValue: DynamicsController(settings: settings, stats: stats, input: input))
         _calls = State(initialValue: CallController(settings: settings, stats: stats, band: band, input: input))
-        _improvisation = State(initialValue: ImprovisationController(input: input))
+        _improvisation = State(initialValue: ImprovisationController(input: input, band: band))
         _chords = State(initialValue: .chords(settings: settings, stats: stats, sound: sound, input: input))
         _keySignatures = State(initialValue: .keySignatures(settings: settings, stats: stats, sound: sound, input: input))
         _sightReading = State(initialValue: .sightReading(settings: settings, stats: stats, sound: sound, input: input))

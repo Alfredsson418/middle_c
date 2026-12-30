@@ -63,6 +63,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     public var scales = ScaleSettings()
     /// Scale Practice's own settings.
     public var scalePractice = ScalePracticeSettings()
+    public var jam = JamSettings()
     /// Chord Identification's own settings.
     public var chords = ChordSettings()
     /// Key Signatures' own settings.
@@ -159,7 +160,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case instrument, clefSetting, trebleRange, bassRange, includeAccidentals, includeRareSpellings, noteSet, customNotes, acceptAnyOctave
         case octaveNaming, delayAfterCorrect, delayAfterWrong, musicalTypingEnabled, geography, playBack, intervals, scales, chords
-        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, firstTunes, namesFade, backing, dynamics, endless
+        case keySignatures, sightReading, rhythm, drums, songs, daily, scalePractice, jam, firstTunes, namesFade, backing, dynamics, endless
         case soundOutput, audioUnit, midiOutputTarget, midiChannel, targetPlayback, echoComputerInput, echoMIDIInput, volume
         case midiEchoHintSeen, metronome
     }
@@ -189,6 +190,7 @@ public struct PracticeSettings: Codable, Sendable, Equatable {
         intervals = (try? c.decodeIfPresent(IntervalSettings.self, forKey: .intervals)) ?? d.intervals
         scales = (try? c.decodeIfPresent(ScaleSettings.self, forKey: .scales)) ?? d.scales
         scalePractice = (try? c.decodeIfPresent(ScalePracticeSettings.self, forKey: .scalePractice)) ?? d.scalePractice
+        jam = (try? c.decodeIfPresent(JamSettings.self, forKey: .jam)) ?? JamSettings(try? c.decodeIfPresent(JamSettings.Earlier.self, forKey: .scalePractice))
         chords = (try? c.decodeIfPresent(ChordSettings.self, forKey: .chords)) ?? d.chords
         keySignatures = (try? c.decodeIfPresent(KeySignatureSettings.self, forKey: .keySignatures)) ?? d.keySignatures
         sightReading = (try? c.decodeIfPresent(SightReadingSettings.self, forKey: .sightReading)) ?? d.sightReading

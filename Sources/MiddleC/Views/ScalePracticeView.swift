@@ -3,69 +3,45 @@ import MiddleCCore
 import SwiftUI
 
 /// Scale Practice: a scale is named and written out; play it up and down over its tonic, as evenly as you can.
-/// Or improvise in it: play anything, and see how it fits. Or answer the band's phrases.
 struct ScaleRunView: View {
-    enum Exercise { case run, improvise, answer }
-
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(\.hasFixedSetup) private var hasFixedSetup
+    @Environment(\.openPage) private var openPage
     @Environment(ScaleRunController.self) private var quiz
-    @Environment(ImprovisationController.self) private var improvisation
     @Environment(Drone.self) private var drone
-    @Environment(CallController.self) private var calls
-    @Environment(Band.self) private var band
-    @Environment(Metronome.self) private var metronome
-    /// Not a setting, so a daily session always opens on what it counts.
-    @State private var exercise = Exercise.run
 
     var body: some View {
         @Bindable var settings = settings
         VStack(spacing: 0) {
-            Group {
-                switch exercise {
-                case .run: ScaleRunContent()
-                case .improvise: ImproviseContent()
-                case .answer: CallContent(scale: scale, start: startBand)
-                }
-            }
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ScaleRunContent()
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Divider()
 
-            ScaleRunKeyboard(exercise: exercise)
+            ScaleRunKeyboard()
                 .frame(height: 130)
                 .padding(12)
         }
         .navigationTitle("Scale Practice")
-        .navigationSubtitle(subtitle)
+        .navigationSubtitle(sessionSummary)
         .toolbar {
             if !hasFixedSetup {
-                ToolbarItem(placement: .principal) {
-                    Picker("Exercise", selection: $exercise) {
-                        Text("Scale").tag(Exercise.run)
-                        Text("Improvise").tag(Exercise.improvise)
-                        Text("Call & Response").tag(Exercise.answer)
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    .help("Play the scale up and down, anything you like in it, or the band’s phrases back to it")
-                }
                 ToolbarItem { ScaleRunMenu(settings: $settings.value.scalePractice) }
             }
-            // Call and response always has the band instead.
-            if exercise != .answer {
-                ToolbarItem {
-                    Toggle("Drone", systemImage: "waveform", isOn: $settings.value.scalePractice.droneIsOn)
-                        .disabled(band.isRunning)
-                        .help(band.isRunning ? "The drone rests while the band plays" : "Hold the tonic to play over")
-                }
+            ToolbarItem {
+                Toggle("Drone", systemImage: "waveform", isOn: $settings.value.scalePractice.droneIsOn)
+                    .help("Hold the tonic to play over")
             }
-            // In call and response the page has it: next to three exercises there's no room here.
-            if exercise == .improvise {
-                ToolbarItem { BandControl(start: startBand) }
-                ToolbarItem { MetronomeControl().disabled(band.isRunning) }
+            if let openPage, let scale = quiz.session.currentItem?.scale {
+                ToolbarItem {
+                    Button("Jam", systemImage: "guitars") {
+                        settings.value.jam.choose(scale)
+                        openPage(.jam)
+                    }
+                    .help("Improvise in this scale with a band")
+                }
             }
             if let fake = input.fake {
                 ToolbarItem {
@@ -77,79 +53,29 @@ struct ScaleRunView: View {
                 }
             }
             ToolbarItem {
-                Button("Next Scale", systemImage: "forward") {
-                    if exercise != .run { improvisation.next(among: settings.value.scalePractice.scales) } else { quiz.skip() }
-                }
-                .keyboardShortcut(.return, modifiers: [])
-                .help("Another scale (Return)")
+                Button("Next Scale", systemImage: "forward") { quiz.skip() }
+                    .keyboardShortcut(.return, modifiers: [])
+                    .help("Another scale (Return)")
             }
-            if exercise == .run {
-                ToolbarItem {
-                    Button("New Session", systemImage: "arrow.counterclockwise") { quiz.resetSession() }
-                        .help("Reset session score")
-                }
+            ToolbarItem {
+                Button("New Session", systemImage: "arrow.counterclockwise") { quiz.resetSession() }
+                    .help("Reset session score")
             }
         }
         .onAppear { quiz.activate() }
         .onDisappear {
             quiz.deactivate()
-            improvisation.deactivate()
-            calls.deactivate()
-            metronome.stop()
-            band.stop()
             drone.stop()
         }
-        .onChange(of: exercise) { before, now in
-            metronome.stop()
-            band.stop()
-            calls.deactivate()
-            if now == .run {
-                improvisation.deactivate()
-                quiz.activate()
-            } else {
-                quiz.deactivate()
-                improvisation.activate(with: before == .run ? quiz.session.currentItem?.scale : nil, among: settings.value.scalePractice.scales)
-                if now == .answer { calls.activate() }
-            }
-        }
-        .onChange(of: settings.value.scalePractice) { if exercise == .run { quiz.settingsChanged() } }
+        .onChange(of: settings.value.scalePractice) { quiz.settingsChanged() }
         .onChange(of: settings.value.scalePractice.droneVolume, initial: true) { drone.volume = settings.value.scalePractice.droneVolume }
         .onChange(of: droneNotes, initial: true) { drone.play(droneNotes) }
-        .onChange(of: settings.value.scalePractice.band.volume, initial: true) { band.volume = settings.value.scalePractice.band.volume }
-        .onChange(of: bandTune) { changeBand() }
-        .onChange(of: settings.value.scalePractice.band.bpm) { changeBand() }
-        .onChange(of: input.isPracticePaused) { if input.isPracticePaused { band.stop() } }
-    }
-
-    private var scale: Scale? { exercise == .run ? quiz.session.currentItem?.scale : improvisation.play?.scale }
-
-    private var bandTune: BandTune? {
-        exercise == .run ? nil : scale.map { BandTune(scale: $0, style: settings.value.scalePractice.band.style) }
-    }
-
-    private func startBand() {
-        guard let bandTune else { return }
-        metronome.stop()
-        band.start(bandTune, bpm: settings.value.scalePractice.band.bpm)
-    }
-
-    private func changeBand() {
-        if let bandTune { band.change(to: bandTune, bpm: settings.value.scalePractice.band.bpm) }
     }
 
     private var droneNotes: [Int] {
         let own = settings.value.scalePractice
-        guard own.droneIsOn, exercise != .answer, !band.isRunning, !input.isPracticePaused, let scale else { return [] }
+        guard own.droneIsOn, !input.isPracticePaused, let scale = quiz.session.currentItem?.scale else { return [] }
         return own.drone.notes(on: scale.tonic)
-    }
-
-    private var subtitle: String {
-        switch exercise {
-        case .run: sessionSummary
-        case .improvise: "Improvise in the scale"
-        case .answer: calls.game.map { $0.answered == 0 ? "Play back what you hear" : "\($0.answered) \($0.answered == 1 ? "phrase" : "phrases") played back" }
-            ?? "Play back what you hear"
-        }
     }
 
     private var sessionSummary: String {
@@ -319,120 +245,20 @@ private struct GapChart: View {
     }
 }
 
-// MARK: Improvising
-
-private struct ImproviseContent: View {
-    @Environment(ImprovisationController.self) private var improvisation
-    @Environment(Band.self) private var band
-
-    var body: some View {
-        VStack(spacing: 20) {
-            if let play = improvisation.play { ImproviseReadout(play: play, chord: band.chord) }
-            if let tune = band.tune { BandChart(tune: tune, bar: band.bar) }
-            if let problem = band.problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            }
-        }
-        .animation(.easeOut(duration: 0.15), value: band.tune)
-    }
-}
-
-struct ImproviseReadout: View {
-    let play: ScaleImprovisation
-    /// What the band is playing.
-    var chord: SpelledChord?
-
-    var body: some View {
-        let names = play.scale.notes ?? []
-        let degrees = play.scale.degreeNames
-        let current = play.last.flatMap(play.scale.degree)
-        VStack(spacing: 20) {
-            Text(play.scale.name)
-                .font(.system(size: 48, weight: .semibold, design: .rounded))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-            HStack(alignment: .bottom, spacing: 8) {
-                ForEach(names.indices, id: \.self) { index in
-                    VStack(spacing: 6) {
-                        Text(names[index].description)
-                            .font(.title.weight(.semibold))
-                            .frame(width: 64, height: 56)
-                            .foregroundStyle(index == current ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                            .background(index == current ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary.opacity(0.5)),
-                                        in: .rect(cornerRadius: 8))
-                        Text(degrees[index]).foregroundStyle(.secondary)
-                        Text("\(play.counts[index])").font(.callout).monospacedDigit().foregroundStyle(.tertiary)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(names[index].description), played \(play.counts[index]) times")
-                }
-            }
-            Text(summary)
-                .font(.title3)
-                .foregroundStyle(play.last != nil && current == nil && !isInChord ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                .contentTransition(.numericText())
-        }
-    }
-
-    private var isInChord: Bool { play.last.map { chord?.contains($0) == true } ?? false }
-
-    private var summary: String {
-        guard let share = play.shareInScale, let last = play.last else { return "Play anything. These are the notes that fit." }
-        if play.scale.degree(of: last) == nil, isInChord, let chord { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale, but part of \(chord.symbol)" }
-        if play.scale.degree(of: last) == nil { return "\(SpelledPitch(midi: last).pitchClassName) is outside the scale: step to a note beside it" }
-        return "\(play.noteCount) \(play.noteCount == 1 ? "note" : "notes"), \(share.formatted(.percent.precision(.fractionLength(0)))) in the scale"
-    }
-}
-
-/// While playing the scale: the next key is green after two misses. While improvising: the scale's keys have a dot, filled for its tonic, or for
-/// the notes of the chord while the band plays. In call and response: the phrase's first key, and all of them when it's been hard.
+/// The next key is green after two misses.
 private struct ScaleRunKeyboard: View {
-    let exercise: ScaleRunView.Exercise
-    @Environment(CallController.self) private var calls
     @Environment(InputHub.self) private var input
     @Environment(SettingsStore.self) private var settings
     @Environment(ScaleRunController.self) private var quiz
-    @Environment(ImprovisationController.self) private var improvisation
-    @Environment(Band.self) private var band
 
     var body: some View {
-        let improvises = exercise != .run
         let typing = input.musicalTyping
         let written = quiz.session.currentItem?.written.map(\.midiNumber) ?? [60, 72]
-        let range = PianoLayout.displayRange(covering: [improvises ? 48...83 : written[0]...written.last!]
-                                                 + (typing.isEnabled ? [typing.keyboard.playableRange] : []), minimumOctaves: 3)
-        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: marks,
-                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:], dots: exercise == .improvise ? scaleKeys(in: range) : [:],
-                          naming: settings.value.octaveNaming, noteNames: improvises ? .none : .cOnly, input: input.onScreen)
-    }
-
-    private var nextKey: [UInt8: Color] { quiz.lastAttempt == nil ? quiz.marks : [:] }
-
-    private var marks: [UInt8: Color] {
-        switch exercise {
-        case .run: nextKey
-        case .improvise: outsideKeys
-        case .answer: phraseKeys
-        }
-    }
-
-    private var phraseKeys: [UInt8: Color] {
-        calls.markedKey.map { [UInt8(clamping: $0): .accentColor] } ?? [:]
-    }
-
-    private func scaleKeys(in range: ClosedRange<Int>) -> [UInt8: Bool] {
-        guard let scale = improvisation.play?.scale else { return [:] }
-        let chord = band.chord
-        return Dictionary(uniqueKeysWithValues: range.compactMap { note in
-            let degree = scale.degree(of: note), isInChord = chord?.contains(note)
-            guard degree != nil || isInChord == true else { return nil }
-            return (UInt8(clamping: note), isInChord ?? (degree == 0))
-        })
-    }
-
-    private var outsideKeys: [UInt8: Color] {
-        guard let scale = improvisation.play?.scale else { return [:] }
-        return Dictionary(uniqueKeysWithValues: input.heldNotes.filter { scale.degree(of: Int($0)) == nil && band.chord?.contains(Int($0)) != true }.map { ($0, Color.orange) })
+        let range = PianoLayout.displayRange(covering: [written[0]...written.last!] + (typing.isEnabled ? [typing.keyboard.playableRange] : []),
+                                             minimumOctaves: 3)
+        PianoKeyboardView(range: range, heldNotes: input.heldNotes, marks: quiz.lastAttempt == nil ? quiz.marks : [:],
+                          keyLabels: typing.isEnabled ? typing.keyboard.noteLabels : [:],
+                          naming: settings.value.octaveNaming, noteNames: .cOnly, input: input.onScreen)
     }
 }
 

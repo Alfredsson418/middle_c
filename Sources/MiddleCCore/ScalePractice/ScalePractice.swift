@@ -83,8 +83,6 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
     public var drone: DroneKind = .tonic
     /// 0…1.
     public var droneVolume = 0.5
-    /// Plays along while improvising.
-    public var band = BandSettings()
 
     public static let octaveChoices = 1...2
 
@@ -101,7 +99,7 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case types, maxAccidentals, octaves, goesDown, repeatsAfterMistakes, droneIsOn, drone, droneVolume, band
+        case types, maxAccidentals, octaves, goesDown, repeatsAfterMistakes, droneIsOn, drone, droneVolume
     }
 
     public init(from decoder: any Decoder) throws {
@@ -116,6 +114,5 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
         droneIsOn = try c.decodeIfPresent(Bool.self, forKey: .droneIsOn) ?? d.droneIsOn
         drone = (try? c.decodeIfPresent(DroneKind.self, forKey: .drone)) ?? d.drone
         droneVolume = (try c.decodeIfPresent(Double.self, forKey: .droneVolume) ?? d.droneVolume).clamped(to: 0...1)
-        band = (try? c.decodeIfPresent(BandSettings.self, forKey: .band)) ?? d.band
     }
 }

@@ -145,7 +145,7 @@ final class CallController {
     private func render(_ phrase: CallPhrase) {
         guard let take, let bpm = band.grid?.bpm, sounds[phrase] == nil, rendering.insert(phrase).inserted else { return }
         Task { [weak self] in
-            let sound = try? await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: Int(bpm), parts: [.lead])
+            let sound = try? await BandRenderer.render(phrase.bandNotes, beats: phrase.beatCount, bpm: Int(bpm), style: .pop, parts: [.lead])
             guard let self, self.take == take else { return }
             rendering.remove(phrase)
             sounds[phrase] = sound
