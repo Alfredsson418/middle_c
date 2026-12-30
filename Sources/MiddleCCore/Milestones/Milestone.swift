@@ -290,7 +290,16 @@ public struct Milestone: Identifiable, Sendable {
         },
         Milestone("firstPhrase", "From the Page", "Play a written melody without a slip", symbol: "doc.text", level: .starting) { !$0.found("sightReading").isEmpty },
         Milestone("fiveScales", "Five Scales", "Play five different scales", symbol: "stairs") {
-            Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { $0.split(separator: ":").dropFirst().first }).count >= 5
+            Set(($0.found("scales") + $0.found(ScaleRunItem.mode)).compactMap { key in
+                // An arpeggio, or the left hand, is still the same scale.
+                key.split(separator: ":").dropFirst().first.map { $0.split(separator: "-").prefix(2).joined(separator: "-") }
+            }).count >= 5
+        },
+        Milestone("firstArpeggio", "Like a Harp", "Play an arpeggio up and down without a slip", symbol: "waveform.path", level: .starting) {
+            $0.found(ScaleRunItem.mode).contains { $0.contains("-\(RunFigure.arpeggio.rawValue)") }
+        },
+        Milestone("handsTogether", "Side by Side", "Play a scale with both hands without a slip", symbol: "hands.clap") {
+            $0.found(ScaleRunItem.mode).contains { $0.hasSuffix("-\(RunHands.both.rawValue)") }
         },
         Milestone("tenChords", "Ten Chords", "Play ten different chords", symbol: "square.stack") { Count(done: $0.found("chords").count, total: 10) },
         Milestone("firstColour", "A Splash of Colour", "Play a suspended, sixth or ninth chord", symbol: "paintbrush", level: .starting) { facts in

@@ -35,7 +35,97 @@ import Testing
         }
     }
 
+    @Test func everyRunFitsItsStaffAndRises() {
+        for type in [ScaleType.major, .naturalMinor, .harmonicMinor] {
+            for tonic in Scale.tonics(for: type) {
+                for (figure, hands) in RunFigure.allCases.flatMap({ figure in RunHands.allCases.map { (figure, $0) } }) {
+                    for octaves in 1...2 {
+                        let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: figure, hands: hands, octaves: octaves)
+                        let written = item.written
+                        #expect(written.allSatisfy { (-7...16).contains(item.clef.staffPosition(of: $0)) }, "\(item.statsKey) \(octaves)")
+                        if figure != .brokenChords { #expect(zip(written, written.dropFirst()).allSatisfy { $0.midiNumber < $1.midiNumber }) }
+                        #expect(item.fingers?.count == written.count)
+                        guard let below = item.writtenBelow else { continue }
+                        #expect(below.allSatisfy { (-7...15).contains(Clef.bass.staffPosition(of: $0)) }, "\(item.statsKey) \(octaves)")
+                        #expect(zip(written, below).allSatisfy { $0.midiNumber - $1.midiNumber == 12 * item.octavesApart })
+                        #expect(item.octavesApart > 0 && item.fingersBelow?.count == below.count)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func arpeggiosAndBrokenChords() {
+        let arpeggio = ScaleRunItem(scale: scale("A", .naturalMinor), figure: .arpeggio, goesDown: false)
+        #expect(arpeggio.pitches.map(\.description) == ["A4", "C5", "E5", "A5"])
+        #expect(arpeggio.name == "A minor arpeggio" && arpeggio.statsKey == "scalePractice:A-naturalMinor-arpeggio")
+        let broken = ScaleRunItem(scale: scale("C"), figure: .brokenChords, hands: .left, goesDown: false)
+        #expect(broken.pitches.map(\.pitchClassName).joined() == "CEGEGCGCECEG")
+        #expect(broken.clef == .bass && broken.statsKey == "scalePractice:C-major-broken-left")
+        #expect(broken.fingers == [5, 3, 1, 5, 3, 1, 5, 2, 1, 5, 3, 1])
+    }
+
+    // MARK: Fingers
+
+    /// What makes a fingering playable, whatever the key.
+    @Test func fingersArePlayable() throws {
+        let black: Set = [1, 3, 6, 8, 10]
+        for type in [ScaleType.major, .naturalMinor, .harmonicMinor] {
+            for tonic in Scale.tonics(for: type) {
+                for (figure, isLeft) in [(RunFigure.scale, false), (.scale, true), (.arpeggio, false), (.arpeggio, true)] {
+                    let item = ScaleRunItem(scale: Scale(tonic: tonic, type: type), figure: figure, hands: isLeft ? .left : .right, octaves: 2)
+                    let fingers = try #require(item.fingers), keys = item.written.map(\.midiNumber)
+                    let isAllBlack = keys.allSatisfy { black.contains($0 % 12) }
+                    for (index, finger) in fingers.enumerated() {
+                        #expect((1...5).contains(finger))
+                        if finger == 1 || finger == 5 { #expect(isAllBlack || !black.contains(keys[index] % 12), "\(item.statsKey), note \(index + 1)") }
+                        guard index > 0 else { continue }
+                        // Towards the little finger, or a crossing: the thumb is on one side of it.
+                        let (from, to) = isLeft ? (finger, fingers[index - 1]) : (fingers[index - 1], finger)
+                        #expect(from < to || to == 1, "\(item.statsKey), note \(index + 1)")
+                        // No finger skipped in a scale, except by the last note.
+                        if figure == .scale, from < to { #expect(to == from + 1, "\(item.statsKey), note \(index + 1)") }
+                        if figure == .scale, to == 1 { #expect(from >= 2, "\(item.statsKey), note \(index + 1)") }
+                    }
+                    // The same key has the same finger in every octave, but for the ends.
+                    let count = (keys.count - 1) / 2
+                    #expect((1..<count).allSatisfy { fingers[$0] == fingers[$0 + count] })
+                }
+            }
+        }
+        #expect(ScaleRunItem(scale: scale("C", .blues)).fingers == nil)
+    }
+
+    @Test(arguments: [("C", false, [1, 2, 3, 1, 2, 3, 4, 5]), ("F", false, [1, 2, 3, 4, 1, 2, 3, 4]), ("Bb", false, [2, 1, 2, 3, 1, 2, 3, 4]),
+                      ("Eb", false, [3, 1, 2, 3, 4, 1, 2, 3]), ("Db", false, [2, 3, 1, 2, 3, 4, 1, 2]), ("F#", false, [2, 3, 4, 1, 2, 3, 1, 2]),
+                      ("C", true, [5, 4, 3, 2, 1, 3, 2, 1]), ("B", true, [4, 3, 2, 1, 4, 3, 2, 1]), ("Ab", true, [3, 2, 1, 4, 3, 2, 1, 3]),
+                      ("F#", true, [4, 3, 2, 1, 3, 2, 1, 4])])
+    func usualFingers(tonic: String, isLeft: Bool, fingers: [Int]) {
+        #expect(RunFingering.fingers(.scale, scale(tonic), isLeft: isLeft, octaves: 1) == fingers)
+    }
+
     // MARK: Judging
+
+    @Test func bothHands() throws {
+        let item = ScaleRunItem(scale: scale("C"), hands: .both, goesDown: false)
+        #expect(item.octavesApart == 1 && item.statsKey == "scalePractice:C-major-both")
+        var quiz = Quiz<ScaleRunItem>()
+        let start = ContinuousClock.now
+        quiz.present(item, at: start)
+        var attempt: Quiz<ScaleRunItem>.Attempt?
+        for index in item.written.indices {
+            // The left hand is 20 ms behind.
+            for (pitch, late) in [(item.written[index], 0.0), (item.writtenBelow![index], 0.02)] {
+                attempt = quiz.handle(NoteEvent(kind: .on, midiNote: pitch.midiNote!, velocity: 80, timestamp: start + .seconds(1 + 0.25 * Double(index) + late),
+                                                source: .debug), acceptAnyOctave: true)
+            }
+        }
+        let onsets = try #require(attempt).onsets
+        #expect(attempt?.isCorrect == true && item.evenness(onsets)?.rating == .veryEven)
+        #expect(abs(try #require(item.handGap(onsets)).seconds - 0.02) < 0.0001)
+        #expect(try #require(item.statsTime(responseTime: .zero, onsets: onsets)).seconds < 0.001)
+        #expect(ScaleRunItem(scale: scale("C")).handGap(onsets) == nil)
+    }
 
     @Test func aRunStaysInTheOctaveItStartsIn() {
         let item = ScaleRunItem(scale: scale("C"), goesDown: false)
@@ -128,6 +218,19 @@ import Testing
 
     // MARK: Drone and settings
 
+    @Test func whatIsAsked() {
+        var settings = ScalePracticeSettings()
+        #expect(settings.candidates().map(\.statsKey) == ["scalePractice:C-major", "scalePractice:G-major", "scalePractice:F-major"])
+        settings.figures = [.arpeggio]
+        settings.hands = [.left, .right]
+        settings.types = [.harmonicMinor, .dorian]
+        // One arpeggio per key, however many of its scales are chosen.
+        #expect(settings.candidates().count == 6 && settings.candidates().allSatisfy { $0.scale.type == .naturalMinor })
+        settings.types = [.blues]
+        #expect(!settings.candidates().isEmpty && settings.candidates().allSatisfy { $0.figure == .scale })
+        #expect(Set(ScaleRunItem.statsKey(scale("C"), figure: .arpeggio, hands: .both).split(separator: ":")).count == 2)
+    }
+
     @Test func theDroneIsLowAndInTheScale() {
         for type in ScaleType.allCases {
             for tonic in Scale.tonics(for: type) {
@@ -145,11 +248,14 @@ import Testing
         var settings = PracticeSettings()
         settings.scalePractice.types = [.blues, .dorian]
         settings.scalePractice.octaves = 2
+        settings.scalePractice.figures = [.arpeggio, .scale]
+        settings.scalePractice.hands = [.both]
+        settings.scalePractice.showsFingers = false
         settings.scalePractice.drone = .tonicAndFifth
         #expect(try JSONDecoder().decode(PracticeSettings.self, from: JSONEncoder().encode(settings)) == settings)
-        let odd = #"{"scalePractice":{"types":["spaceScale"],"octaves":9,"drone":"kazoo","droneVolume":4}}"#
+        let odd = #"{"scalePractice":{"types":["spaceScale"],"octaves":9,"drone":"kazoo","figures":["loop"],"hands":[],"droneVolume":4}}"#
         let read = try JSONDecoder().decode(PracticeSettings.self, from: Data(odd.utf8)).scalePractice
-        #expect(read.types == [.major] && read.octaves == 2 && read.drone == .tonic && read.droneVolume == 1)
+        #expect(read.types == [.major] && read.figures == [.scale] && read.hands == [.right] && read.showsFingers && read.octaves == 2 && read.drone == .tonic && read.droneVolume == 1)
         #expect(!read.candidates().isEmpty)
     }
 }

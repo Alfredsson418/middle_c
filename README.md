@@ -149,8 +149,8 @@ find it. Only the first try counts in the statistics. What you missed comes back
   chords you like, and the bass goes along. In Call & Response the band plays you a short phrase and you play it back when it's your turn;
   it starts with two notes and grows as you go. Choose which hints
   help you, from the notes that fit to the band's chords, or play by ear without any. Nothing is scored.
-- **Scale Practice**: play scales up and down over a held note, at your own speed, and see how even they are and where you
-  hesitate.
+- **Scale Practice**: play scales, arpeggios and broken chords up and down over a held note, with either hand or both, at your own speed. The
+  usual fingers stand over the notes, and you see how even it was, where you hesitated and how well your hands were together.
 - **Loud and Soft**: give a short line its shape, soft, strong, louder and louder or with accents, and see how strong each note was.
   This one needs a MIDI keyboard, as the Mac's own keys can't sense how hard you press.
 - **Legato and Pedal**: join the notes of a line, keep them short, or change the pedal with the chords, and see where there was a gap
@@ -178,7 +178,8 @@ the rows from `1`, `Q`, `A` and `Z`.
 ### Every day
 
 - **Learning Path**: choose a path, and see how much of it is done and what to learn next. First Steps is for everyone new to
-  the piano. Sheet Music goes on to melodies and chords in both clefs, Improvising to playing by ear and the notes that fit,
+  the piano. Sheet Music goes on to melodies and chords in both clefs, Going Further from there to the technique and harmony of longer
+  pieces, Improvising to playing by ear and the notes that fit,
   and Producing to scales, chords and rhythm for making music in a DAW. Nothing is locked, and you can skip what you know.
 - **Today**: a session that starts with the next step of your learning path, if you're on one, and goes on with what you find
   hard and what you haven't practised lately. On days when that's too much, a two-minute warm-up with things you know well. Below it, a

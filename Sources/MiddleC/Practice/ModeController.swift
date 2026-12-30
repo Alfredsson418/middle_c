@@ -483,7 +483,7 @@ extension ModeController where Item == ScaleRunItem {
             },
             allows: { $0.scalePractice.candidates().contains($1) },
             acceptAnyOctave: { _ in true },
-            spokenName: { item, _ in item.scale.name },
+            spokenName: { item, _ in item.hands == .right ? item.name : "\(item.name), \(item.hands.title.lowercased())" },
             answered: { again = !$0.isCorrect && settings.value.scalePractice.repeatsAfterMistakes ? $0.item : nil },
             // Time to look at how even it was.
             minimumReview: { _ in .seconds(2.5) },

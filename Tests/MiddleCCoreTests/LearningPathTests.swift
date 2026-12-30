@@ -80,6 +80,8 @@ struct LearningPathTests {
             odd.connection.joinings = [.staccato]
             odd.scalePractice.types = [.blues]
             odd.scalePractice.octaves = 2
+            odd.scalePractice.figures = [.brokenChords]
+            odd.scalePractice.hands = [.left]
             odd.volume = 0.3
             let settings = stage.practice.settings(from: odd)
             #expect(settings.statsKeys(ofMode: stage.practice.mode) == keys, "\(stage.id)")

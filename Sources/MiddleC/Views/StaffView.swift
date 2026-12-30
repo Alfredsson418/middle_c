@@ -18,6 +18,10 @@ struct StaffEvent: Hashable {
     var notes: [StaffNote]
     /// Colour of the stem and ledger lines.
     var color: Color = .primary
+    /// Written above the note, or below it on the lower of two staves.
+    var finger: Int?
+    /// Played with the event before it, on the other staff, so it's drawn right under it.
+    var isWithPrevious = false
 
     init(clef: Clef, notes: [StaffNote], color: Color = .primary) {
         self.clef = clef
@@ -108,7 +112,12 @@ private struct StaffRenderer {
         let extents = layouts.map(NotationDrawing.extents)
         let leadIn = NotationDrawing.leadIn(key: key)
         // Staff length in spaces: 16 by default, longer when the events need more room.
-        let neededSpaces = leadIn + Self.trail + extents.reduce(0) { $0 + $1.left + $1.right + Self.minGap }
+        // What's played together shares a place.
+        let slots = events.indices.reduce(into: [Int]()) { $0.append(events[$1].isWithPrevious && $1 > 0 ? $0[$1 - 1] : ($0.last ?? -1) + 1) }
+        let places = Dictionary(grouping: extents.indices, by: { slots[$0] }).sorted { $0.key < $1.key }.map { _, together in
+            NotationDrawing.Extent(left: together.map { extents[$0].left }.max()!, right: together.map { extents[$0].right }.max()!)
+        }
+        let neededSpaces = leadIn + Self.trail + places.reduce(0) { $0 + $1.left + $1.right + Self.minGap }
         let staffSpaces = max(16, neededSpaces)
         let s = max(2, min(size.height / spacesTall, size.width / (staffSpaces + 1)))
 
@@ -131,7 +140,8 @@ private struct StaffRenderer {
         let ink = GraphicsContext.Shading.color(.primary)
         let lineWidth = max(1, 0.09 * s)
 
-        let xs = Self.eventXs(extents: extents, left: left, right: right, s: s, leadIn: leadIn)
+        let placeXs = Self.eventXs(extents: places, left: left, right: right, s: s, leadIn: leadIn)
+        let xs = slots.map { placeXs[$0] }
         if let cursor, xs.indices.contains(cursor) {
             drawCursor(at: xs[cursor], extent: extents[cursor], staves: staves.map(\.geometry), s: s, in: &context)
         }
@@ -162,6 +172,12 @@ private struct StaffRenderer {
             guard let staff = staves.first(where: { $0.clef == event.clef }) else { continue }
             NotationDrawing.drawChord(layout, geometry: staff.geometry, x: x, color: event.color,
                                       noteColor: { event.notes[$0].color }, in: &context)
+            if let finger = event.finger {
+                let positions = layout.heads.map(\.position), isBelow = isGrand && event.clef == .bass
+                let position = isBelow ? min(-4.5, Double(positions.min() ?? 0) - 3) : max(11, Double(positions.max() ?? 0) + 3)
+                context.draw(Text(verbatim: "\(finger)").font(.system(size: 1.5 * s, weight: .medium, design: .rounded)).foregroundStyle(.secondary),
+                             at: CGPoint(x: x, y: staff.geometry.y(forPosition: position)))
+            }
         }
         if let name, let event = events.first, let position = layouts[0].heads.first?.position, let x = xs.first,
            let staff = staves.first(where: { $0.clef == event.clef }) {

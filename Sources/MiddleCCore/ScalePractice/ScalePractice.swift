@@ -1,53 +1,131 @@
-/// Scale Practice: a named, written scale played up (and down) in one go, for the fingers rather than the memory.
-/// Stats are keyed per scale (`scalePractice:Eb-major`), whatever the number of octaves; the time kept is the unevenness.
+/// Scale Practice: a named, written scale, arpeggio or broken chord played up (and down) in one go, for the fingers rather than the memory.
+/// Stats are keyed per scale (`scalePractice:Eb-major`, with `-arpeggio`, `-left` and so on after it), whatever the number of octaves; the
+/// time kept is the unevenness.
 public struct ScaleRunItem: QuizItem {
     public var scale: Scale
+    public var figure: RunFigure
+    public var hands: RunHands
     public var octaves: Int
     /// Up and back down, or only up.
     public var goesDown: Bool
 
-    public init(scale: Scale, octaves: Int = 1, goesDown: Bool = true) {
+    public init(scale: Scale, figure: RunFigure = .scale, hands: RunHands = .right, octaves: Int = 1, goesDown: Bool = true) {
         self.scale = scale
-        self.octaves = octaves
+        self.figure = figure
+        self.hands = hands
+        // Broken chords reach a fifth past the top already.
+        self.octaves = figure == .brokenChords ? 1 : octaves
         self.goesDown = goesDown
     }
 
     public static let statsPrefix = "scalePractice:"
     public static let mode = "scalePractice"
 
-    public var statsKey: String { Self.statsKey(scale) }
+    public var statsKey: String { Self.statsKey(scale, figure: figure, hands: hands) }
 
-    public static func statsKey(_ scale: Scale) -> String { "\(statsPrefix)\(scale.tonic.ascii)-\(scale.type.rawValue)" }
-
-    /// The way up, as written in treble clef. Two octaves start lower when that takes fewer ledger lines.
-    public var written: [SpelledPitch] {
-        let start = octaves > 1 && scale.tonic.letter >= .f ? ScaleItem.octave - 1 : ScaleItem.octave
-        let names = scale.notes ?? []
-        return (0..<octaves).flatMap { octave in
-            let tonic = scale.tonic.pitch(octave: start + octave)
-            return zip(names, scale.type.letterSteps).map { name, letters in
-                SpelledPitch(name.letter, name.accidental, octave: tonic.natural(offsetBy: letters).octave)
-            }
-        } + [scale.tonic.pitch(octave: start + octaves)]
+    /// A scale with the right hand has no suffix: it's from before there was anything else.
+    public static func statsKey(_ scale: Scale, figure: RunFigure = .scale, hands: RunHands = .right) -> String {
+        "\(statsPrefix)\(scale.tonic.ascii)-\(scale.type.rawValue)" + (figure == .scale ? "" : "-\(figure.rawValue)")
+            + (hands == .right ? "" : "-\(hands.rawValue)")
     }
 
+    /// "E♭ major", "A minor arpeggio".
+    public var name: String {
+        let chord = "\(scale.tonic) \(scale.type.isMinorKey == true ? "minor" : "major")"
+        return switch figure {
+        case .scale: scale.name
+        case .arpeggio: "\(chord) arpeggio"
+        case .brokenChords: "\(chord) broken chords"
+        }
+    }
+
+    // MARK: Notes
+
+    /// The octave each hand begins in, chosen to keep ledger lines few.
+    private var starts: (right: Int, left: Int) {
+        let letter = scale.tonic.letter, isHigh = letter >= .f, isHighest = letter == .a || letter == .b
+        switch (hands, octaves > 1) {
+        case (.both, false) where figure == .brokenChords: return letter >= .e ? (3, 2) : (4, 3)
+        case (.both, false): return isHighest ? (3, 2) : (4, 3)
+        case (.both, true): return isHighest ? (3, 1) : isHigh ? (3, 2) : (4, 2)
+        case (_, false): return (figure == .brokenChords && isHigh ? 3 : 4, isHigh ? 2 : 3)
+        case (_, true): return (isHigh ? 3 : 4, isHighest ? 1 : 2)
+        }
+    }
+
+    /// How far apart the hands are, with both.
+    public var octavesApart: Int { starts.right - starts.left }
+
+    /// The way up, from the tonic in an octave.
+    private func written(from start: Int) -> [SpelledPitch] {
+        func note(_ step: Int, of degrees: [(name: PitchName, letters: Int)]) -> SpelledPitch {
+            let degree = degrees[step % degrees.count]
+            let tonic = scale.tonic.pitch(octave: start + step / degrees.count)
+            return SpelledPitch(degree.name.letter, degree.name.accidental, octave: tonic.natural(offsetBy: degree.letters).octave)
+        }
+        let degrees = Array(zip(scale.notes ?? [], scale.type.letterSteps)).map { (name: $0, letters: $1) }
+        guard !degrees.isEmpty else { return [] }
+        if figure == .scale { return (0...octaves * degrees.count).map { note($0, of: degrees) } }
+        let triad = [0, 2, 4].map { degrees[$0] }
+        if figure == .arpeggio { return (0...octaves * 3).map { note($0, of: triad) } }
+        return (0...octaves * 3).flatMap { root in (root..<root + 3).map { note($0, of: triad) } }
+    }
+
+    private var isLeft: Bool { hands == .left }
+    public var clef: Clef { isLeft ? .bass : .treble }
+
+    /// The way up, as written: the right hand's, unless the left plays alone.
+    public var written: [SpelledPitch] { written(from: isLeft ? starts.left : starts.right) }
+    /// The left hand's, with both.
+    public var writtenBelow: [SpelledPitch]? { hands == .both ? written(from: starts.left) : nil }
+
+    /// The usual fingers for `written` and `writtenBelow`.
+    public var fingers: [Int]? { RunFingering.fingers(figure, scale, isLeft: isLeft, octaves: octaves) }
+    public var fingersBelow: [Int]? { hands == .both ? RunFingering.fingers(figure, scale, isLeft: true, octaves: octaves) : nil }
+
     /// Every note in the order it's played.
-    public var pitches: [SpelledPitch] { writtenIndices.map { written[$0] } }
+    public var pitches: [SpelledPitch] {
+        let written = written
+        return writtenIndices.map { written[$0] }
+    }
 
     /// For each note played, which of the written ones it is.
     public var writtenIndices: [Int] {
-        let top = octaves * scale.type.semitones.count
+        let top = written.count - 1
         return Array(0...top) + (goesDown ? (0..<top).reversed() : [])
     }
 
     public var pitch: SpelledPitch { written[0] }
 
-    /// In any octave, but without jumping between them.
-    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer { .run(pitches.map(\.midiNumber)) }
+    // MARK: Judging
+
+    /// In any octave, but without jumping between them. Both hands play what's written.
+    public func expectation(acceptAnyOctave: Bool) -> ExpectedAnswer {
+        guard let below = writtenBelow else { return .run(pitches.map(\.midiNumber)) }
+        let above = written
+        return .groups(writtenIndices.map { [below[$0].midiNumber, above[$0].midiNumber] })
+    }
+
+    /// When each note was played, or each pair of notes: from the first of its keys. Nil when there are other keys in between.
+    private func moments(_ onsets: [ContinuousClock.Instant]) -> [ContinuousClock.Instant]? {
+        guard hands == .both else { return onsets }
+        guard onsets.count == 2 * writtenIndices.count else { return nil }
+        return stride(from: 0, to: onsets.count, by: 2).map { onsets[$0] }
+    }
+
+    /// Of a run without a slip.
+    public func evenness(_ onsets: [ContinuousClock.Instant]) -> Evenness? { moments(onsets).flatMap { Evenness(onsets: $0) } }
+
+    /// How far one hand was behind the other on average.
+    public func handGap(_ onsets: [ContinuousClock.Instant]) -> Duration? {
+        guard hands == .both, onsets.count == 2 * writtenIndices.count else { return nil }
+        let gaps = stride(from: 0, to: onsets.count, by: 2).map { onsets[$0].duration(to: onsets[$0 + 1]).seconds }
+        return .seconds(gaps.reduce(0, +) / Double(gaps.count))
+    }
 
     /// Speed is up to the player; what counts is how even it is.
     public func statsTime(responseTime: Duration, onsets: [ContinuousClock.Instant]) -> Duration? {
-        Evenness(onsets: onsets).map { .seconds($0.unevenness) }
+        evenness(onsets).map { .seconds($0.unevenness) }
     }
 }
 
@@ -73,6 +151,10 @@ public enum DroneKind: String, CaseIterable, Codable, Sendable {
 /// Scale Practice's settings. Hand-written decoding with defaults, like `PracticeSettings`.
 public struct ScalePracticeSettings: Codable, Sendable, Equatable {
     public var types: Set<ScaleType> = [.major]
+    public var figures: Set<RunFigure> = [.scale]
+    public var hands: Set<RunHands> = [.right]
+    /// The usual fingers over the notes.
+    public var showsFingers = true
     /// Scales with up to this many sharps or flats in their notes.
     public var maxAccidentals = 1
     public var octaves = 1
@@ -88,18 +170,32 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
 
     public init() {}
 
-    public var scales: [Scale] {
+    public var scales: [Scale] { scales(of: types) }
+
+    private func scales(of types: Set<ScaleType>) -> [Scale] {
         ScaleType.allCases.filter(types.contains).flatMap { type in
             Scale.tonics(for: type).map { Scale(tonic: $0, type: type) }.filter { abs($0.accidentalCount) <= maxAccidentals }
         }
     }
 
+    /// The keys whose chord is broken up: a minor key has one, whichever of its scales are chosen. Other scales have none.
+    private var keys: [Scale] {
+        let isMinor = Set(types.compactMap(\.isMinorKey))
+        return scales(of: Set((isMinor.contains(false) ? [ScaleType.major] : []) + (isMinor.contains(true) ? [.naturalMinor] : [])))
+    }
+
     public func candidates() -> [ScaleRunItem] {
-        scales.map { ScaleRunItem(scale: $0, octaves: octaves, goesDown: goesDown) }
+        let hands = RunHands.allCases.filter(hands.contains)
+        func items(_ figure: RunFigure, _ scales: [Scale]) -> [ScaleRunItem] {
+            hands.flatMap { hand in scales.map { ScaleRunItem(scale: $0, figure: figure, hands: hand, octaves: octaves, goesDown: goesDown) } }
+        }
+        let chosen = RunFigure.allCases.filter(figures.contains).flatMap { items($0, $0 == .scale ? scales : keys) }
+        // Only broken chords, of scales without one.
+        return chosen.isEmpty ? items(.scale, scales) : chosen
     }
 
     private enum CodingKeys: String, CodingKey {
-        case types, maxAccidentals, octaves, goesDown, repeatsAfterMistakes, droneIsOn, drone, droneVolume
+        case types, figures, hands, showsFingers, maxAccidentals, octaves, goesDown, repeatsAfterMistakes, droneIsOn, drone, droneVolume
     }
 
     public init(from decoder: any Decoder) throws {
@@ -107,6 +203,11 @@ public struct ScalePracticeSettings: Codable, Sendable, Equatable {
         let d = ScalePracticeSettings()
         let types = (try? c.decodeIfPresent([String].self, forKey: .types))?.compactMap(ScaleType.init(rawValue:))
         self.types = types.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.types
+        let figures = (try? c.decodeIfPresent([String].self, forKey: .figures))?.compactMap(RunFigure.init(rawValue:))
+        self.figures = figures.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.figures
+        let hands = (try? c.decodeIfPresent([String].self, forKey: .hands))?.compactMap(RunHands.init(rawValue:))
+        self.hands = hands.flatMap { $0.isEmpty ? nil : Set($0) } ?? d.hands
+        showsFingers = (try? c.decodeIfPresent(Bool.self, forKey: .showsFingers)) ?? d.showsFingers
         maxAccidentals = (try c.decodeIfPresent(Int.self, forKey: .maxAccidentals) ?? d.maxAccidentals).clamped(to: ScaleSettings.accidentalChoices)
         octaves = (try c.decodeIfPresent(Int.self, forKey: .octaves) ?? d.octaves).clamped(to: Self.octaveChoices)
         goesDown = try c.decodeIfPresent(Bool.self, forKey: .goesDown) ?? d.goesDown

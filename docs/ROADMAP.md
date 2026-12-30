@@ -39,7 +39,7 @@ place in the order are under [Future work](#future-work).
 | Play It Back: notes after a reference C, intervals, chords and short melodies by ear; own stats | Done |
 | Interval Reading (stacked or melodic, play both notes; stats per interval and direction) | Done |
 | Scale Identification: major, minor (natural, harmonic), pentatonic, blues, four modes; in order or any order; stats per scale and degree | Done |
-| Scale Practice: up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; stats per scale | Done |
+| Scale Practice: scales, arpeggios and broken chords with either hand or both, with the usual fingers for every major and minor key; how far apart the hands were; up and down one or two octaves at any speed, over a drone; evenness measured without a click, and where you waited; stats per scale | Done |
 | Jam: improvising with a band (pop, blues, swing, lo-fi, waltz, bossa nova) whose chords fit the scale, in a short loop, 12-bar blues, AABA or verse and chorus, with fills; the player's own chords, or a bass that follows whatever they play; other rhythms and instruments each time; call and response with the band, from two notes to six | Done |
 | Chord Identification: triads (major, minor, diminished, augmented) and sevenths (dominant, major, minor, half-diminished, diminished) as symbols or on the staff, inversions as slash chords; then suspended, sixth, added-ninth, ninth and rarer seventh chords, also by ear and in Endless | Done |
 | Key Signatures: name the major or minor key of a signature, or read a note in the key; up to 1–7 sharps or flats; stats per signature and exercise | Done |
@@ -54,7 +54,7 @@ place in the order are under [Future work](#future-work).
 | Swing: straight, light or full in Rhythm Reading, with the sign on the staff, a hint when it comes out even, stats of its own and Listen; a Swing band and backing; two lessons on all three later paths; two milestones | Done |
 | Endless reading: pieces made up for the right hand, the left or both, in steps that each make one thing harder (about thirty bring something new, then longer and busier without end); the step follows how it goes, both ways, quickly at first; at your own pace or with the beat; results also count in Sight-Reading Phrases; three milestones | Done |
 | More of Endless: rhythm (24 steps with something new, among them triplets, which are only here), playing by ear (33) and chords, alone and in a row in a key (27), each with a level of its own, then longer and busier without end; ear and chords go by rounds of five; an all-round milestone | Done |
-| Learning paths: First Steps (9 stages), Sheet Music (19), Improvising (19) and Producing (16), each stage with lessons, practice in its own setup and a goal | Done |
+| Learning paths: First Steps (9 stages), Sheet Music (19), Going Further, Improvising (20) and Producing (16), each stage with lessons, practice in its own setup and a goal | Done |
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
@@ -194,7 +194,7 @@ our own.
 | First Tunes | Your hand on the keys · Listen and answer · Tunes with all five fingers · Other places for your hand · Both hands together |
 | Chord Backing | Chords behind a melody · Small moves |
 | Loud and Soft | Loud and soft · Shaping a line |
-| Scale Practice | Playing a scale evenly · Improvising over a drone |
+| Scale Practice | Playing a scale evenly · Fingers for every key · Scales with both hands · Arpeggios and broken chords · Improvising over a drone |
 
 Each new mode adds its lessons when it's built.
 
