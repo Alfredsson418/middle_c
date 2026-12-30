@@ -5,12 +5,12 @@ import MiddleCCore
 /// source, so a press on any of them reaches the quiz and the Input Monitor like a MIDI key would.
 @MainActor
 final class OnScreenKeyboardInput: NoteInputSource {
-    let events: AsyncStream<NoteEvent>
-    private let continuation: AsyncStream<NoteEvent>.Continuation
+    let events: AsyncStream<InputEvent>
+    private let continuation: AsyncStream<InputEvent>.Continuation
     private var pointer = PointerKeyboard()
 
     init() {
-        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+        (events, continuation) = AsyncStream.makeStream(of: InputEvent.self)
     }
 
     func start() {}
@@ -35,10 +35,10 @@ final class OnScreenKeyboardInput: NoteInputSource {
         for output in outputs {
             switch output {
             case .noteOn(let note, let velocity):
-                continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: velocity, timestamp: time,
-                                             source: .onScreen))
+                continuation.yield(.note(NoteEvent(kind: .on, midiNote: note, velocity: velocity, timestamp: time,
+                                             source: .onScreen)))
             case .noteOff(let note):
-                continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .onScreen))
+                continuation.yield(.note(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .onScreen)))
             }
         }
     }

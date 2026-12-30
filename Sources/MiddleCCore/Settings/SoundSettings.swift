@@ -71,8 +71,13 @@ public enum TargetPlayback: String, CaseIterable, Codable, Sendable {
 public enum PlaybackPolicy {
     /// Echo an input event? MIDI keyboards make their own sound, so they're echoed only if asked.
     public static func shouldEcho(_ event: NoteEvent, settings: PracticeSettings) -> Bool {
+        shouldEcho(from: event.source, settings: settings)
+    }
+
+    /// For the pedal too, which belongs to the notes of its keyboard.
+    public static func shouldEcho(from source: NoteSource, settings: PracticeSettings) -> Bool {
         guard settings.soundOutput != .off else { return false }
-        return event.source.isMIDI ? settings.echoMIDIInput : settings.echoComputerInput
+        return source.isMIDI ? settings.echoMIDIInput : settings.echoComputerInput
     }
 
     /// Sound the drum kit for a hit? Most pad controllers have no sound of their own, but with MIDI output whatever listens
@@ -118,6 +123,13 @@ public enum UMPEncoder {
         word(status: 0x8, note: note, velocity: 0, channel: channel, group: group)
     }
 
+    public static let sustainController: UInt8 = 64
+
+    /// Control change 64: the sustain pedal, 0 (up) to 127.
+    public static func sustain(_ value: UInt8, channel: UInt8, group: UInt8 = 0) -> UInt32 {
+        word(status: 0xB, note: sustainController, velocity: value, channel: channel, group: group)
+    }
+
     /// Control change 123: All Notes Off.
     public static func allNotesOff(channel: UInt8, group: UInt8 = 0) -> UInt32 {
         word(status: 0xB, note: 123, velocity: 0, channel: channel, group: group)
@@ -130,15 +142,28 @@ public enum UMPEncoder {
 }
 
 /// Stops MIDI we send from coming back in as input (Logic MIDI thru, an IAC bus, a device echoing). A MIDI
-/// input event that exactly matches a note we sent within `window` is dropped, once.
+/// input event that exactly matches a note or pedal position we sent within `window` is dropped, once.
 public struct LoopbackGuard: Sendable {
     public var window: Duration = .milliseconds(150)
     private var sent: [(kind: NoteEvent.Kind, note: UInt8, at: ContinuousClock.Instant)] = []
+    private var sentPedal: [(value: UInt8, at: ContinuousClock.Instant)] = []
 
     public init() {}
 
     public mutating func recordSent(_ kind: NoteEvent.Kind, note: UInt8, at time: ContinuousClock.Instant = .now) {
         sent.append((kind, note, time))
+    }
+
+    public mutating func recordSent(pedal value: UInt8, at time: ContinuousClock.Instant = .now) {
+        sentPedal.append((value, time))
+    }
+
+    /// The same for the pedal, which would otherwise go round for ever.
+    public mutating func shouldSuppress(_ event: PedalEvent) -> Bool {
+        sentPedal.removeAll { event.timestamp - $0.at > window }
+        guard event.source.isMIDI, let index = sentPedal.firstIndex(where: { $0.value == event.value && $0.at <= event.timestamp }) else { return false }
+        sentPedal.remove(at: index)
+        return true
     }
 
     /// True if the event is our own output coming back. Only MIDI input is checked.

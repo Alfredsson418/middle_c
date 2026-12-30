@@ -17,6 +17,8 @@ final class SoundController {
     @ObservationIgnored private var loopback = LoopbackGuard()
     /// Which sink each echoed note went to, so its note-off follows even if the output changes meanwhile.
     @ObservationIgnored private var echoed: [UInt8: (sink: any NoteSink, note: UInt8)] = [:]
+    /// The sink that has the pedal down, so it comes up there whatever changes meanwhile.
+    @ObservationIgnored private var pedalled: (any NoteSink)?
     @ObservationIgnored private let drumKit = DrumKitSink()
     @ObservationIgnored private let drumChannel: DrumChannelSink
     @ObservationIgnored private weak var input: InputHub?
@@ -30,8 +32,11 @@ final class SoundController {
         self.input = input
         drumChannel = DrumChannelSink(midiOut)
         input.onEvent = { [weak self] event in self?.echo(event) }
+        input.onPedal = { [weak self] event, value in self?.echoPedal(value, from: event.source) }
+        input.shouldDropPedal = { [weak self] event in self?.loopback.shouldSuppress(event) ?? false }
         input.shouldDrop = { [weak self] event in self?.loopback.shouldSuppress(event) ?? false }
         midiOut.onSent = { [weak self] kind, note in self?.loopback.recordSent(kind, note: note) }
+        midiOut.onSentPedal = { [weak self] value in self?.loopback.recordSent(pedal: value) }
         midiOut.onVirtualSourceCreated = { [weak input] endpoint in input?.midi.exclude(endpoint) }
     }
 
@@ -185,6 +190,13 @@ final class SoundController {
             // Already found the setting: don't hint if it's turned off again later.
             settings.value.midiEchoHintSeen = true
         }
+    }
+
+    private func echoPedal(_ value: UInt8, from source: NoteSource) {
+        let wanted = value > 0 && pads.isEmpty && PlaybackPolicy.shouldEcho(from: source, settings: settings.value) ? sink : nil
+        if let pedalled, pedalled !== wanted { pedalled.sustain(0) }
+        wanted?.sustain(value)
+        pedalled = wanted
     }
 
     private func echo(_ event: NoteEvent) {

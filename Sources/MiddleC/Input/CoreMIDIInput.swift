@@ -18,8 +18,8 @@ final class CoreMIDIInput: NoteInputSource {
     private(set) var devices: [Device] = []
     private(set) var errorMessage: String?
 
-    @ObservationIgnored let events: AsyncStream<NoteEvent>
-    @ObservationIgnored private let continuation: AsyncStream<NoteEvent>.Continuation
+    @ObservationIgnored let events: AsyncStream<InputEvent>
+    @ObservationIgnored private let continuation: AsyncStream<InputEvent>.Continuation
     @ObservationIgnored private var client = MIDIClientRef()
     @ObservationIgnored private var port = MIDIPortRef()
     @ObservationIgnored private var connected: Set<MIDIEndpointRef> = []
@@ -27,7 +27,7 @@ final class CoreMIDIInput: NoteInputSource {
     @ObservationIgnored private var excluded: Set<MIDIEndpointRef> = []
 
     init() {
-        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+        (events, continuation) = AsyncStream.makeStream(of: InputEvent.self)
     }
 
     func name(for endpoint: MIDIEndpointRef) -> String? {
@@ -81,6 +81,8 @@ final class CoreMIDIInput: NoteInputSource {
         let currentIDs = Set(current.map(\.id))
         for gone in connected.subtracting(currentIDs) {
             MIDIPortDisconnectSource(port, gone)
+            // Unplugged with the pedal down, it would never come up.
+            continuation.yield(.pedal(PedalEvent(value: 0, source: .midi(endpoint: gone))))
         }
         connected = currentIDs
         devices = current
@@ -108,7 +110,7 @@ final class CoreMIDIInput: NoteInputSource {
     }
 
     private nonisolated static func makeReceiveBlock(
-        _ continuation: AsyncStream<NoteEvent>.Continuation
+        _ continuation: AsyncStream<InputEvent>.Continuation
     ) -> MIDIReceiveBlock {
         { eventList, refCon in
             let now = ContinuousClock.now
@@ -125,14 +127,19 @@ final class CoreMIDIInput: NoteInputSource {
                 let wordsOffset = MemoryLayout<MIDIEventPacket>.offset(of: \.words)!
                 let base = UnsafeRawPointer(packet).advanced(by: wordsOffset).assumingMemoryBound(to: UInt32.self)
                 let words = UnsafeBufferPointer(start: base, count: wordCount)
-                for message in UMPParser.noteMessages(in: words) {
-                    continuation.yield(NoteEvent(
-                        kind: message.kind,
-                        midiNote: message.note,
-                        velocity: message.velocity,
-                        timestamp: time,
-                        source: .midi(endpoint: endpoint)
-                    ))
+                for message in UMPParser.messages(in: words) {
+                    switch message {
+                    case .note(let note):
+                        continuation.yield(.note(NoteEvent(
+                            kind: note.kind,
+                            midiNote: note.note,
+                            velocity: note.velocity,
+                            timestamp: time,
+                            source: .midi(endpoint: endpoint)
+                        )))
+                    case .sustain(let value):
+                        continuation.yield(.pedal(PedalEvent(value: value, timestamp: time, source: .midi(endpoint: endpoint))))
+                    }
                 }
             }
         }

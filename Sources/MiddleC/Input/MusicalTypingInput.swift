@@ -21,13 +21,13 @@ final class MusicalTypingInput: NoteInputSource {
     }
     @ObservationIgnored private var padKeyboard: PadTypingKeyboard?
 
-    @ObservationIgnored let events: AsyncStream<NoteEvent>
-    @ObservationIgnored private let continuation: AsyncStream<NoteEvent>.Continuation
+    @ObservationIgnored let events: AsyncStream<InputEvent>
+    @ObservationIgnored private let continuation: AsyncStream<InputEvent>.Continuation
     @ObservationIgnored private var monitor: Any?
     @ObservationIgnored private var resignObserver: NSObjectProtocol?
 
     init() {
-        (events, continuation) = AsyncStream.makeStream(of: NoteEvent.self)
+        (events, continuation) = AsyncStream.makeStream(of: InputEvent.self)
     }
 
     func start() {
@@ -82,9 +82,9 @@ final class MusicalTypingInput: NoteInputSource {
     private func emit(_ output: MusicalTypingKeyboard.Output, at time: ContinuousClock.Instant = .now) {
         switch output {
         case .noteOn(let note):
-            continuation.yield(NoteEvent(kind: .on, midiNote: note, velocity: 100, timestamp: time, source: .musicalTyping))
+            continuation.yield(.note(NoteEvent(kind: .on, midiNote: note, velocity: 100, timestamp: time, source: .musicalTyping)))
         case .noteOff(let note):
-            continuation.yield(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .musicalTyping))
+            continuation.yield(.note(NoteEvent(kind: .off, midiNote: note, velocity: 0, timestamp: time, source: .musicalTyping)))
         case .octaveChanged:
             break  // `keyboard` is observable; the UI updates itself
         }

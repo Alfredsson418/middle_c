@@ -58,6 +58,7 @@ place in the order are under [Future work](#future-work).
 | Metronome on the Play Freely screen: tempo, accents, volume, beat lights | Done |
 | MusicXML export of the rhythm or phrase on screen | Done |
 | Input (MIDI, Musical Typing, on-screen), sound (GM piano, Audio Units, MIDI out) | Done |
+| Sustain pedal: heard in the sound, with half-pedalling where the instrument knows it; seen in the Input Monitor. Not yet: a lesson, and practice in changing it with the chords | Done |
 
 G1 is done: answers are judged by an `AnswerJudge` (one note, chord, sequence or pitch-class set), every stats
 key carries its mode's prefix, and the sidebar comes from a mode registry. G2 is done too: `StaffView` draws chords

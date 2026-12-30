@@ -63,6 +63,7 @@ final class DrumKitSink: NoteSink {
     }
 
     func noteOff(_ note: UInt8) {}
+    func sustain(_ value: UInt8) {}
 
     func allNotesOff() {
         for piece in DrumPiece.allCases { sampler?.stopNote(UInt8(piece.note), onChannel: 0) }
@@ -118,5 +119,6 @@ final class DrumChannelSink: NoteSink {
 
     func noteOn(_ note: UInt8, velocity: UInt8) { output.send(.on, note: note, velocity: velocity, channel: Self.channel) }
     func noteOff(_ note: UInt8) { output.send(.off, note: note, velocity: 0, channel: Self.channel) }
+    func sustain(_ value: UInt8) {}
     func allNotesOff() {}
 }
